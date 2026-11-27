@@ -1,0 +1,357 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Documentation/ADR/0053 Logique indépendante du framework" />
+
+# ADR 0053 — Logique indépendante du framework
+
+**Statut :** proposé · **Date :** 27 novembre 2026
+
+## Contexte
+
+Les composants du socle sont des web components. Une application Vue, React ou Angular les rend tels quels ([ADR 0014](?path=/docs/documentation-adr-0014-vue-et-rendu-serveur--docs)). La question est la suivante : faut-il aussi publier, sans Lit ni custom elements, ce qui n'est pas un composant ? Une équipe construirait alors ses propres composants dans son framework, sur la même logique.
+
+Cet ADR prépare le second POC. Il ne change pas le premier.
+
+### Ce qui ne dépend déjà d'aucun framework
+
+- `@unicorne/tokens` : les sources DTCG, la source des thèmes du web, d'iOS et d'Android ([ADR 0004](?path=/docs/documentation-adr-0004-plateformes-natives-et-figma--docs)).
+- `@unicorne/icons` : des SVG et un module JavaScript par icône.
+- `@unicorne/catalog`, `@unicorne/cli`, `@unicorne/mcp` et l'entrée `./document` de `@unicorne/a2ui` : du code Node.
+- `packages/components/src/state/` : 10 modules de fonctions pures, sans Lit ni DOM, testés dans Node ([ADR 0010](?path=/docs/documentation-adr-0010-état-contrôleurs-et-mixins--docs), D1).
+
+### Ce qui dépend de Lit
+
+Faits vérifiés le 27 novembre 2026 dans le dépôt.
+
+<table>
+  <thead>
+    <tr>
+      <th>Brique</th>
+      <th>Ce qu'elle prend à Lit</th>
+      <th>Ce qu'elle fait sans Lit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`LoadController`</td>
+      <td>`addController()`, `requestUpdate()`</td>
+      <td>Des timers et un `AbortController`, sans DOM</td>
+    </tr>
+    <tr>
+      <td>
+        `DismissController`, `HoverIntentController`, `RovingFocusController`, `CommandsController`
+      </td>
+      <td>`addController()`, `hostConnected()`, `hostDisconnected()`</td>
+      <td>Des écouteurs d'événements sur l'hôte et sur le document</td>
+    </tr>
+    <tr>
+      <td>`OverflowController`, `DirectionController`, `AnchoredPopoverController`</td>
+      <td>`addController()`, `hostUpdated()`, `requestUpdate()`</td>
+      <td>Des mesures du DOM : `ResizeObserver`, `getComputedStyle()`, `showPopover()`</td>
+    </tr>
+    <tr>
+      <td>`AnnounceController`, `ListboxController`</td>
+      <td>Des templates `html`, `updateComplete`, `hasUpdated`</td>
+      <td>Peu : ils rendent une partie du shadow root</td>
+    </tr>
+    <tr>
+      <td>`withDisabled`, `withInternals`, `withFormControl`, `withInvoker`</td>
+      <td>`LitElement`, les propriétés réactives</td>
+      <td>Rien : ils reposent sur `ElementInternals` et les form-associated custom elements</td>
+    </tr>
+  </tbody>
+</table>
+
+- `exit-transition.ts` exporte trois fonctions sur un `HTMLElement`, sans Lit.
+- `packages/components/src/index.ts` exporte les fonctions d'état et les contrôleurs, à côté des classes des composants.
+
+### Ce que les applications en font
+
+- Les applications des marques sont surtout en Vue (ADR 0014).
+- `examples/acme-vue-app/src/Requests.vue` importe `sortRows()` de `@acme/design-system` : il trie ses lignes comme `table` les annonce.
+- Le même fichier formate ses montants et ses dates avec `Intl` (lignes 31 à 33). Il n'utilise ni `formatNumber()`, que `number-field` utilise, ni `parseDate()`, que `date-picker` utilise.
+- Il lit une date `AAAA-MM-JJ` par ``new Date(`${value}T00:00`)``. `calendar.ts` la lit en `PlainDate`, sans fuseau horaire.
+
+### Ce qui existe ailleurs
+
+Faits vérifiés le 27 novembre 2026, avec leurs sources en fin de page :
+
+- **React Spectrum :** `react-stately` (état), `react-aria` (comportement et accessibilité) et les composants. Adobe publie à part Spectrum Web Components, avec ses propres reactive controllers (ADR 0010).
+- **Zag.js :** une machine par composant et un adaptateur par framework. Aucun adaptateur Lit (ADR 0010).
+- **TanStack Table :** un cœur, `@tanstack/table-core`, et un adaptateur par framework. L'adaptateur Lit est un `TableController`. La documentation conseille d'écrire son adaptateur sur le cœur, pour un framework sans adaptateur officiel.
+- **React 19 :** il passe les tests de Custom Elements Everywhere. Il donne une prop comme propriété si l'élément a cette propriété, comme attribut sinon. Il écoute un événement `incremented` par la prop `onIncremented`.
+- **Références ARIA entre shadow roots :** Reference Target n'est livré que dans Chrome et Edge ([ADR 0007](?path=/docs/documentation-adr-0007-champs-de-formulaire--docs)).
+
+### Ce que le socle règle, et ce qu'il laisse
+
+Faits vérifiés le 27 novembre 2026, dans le dépôt et par un essai.
+
+<table>
+  <thead>
+    <tr>
+      <th>Sujet</th>
+      <th>Réglé</th>
+      <th>Laissé</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Rendu serveur</td>
+      <td>
+        Lit SSR rend le catalogue dans Node, et chaque composant s'hydrate dans les trois moteurs
+        (ADR 0014, D2)
+      </td>
+      <td>
+        Les limites du [guide](?path=/docs/documentation-guides-rendre-une-marque-sur-un-serveur--docs) :
+        `icon`, les enfants `option`, `modal`. Nuxt n'est pas essayé
+      </td>
+    </tr>
+    <tr>
+      <td>Libellés des champs</td>
+      <td>
+        Le libellé, l'indice et l'erreur sont dans le shadow root du champ, avec son contrôle
+        (ADR 0007, D1)
+      </td>
+      <td>
+        Une référence de la page vers le contrôle d'un composant : `tooltip` ne décrit pas le
+        `<button>` de `button`
+      </td>
+    </tr>
+    <tr>
+      <td>Vue</td>
+      <td>`v-model` sur `value`, et les types des balises pour `vue-tsc` (ADR 0014, D1)</td>
+      <td>`v-model` sur une autre propriété que `value`</td>
+    </tr>
+    <tr>
+      <td>React</td>
+      <td>Rien n'est essayé</td>
+      <td>
+        Aucune application d'exemple ni entrée de types. Selon la règle de React 19, `u-sort`
+        s'écoute par la prop `onu-sort`
+      </td>
+    </tr>
+    <tr>
+      <td>Tests d'une application</td>
+      <td>Playwright traverse les shadow roots : l'application Vue d'exemple se teste ainsi</td>
+      <td>Les tests dans un DOM émulé, détaillés ci-dessous</td>
+    </tr>
+  </tbody>
+</table>
+
+Essai du 27 novembre 2026 : `u-text-field` et `u-button`, des archives du socle, avec `@testing-library/dom` 10.4.2.
+
+<table>
+  <thead>
+    <tr>
+      <th>DOM émulé</th>
+      <th>Résultat</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>jsdom 31.0.1</td>
+      <td>
+        Le premier rendu de `text-field` lève une erreur : l'`ElementInternals` de jsdom n'a ni
+        `setFormValue()` ni `setValidity()`
+      </td>
+    </tr>
+    <tr>
+      <td>happy-dom 21.0.4</td>
+      <td>
+        Le rendu marche. `checkValidity()` lève une erreur : happy-dom n'a pas `attachInternals()`
+      </td>
+    </tr>
+    <tr>
+      <td>Testing Library, dans happy-dom</td>
+      <td>
+        `getByRole` et `getByLabelText` ne trouvent ni le champ « Nom » ni le bouton « Envoyer »
+        depuis `document.body`. Ils les trouvent dans le shadow root
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+### Critères de décision
+
+1. Une application formate, trie et lit les dates comme les composants qu'elle affiche.
+2. Le comportement et l'accessibilité d'un composant ont une seule implémentation.
+3. Une application ne télécharge que ce qu'elle utilise.
+4. Une marque étend toujours un composant par sous-classe et membres `protected` ([ADR 0001](?path=/docs/documentation-adr-0001-architecture-multi-marque--docs), D3).
+5. Chaque API publique a un utilisateur connu : une application, une marque ou un composant du socle.
+6. C'est simple pour les équipes de marque comme pour les agents.
+
+## D1 — Que publier sans framework
+
+### Option A — Statu quo
+
+Les fonctions d'état restent dans `@unicorne/components`, à côté des composants.
+
+- **Pour :** aucun package de plus.
+- **Contre :** une application qui veut `formatNumber()` dépend d'un package qui déclare Lit en peer dependency.
+- **Contre :** rien ne dit à l'application que ces fonctions sont pour elle. L'application d'exemple réécrit le formatage : le critère 1 échoue.
+
+### Option B — Une bibliothèque headless, avec un adaptateur par framework
+
+Les fonctions d'état, un cœur DOM de chaque comportement, et des adaptateurs : un contrôleur Lit, un composable Vue, un hook React. C'est la forme de Zag.js et de TanStack.
+
+- **Pour :** une équipe construit ses composants dans son framework, sur le comportement du socle.
+- **Contre :** une équipe qui rend ses propres composants réécrit leur markup, leur ARIA et leurs styles. Deux implémentations d'un `select` divergent : le critère 2 échoue.
+- **Contre :** aucune application ni aucune marque connue ne construit ses propres composants. Le critère 5 échoue.
+- **Contre :** chaque adaptateur est une API à documenter et à tester, dans chaque framework.
+- **Contre :** les web components marchent déjà dans React 19 et Vue. Les limites qui restent viennent du shadow DOM et des DOM émulés : les tests d'une application, les références de la page vers un composant. Un cœur headless n'en règle aucune pour les composants du socle.
+
+### Option C — La logique des applications dans un package sans DOM
+
+Un package, `@unicorne/state`, publie les fonctions d'état. Il ne dépend ni de Lit ni du DOM, et s'exécute dans Node comme dans le navigateur. `@unicorne/components` en dépend, et les marques le republient.
+
+- **Pour :** une application formate un nombre, lit une date et trie des lignes comme les composants. Le critère 1 est rempli.
+- **Pour :** le package sert aussi un serveur Node, qui prépare les données d'un tableau.
+- **Pour :** un seul comportement par composant : le critère 2 est rempli.
+- **Contre :** les fonctions d'état deviennent une API publique, avec ses règles de rupture ([ADR 0015](?path=/docs/documentation-adr-0015-versions-et-contrat-api--docs)).
+- **Contre :** un package de plus à construire et à republier.
+
+**Décision : C.** Les comportements DOM et les adaptateurs ne sont pas publiés sans Lit.
+
+<table>
+  <thead>
+    <tr>
+      <th>Module</th>
+      <th>Utile à une application</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`number.ts`</td>
+      <td>Oui : formater et lire un nombre, comme `number-field`</td>
+    </tr>
+    <tr>
+      <td>`calendar.ts`</td>
+      <td>
+        Oui : `PlainDate`, lire et formater une date ou une période, comme `calendar` et
+        `date-picker`
+      </td>
+    </tr>
+    <tr>
+      <td>`table.ts`, `selection.ts`, `pagination.ts`, `tree.ts`</td>
+      <td>
+        Oui : trier, sélectionner et paginer les données que `table`, `pagination` et `tree`
+        montrent
+      </td>
+    </tr>
+    <tr>
+      <td>`toast.ts`</td>
+      <td>Rarement : `toaster` tient sa file</td>
+    </tr>
+    <tr>
+      <td>`collection.ts`, `typeahead.ts`, `combobox.ts`</td>
+      <td>Non : ils servent les composants. Ils sont publiés pour les composants des marques</td>
+    </tr>
+  </tbody>
+</table>
+
+## D2 — Le cœur des contrôleurs
+
+### Option A — Statu quo
+
+Chaque contrôleur mêle son comportement et son lien à l'hôte Lit.
+
+- **Pour :** une seule classe par comportement.
+- **Contre :** passer à l'option B de D1 demande de réécrire chaque contrôleur.
+
+### Option B — Un cœur DOM interne, et un contrôleur Lit autour
+
+Chaque comportement est une classe DOM : `connect(element)`, `disconnect()` et une fonction de rappel `onChange`. Le contrôleur Lit la crée, la relie au cycle de vie de l'hôte et appelle `requestUpdate()`. Le cœur n'est pas exporté.
+
+- **Pour :** le cœur se teste sans hôte Lit.
+- **Pour :** un adaptateur Vue ou React s'écrit sur le cœur, si un utilisateur le demande.
+- **Contre :** deux classes par comportement, pour un seul utilisateur : le contrôleur Lit.
+
+### Option C — Seulement là où le cœur n'a pas de DOM
+
+`LoadController` devient une fonction d'état asynchrone de `@unicorne/state`, et un contrôleur Lit autour. Les autres contrôleurs gardent leur forme.
+
+- **Pour :** une application Vue charge ses données comme `autocomplete` et `table`, avec le même délai et la même annulation.
+- **Pour :** aucune couche sans utilisateur.
+- **Contre :** les comportements DOM restent à découper le jour où un adaptateur est demandé.
+
+**Décision : C.** L'option B devient le choix quand une application ou une marque demande un adaptateur.
+
+## D3 — Les frameworks des applications
+
+### Option A — Des wrappers par framework
+
+`@lit/react` génère un composant React par composant du socle.
+
+- **Pour :** des props et des événements typés, comme ceux d'un composant React.
+- **Contre :** React 19 rend les custom elements sans wrapper. Un wrapper par composant et par marque est à générer et à tester.
+
+### Option B — Des types par framework
+
+Comme `@unicorne/components/vue` ([ADR 0014](?path=/docs/documentation-adr-0014-vue-et-rendu-serveur--docs), D1) : une entrée de types seulement, qui déclare chaque balise au compilateur du framework.
+
+- **Pour :** rien ne s'exécute, et le comportement reste celui du composant.
+- **Contre :** une entrée par framework à maintenir.
+
+**Décision : B.** Une entrée `./react` s'ajoute le jour où une application React utilise une marque.
+
+## Récapitulatif
+
+<table>
+  <thead>
+    <tr>
+      <th>Décision</th>
+      <th>Choix</th>
+      <th>Pourquoi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>D1 — Publier sans framework</td>
+      <td>Les fonctions d'état dans `@unicorne/state`, sans bibliothèque headless</td>
+      <td>
+        Les applications formatent et trient comme les composants ; une seule implémentation du
+        comportement
+      </td>
+    </tr>
+    <tr>
+      <td>D2 — Cœur des contrôleurs</td>
+      <td>Seul le chargement passe dans `@unicorne/state`</td>
+      <td>Aucune couche sans utilisateur</td>
+    </tr>
+    <tr>
+      <td>D3 — Frameworks</td>
+      <td>Des types par framework, pas de wrappers</td>
+      <td>React 19 et Vue rendent les custom elements</td>
+    </tr>
+  </tbody>
+</table>
+
+## Conséquences
+
+- **Code :**
+  - `packages/state/` (`@unicorne/state`) : les modules de `packages/components/src/state/`, et le chargement de `LoadController` ;
+  - `@unicorne/components` dépend de `@unicorne/state`, et l'importe par son nom ;
+  - `packages/components/src/index.ts` réexporte `@unicorne/state`, pour les composants des marques.
+- **Marques :** ACME republie `@unicorne/state`. `examples/acme-vue-app` formate ses montants et lit ses dates avec lui.
+- **Tests :** le projet Vitest `unit` couvre `packages/state/`.
+- **Documentation :** la référence [Contrôleurs et état](?path=/docs/documentation-référence-contrôleurs-et-état--docs), l'[ADR 0003](?path=/docs/documentation-adr-0003-packages-tokens-et-composants--docs) (un package de plus), `AGENTS.md` et le skill `lit-mixin`.
+
+## Questions ouvertes
+
+- **Une équipe qui construit ses composants :** une application qui ne peut pas rendre de custom elements fait revenir l'option B de D1, puis l'option B de D2.
+- **Reference Target dans toute la matrice :** il règle les références ARIA de la page vers un composant. Une raison de construire ses propres composants disparaît.
+- **Tests dans un DOM émulé :** les champs du socle supportent un `ElementInternals` absent ou incomplet, ou un guide envoie les tests des applications dans un navigateur. Une requête de Testing Library qui traverse les shadow roots est à choisir.
+- **React :** une application d'exemple React fixe les props, les événements `u-` et les formulaires contrôlés, avant une entrée `./react`.
+- **Nom du package :** `@unicorne/state` contient aussi le formatage. `@unicorne/core` est plus large, et moins précis.
+- **Formatage des montants et des dates :** `number.ts` et `calendar.ts` formatent pour les champs. Une application affiche aussi des montants en devise et des dates longues. Le package les couvre, ou les laisse à `Intl`.
+
+## Sources
+
+Consultées le 27 novembre 2026.
+
+- [TanStack Table, Lit](https://tanstack.com/table/latest/docs/framework/lit/lit-table) et [TableController](https://tanstack.com/table/latest/docs/framework/lit/reference/classes/TableController) (TanStack) : l'adaptateur Lit sur `@tanstack/table-core`.
+- [TanStack Table, installation](https://tanstack.com/table/latest/docs/installation) (TanStack) : « you can always just use the @tanstack/table-core package and build your own adapter ».
+- [Custom Elements Everywhere](https://custom-elements-everywhere.com/) : les tests des frameworks.
+- [React 19 and Web Component Examples](https://frontendmasters.com/blog/react-19-and-web-component-examples/) (Frontend Masters) : propriétés, attributs et événements dans React 19.
+- [Pull request #35474](https://github.com/react/react/pull/35474) (React) : les props d'un custom element pendant l'hydratation.
+- Pour Zag.js et React Spectrum, les sources de l'[ADR 0010](?path=/docs/documentation-adr-0010-état-contrôleurs-et-mixins--docs). Pour Reference Target, celles de l'[ADR 0007](?path=/docs/documentation-adr-0007-champs-de-formulaire--docs).
