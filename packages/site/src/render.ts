@@ -10,6 +10,7 @@ import { render } from "@lit-labs/ssr";
 import { collectResult } from "@lit-labs/ssr/lib/render-result.js";
 import { parse } from "yaml";
 import type { SiteBlock } from "./blocks.ts";
+import type { SiteVersion } from "./versions.ts";
 import type { Navigation } from "./navigation.ts";
 import type { Site } from "./site.ts";
 import { layout } from "./templates.ts";
@@ -24,6 +25,8 @@ export interface RenderOptions {
   readonly pageScripts?: ReadonlyMap<string, readonly string[]>;
   /** The blocks outside DSDS, by kind: the base's by default. */
   readonly blocks?: ReadonlyMap<string, SiteBlock>;
+  /** The version the site is built for, served under `base` (D12). */
+  readonly version?: SiteVersion;
 }
 
 export interface RenderedSite {
@@ -66,7 +69,7 @@ export async function renderSite(site: Site, options: RenderOptions = {}): Promi
       }
       return `${context.routes.base}${path}`;
     },
-    options.blocks,
+    { blocks: options.blocks, version: options.version },
   );
   const { docs, routes } = context;
   const { lang = "fr", brand } = site.options;

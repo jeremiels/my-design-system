@@ -1,8 +1,16 @@
 /**
  * The script of the site's pages, in the browser (ADR 0041, D7): the search
- * of the icons page. The components hydrate on their own: the site's entry
- * loads Lit's hydration support, then the design system's components.
+ * of the icons page, and the choice of a version (D12). The components
+ * hydrate on their own: the site's entry loads Lit's hydration support,
+ * then the design system's components.
  */
+import { setUpVersions } from "./versions.ts";
+
+const versions = document.querySelector<Parameters<typeof setUpVersions>[0]>("[data-site-version]");
+if (versions) {
+  void setUpVersions(versions);
+}
+
 const search = document.querySelector<HTMLElement & { value: string }>("[data-site-icon-search]");
 const status = document.querySelector<HTMLElement>("[data-site-icon-count]");
 const icons = [...document.querySelectorAll<HTMLElement>("[data-site-icon]")];

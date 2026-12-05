@@ -11,6 +11,7 @@ import { renderSite } from "./render.ts";
 import { mergeBlocks, type SiteBlocks } from "./blocks.ts";
 import { editorData } from "./editor-data.ts";
 import type { Site } from "./site.ts";
+import { rootOf } from "./versions.ts";
 import type { Rollup } from "vite";
 
 type PluginContext = Rollup.PluginContext;
@@ -18,8 +19,13 @@ type PluginContext = Rollup.PluginContext;
 export interface BuildOptions {
   /** The folder of the site: emptied first. */
   readonly outDir: string;
-  /** The path the site is served under: `/`, `/2.3/`. */
+  /**
+   * The path the site is served under: `/`, `/docs/`. With `version`, the
+   * root of the versions: the site is served under `<base><version>/`.
+   */
   readonly base?: string;
+  /** The version the site is built for (ADR 0041, D12): `2.3`, `next`. */
+  readonly version?: string;
   /** The root of Vite: the folder whose `node_modules` hold the design system. */
   readonly root?: string;
 }
@@ -42,7 +48,9 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
   const vite = await import("vite");
   const { define, styles } = site.options;
   const root = options.root ?? process.cwd();
-  const base = options.base ?? "/";
+  const versionsRoot = rootOf(options.base);
+  const version = options.version ? { name: options.version, root: versionsRoot } : undefined;
+  const base = version ? `${versionsRoot}${version.name}/` : versionsRoot;
   await rm(options.outDir, { recursive: true, force: true });
 
   // The script of every page: Lit's hydration support, before any component.
@@ -141,6 +149,7 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
     const rendered = await renderSite(site, {
       blocks: mergeBlocks(...layers),
       base,
+      ...(version ? { version } : {}),
       stylesheets: stylesheets.map(({ fileName }) => url(fileName)),
       scripts: [url(script.fileName)],
       pageScripts: new Map(editorScript ? [["editeur/", [url(editorScript.fileName)]]] : []),

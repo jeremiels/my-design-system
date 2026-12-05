@@ -1,7 +1,9 @@
 // Checks ACME's documentation site (ADR 0041 of the base), built by
 // `npm run site`: every page loads and hydrates without error, without axe
 // violation, under ACME's tags only, and names nothing of the base. Its
-// editor proposes a change to a GitHub in memory. Chromium by default;
+// editor proposes a change to a GitHub in memory. The site has two
+// versions (D12): `next`, with the editor, and `1.0`, a published one,
+// built here from the same sources; in ACME's own repository, from its tag. Chromium by default;
 // `SITE_ENGINES=chromium,firefox,webkit` for the three engines.
 import { globSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
@@ -45,7 +47,10 @@ const server = createServer(async (request, response) => {
   try {
     body = await readFile(join(root, path));
   } catch {
-    response.writeHead(404).end();
+    // As GitHub Pages: the root's 404.html, for a path the site lacks.
+    response
+      .writeHead(404, { "content-type": "text/html" })
+      .end(await readFile(join(root, "404.html")));
     return;
   }
   response
@@ -54,7 +59,8 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const pages = await pagesOf(root);
+// The pages of the next version: the published one is built from the same sources.
+const pages = (await pagesOf(root)).filter((path) => path.startsWith("/next/"));
 const engines = (process.env.SITE_ENGINES ?? "chromium").split(",");
 
 try {
@@ -105,7 +111,7 @@ try {
       await page.close();
     }
     const missing = [...problems.links].filter(
-      (link) => !pages.includes(link.replace(/#.*$/, "")) && !link.startsWith("/media/"),
+      (link) => !pages.includes(link.replace(/#.*$/, "")) && !link.startsWith("/next/media/"),
     );
     record(
       `${engine}: each of the ${pages.length} pages answers`,
@@ -127,8 +133,8 @@ try {
       problems.tags.length === 0,
       problems.tags.slice(0, 5).join(", ") || "acme-*",
     );
-    const editorData = await readFile(join(root, "editeur/editor.json"), "utf8");
-    if (/Unicorne|@unicorne|<u-/.test(editorData)) problems.leaks.push("/editeur/editor.json");
+    const editorData = await readFile(join(root, "next/editeur/editor.json"), "utf8");
+    if (/Unicorne|@unicorne|<u-/.test(editorData)) problems.leaks.push("/next/editeur/editor.json");
     record(
       `${engine}: no page names the base`,
       problems.leaks.length === 0,
@@ -142,7 +148,7 @@ try {
 
     // A component's page: its group opens in the side navigation, its example renders ACME's button.
     const page = await browser.newPage();
-    await page.goto(`${origin}/composants/button/`);
+    await page.goto(`${origin}/next/composants/button/`);
     await page.waitForLoadState("networkidle");
     const group = page
       .locator("acme-side-nav")
@@ -165,7 +171,7 @@ try {
     );
 
     // The icons page: its search filters the icons.
-    await page.goto(`${origin}/icones/`);
+    await page.goto(`${origin}/next/icones/`);
     await page.waitForLoadState("networkidle");
     await page.locator("acme-text-field").locator("input").fill("chevron");
     const shown = await page.locator("[data-site-icon]:not([hidden])").count();
@@ -177,7 +183,7 @@ try {
     );
 
     // ACME's own page, and the base's page its navigation names.
-    await page.goto(`${origin}/presenter-une-offre/`);
+    await page.goto(`${origin}/next/presenter-une-offre/`);
     record(
       `${engine}: ACME's page shows ACME's card`,
       (await page.locator(".site-example-preview acme-card").count()) === 1,
@@ -188,6 +194,38 @@ try {
       `${engine}: ACME's block outside DSDS is drawn by its card`,
       (await highlight.count()) === 1 && /Deux choix demandent/.test(await highlight.innerText()),
       "acme.highlight",
+    );
+
+    // The versions (D12): the root leads to the latest, the choice keeps the page open.
+    await page.goto(`${origin}/`);
+    await page.waitForURL(`${origin}/1.0/`);
+    await page.goto(`${origin}/1.0/presenter-une-offre/`);
+    await page.waitForLoadState("networkidle");
+    const versionChoice = page.getByRole("combobox", { name: "Version" });
+    await versionChoice.click();
+    const versions = await page.getByRole("option").allTextContents();
+    await page.getByRole("option", { name: "Prochaine version" }).click();
+    await page.waitForURL(`${origin}/next/presenter-une-offre/`);
+    await page.waitForLoadState("networkidle");
+    const nextBanner = await page.getByText(/décrit la prochaine version/).isVisible();
+    record(
+      `${engine}: the choice of a version opens the same page in it`,
+      versions.map((v) => v.trim()).join(", ") === "Prochaine version, 1.0 (dernière)" &&
+        nextBanner,
+      `${versions.map((v) => v.trim()).join(", ")} → ${new URL(page.url()).pathname}`,
+    );
+    await page.goto(`${origin}/next/editeur/`);
+    await page.waitForLoadState("networkidle");
+    await versionChoice.click();
+    await page.getByRole("option", { name: "1.0 (dernière)" }).click();
+    await page.waitForURL(`${origin}/1.0/`);
+    await page.goto(`${origin}/1.0/une-page-absente/`);
+    await page.waitForURL(`${origin}/1.0/`);
+    record(
+      `${engine}: a page a version lacks leads to the home of that version`,
+      new URL(page.url()).pathname === "/1.0/" &&
+        (await page.locator("[data-site-outdated]").isHidden()),
+      "/next/editeur/ → /1.0/, /1.0/une-page-absente/ → /1.0/",
     );
     await page.close();
 
@@ -227,7 +265,7 @@ try {
         body: typeof answer.body === "string" ? answer.body : Buffer.from(answer.body),
       });
     });
-    await editor.goto(`${origin}/editeur/`);
+    await editor.goto(`${origin}/next/editeur/`);
     await editor.getByText("Se connecter avec un jeton").click();
     await editor.getByRole("textbox", { name: "Jeton d'accès" }).fill("jeton");
     await editor.getByRole("button", { name: "Se connecter avec GitHub" }).click();

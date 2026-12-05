@@ -136,14 +136,36 @@ Les clés d'un bloc et de ses champs sont dans la [référence du site](?path=/d
 2. Servez le dossier `site/` par n'importe quel serveur de fichiers statiques.
 3. Pour un site servi sous un chemin, passez-le : `npx acme-site --out site --base /docs/`.
 
-Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`.
+Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`. Le socle n'a pas de versions.
 
-## 8. Activez l'éditeur
+## 8. Publiez les versions
 
-1. Passez le dépôt des documents à la commande : `npx acme-site --out site --repository acme/acme-design-system`.
+Le site a un dossier par version publiée, construit depuis son tag, et `next` pour la branche principale.
+
+1. Construisez la prochaine version : `npx acme-site --out site/next --version next`.
+2. Pour une version publiée, ouvrez son tag dans un worktree, puis construisez-la :
+
+```sh
+git worktree add ../acme-2.3 v2.3
+cd ../acme-2.3
+npm ci
+npm run build
+npx acme-site --out ../acme-design-system/site/2.3 --version 2.3
+```
+
+3. Revenez au dépôt, puis écrivez la racine des versions : `npx acme-site versions --out site`.
+4. Publiez le dossier `site/` en entier, chez un hébergeur qui sert `404.html` pour un chemin absent.
+
+- Une version publiée garde son dossier. Seule la nouvelle se construit, puis `versions` réécrit la racine.
+- Une version se construit avec son propre code : une version publiée avant le site n'en a pas.
+- La racine mène à la dernière version, la plus récente. `--latest 2.3` en choisit une autre.
+
+## 9. Activez l'éditeur
+
+1. Passez le dépôt des documents à la commande de la prochaine version : `npx acme-site --out site/next --version next --repository acme/acme-design-system`.
 2. Pour GitHub Enterprise, ajoutez la racine de son API : `--api https://github.example/api/v3`.
 3. Ajoutez le service d'échange OAuth de Sveltia CMS : `--auth https://auth.example`.
-4. Ouvrez `editeur/` sur le site, puis connectez-vous.
+4. Ouvrez `next/editeur/` sur le site, puis connectez-vous.
 5. Choisissez un document, modifiez ses blocs, puis cliquez sur « Enregistrer et proposer ».
 6. Pour une nouvelle page, cliquez sur « Nouvelle page ». Donnez son titre et sa place dans la navigation.
 7. Pour corriger une version publiée, passez le préfixe de ses branches de maintenance : `--maintenance release/`. Choisissez la version dans le champ « Version ».
@@ -153,7 +175,7 @@ Le socle a sa commande : `npm run site` construit les packages, puis le site du 
 - L'éditeur ouvre les documents du dossier courant, hors `node_modules`, et la navigation.
 - Une nouvelle page va dans `pages/`, à côté de `design-system.dsds.yaml`. Ailleurs, passez ce document par l'option `editor.document` de `createSite()`.
 
-## 9. Vérifiez
+## 10. Vérifiez
 
 1. Lancez le test du site d'ACME : `npm run test:site`.
 2. Pour les trois moteurs, passez `SITE_ENGINES=chromium,firefox,webkit`.
@@ -165,6 +187,7 @@ Le test charge chaque page, puis vérifie :
 - les balises d'ACME seulement, et aucun nom du socle ;
 - chaque lien vers une page du site ;
 - le bloc d'ACME, dessiné par sa carte ;
+- les deux versions du site d'ACME, `next` et `1.0` : la racine mène à `1.0`, le champ « Version » garde la page ouverte, et une page absente mène à l'accueil de sa version ;
 - l'éditeur, sur un GitHub en mémoire : une modification de la page d'ACME devient une PR, une nouvelle page entre dans le document racine et dans la navigation, et le menu `/` offre le bloc d'ACME.
 
 `npm run example` le lance sur ACME, construit hors du dépôt.

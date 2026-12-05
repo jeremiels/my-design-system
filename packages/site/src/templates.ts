@@ -28,6 +28,7 @@ import {
 } from "./navigation.ts";
 import type { Routes } from "./routes.ts";
 import type { SiteTexts } from "./texts.ts";
+import { NEXT, type SiteVersion } from "./versions.ts";
 
 /** What every template reads. */
 export interface SiteContext {
@@ -41,6 +42,8 @@ export interface SiteContext {
   asset(file: string): string;
   /** The blocks outside DSDS the site draws, by kind (ADR 0041, D9). */
   readonly blocks: ReadonlyMap<string, SiteBlock>;
+  /** The version the site is built for, when it has versions (D12). */
+  readonly version?: SiteVersion;
 }
 
 /** The tag of a component of the design system, for a static template: `acme-button`. */
@@ -57,6 +60,43 @@ const BADGE: Record<Guideline["level"], string> = {
   "should-not": "danger",
   "must-not": "danger",
 };
+
+/**
+ * The choice of a version, in the header. The site knows its own version,
+ * an `<option>` child: the hydrated select reads it as the server did. The
+ * page script reads the others from `versions.json`, at the root.
+ */
+function versionSelect(context: SiteContext, version: SiteVersion): TemplateResult {
+  const { texts } = context;
+  const select = tagOf(context, "select");
+  const label = version.name === NEXT ? texts.nextVersion : version.name;
+  return html`<${select}
+    slot="actions"
+    class="site-version"
+    label=${texts.version}
+    label-hidden
+    data-site-version=${version.name}
+    data-site-root=${version.root}
+    data-next-label=${texts.nextVersion}
+    data-latest-label=${texts.latestVersion}
+    ><option value=${version.name} selected>${label}</option></${select}
+  >`;
+}
+
+/**
+ * The banner of a version that is not the latest: the next one says so; an
+ * older one shows its banner once the page script knows the latest.
+ */
+function versionBanners(context: SiteContext, version: SiteVersion): TemplateResult {
+  const { texts } = context;
+  const notice = tagOf(context, "notice");
+  const link = tagOf(context, "link");
+  return version.name === NEXT
+    ? html`<${notice} slot="banner">${texts.nextNotice}</${notice}>`
+    : html`<${notice} slot="banner" variant="warning" hidden data-site-outdated>
+        ${texts.outdatedNotice} <${link} href=${version.root}>${texts.latestLink}</${link}>
+      </${notice}>`;
+}
 
 /**
  * A whole page: the design system's `page`, its header with the sections
@@ -77,8 +117,11 @@ export function layout(
   return html`<${page}
     skip-to-content-label=${texts.skipToContent}
     skip-links-label=${texts.skipLinks}
+    banner-label=${texts.banner}
   >
+    ${context.version ? versionBanners(context, context.version) : nothing}
     <${header} slot="header" service-name=${docs.name} href=${routes.home}>
+      ${context.version ? versionSelect(context, context.version) : nothing}
       <nav slot="navigation" aria-label=${texts.sections}>
         <ul class="site-sections">
           ${navigation.map(

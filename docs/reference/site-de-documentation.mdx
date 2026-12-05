@@ -515,6 +515,35 @@ Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `b
 
 `site-editor` est l'élément du site lui-même, sur la page de l'éditeur : il ne porte pas le préfixe de la marque.
 
+## Versions
+
+Un site se construit pour chaque version publiée du design system, depuis son tag, et pour sa branche principale sous le nom `next` ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D12). Chaque version a son dossier et son chemin.
+
+```text
+site/
+  versions.json      la liste des versions
+  index.html         mène à la dernière version publiée
+  404.html           mène une page absente à l'accueil de sa version
+  next/              la branche principale, avec l'éditeur
+  2.4/
+  2.3/
+```
+
+```json
+{
+  "latest": "2.4",
+  "versions": ["next", "2.4", "2.3"]
+}
+```
+
+- `--version` construit une version sous `<base><version>/` : `/2.3/`, `/docs/2.3/`.
+- La commande `versions` lit les dossiers construits et écrit `versions.json`, `index.html` et `404.html`. `next` vient en premier, puis la version la plus récente. La dernière version est la plus récente, ou celle de `--latest`.
+- Le champ « Version », dans l'en-tête, lit `versions.json`. Il ouvre la même page dans la version choisie, ou son accueil quand elle n'a pas cette page.
+- La version `next` porte un bandeau : « Information : cette documentation décrit la prochaine version, pas encore publiée. » Une version plus ancienne que la dernière porte un bandeau d'avertissement et un lien vers la dernière.
+- L'hébergeur sert `404.html` pour un chemin absent, comme GitHub Pages. Un lien vers une page absente d'une version mène alors à l'accueil de cette version.
+- Sans `versions.json`, le champ montre la seule version du site.
+- L'éditeur modifie la prochaine version : construisez-le avec `next`. Il corrige une version publiée par sa branche de maintenance (option `maintenance`).
+
 ## Commande
 
 `unicorne-site` et `acme-site` prennent ces options.
@@ -537,6 +566,14 @@ Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `b
       <td>`--base`</td>
       <td>`/`</td>
       <td>Le chemin sous lequel le site est servi : `/docs/`, `/2.3/`.</td>
+    </tr>
+    <tr>
+      <td>`--version`</td>
+      <td>Aucun</td>
+      <td>
+        La version construite : `2.3`, ou `next` pour la branche principale. Le site est servi sous
+        `<base><version>/`.
+      </td>
     </tr>
     <tr>
       <td>`--repository`</td>
@@ -567,5 +604,7 @@ Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `b
     </tr>
   </tbody>
 </table>
+
+`acme-site versions` écrit la racine des versions construites dans `--out`. Elle prend `--out`, `--base` et `--latest`, la dernière version publiée.
 
 `unicorne-site` lit les packages construits : lancez `npm run build` d'abord, ou `npm run site` à la racine du dépôt.

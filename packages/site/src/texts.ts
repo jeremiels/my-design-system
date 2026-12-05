@@ -47,6 +47,23 @@ export interface SiteTexts {
   readonly iconsAll: string;
   /** The number of icons a search shows: `{shown}` and `{total}` are replaced. */
   readonly iconsShown: string;
+  /** The choice of a version, in the header (ADR 0041, D12). */
+  readonly version: string;
+  /** The version of the main branch. */
+  readonly nextVersion: string;
+  /** The latest published version: `{name}` is replaced. */
+  readonly latestVersion: string;
+  /** The banner of the next version: its nature first. */
+  readonly nextNotice: string;
+  /** The banner of an older version. */
+  readonly outdatedNotice: string;
+  readonly latestLink: string;
+  /** The name of the region of the banner, above the header: `banner-label` of `page`. */
+  readonly banner: string;
+  /** The root of the versions, while it leads to one. */
+  readonly versionRedirect: string;
+  readonly versionNotFound: string;
+  readonly versionHome: string;
 }
 
 export const frenchTexts: SiteTexts = {
@@ -109,4 +126,14 @@ export const frenchTexts: SiteTexts = {
   count: (count, one, many) => `${count} ${count === 1 ? one : many}`,
   iconsAll: "{total} icônes",
   iconsShown: "{shown} icônes sur {total}",
+  version: "Version",
+  nextVersion: "Prochaine version",
+  latestVersion: "{name} (dernière)",
+  nextNotice: "Information : cette documentation décrit la prochaine version, pas encore publiée.",
+  outdatedNotice: "Attention : cette documentation décrit une version plus ancienne.",
+  latestLink: "Lire la dernière version",
+  banner: "Information importante",
+  versionRedirect: "La documentation s'ouvre dans sa dernière version.",
+  versionNotFound: "Cette page n'existe pas dans cette version.",
+  versionHome: "Aller à la documentation",
 };
