@@ -44,6 +44,8 @@ export interface SiteContext {
   readonly blocks: ReadonlyMap<string, SiteBlock>;
   /** The version the site is built for, when it has versions (D12). */
   readonly version?: SiteVersion;
+  /** The `id` of each document the editor opens, when the site has an editor (D9). */
+  readonly editable?: ReadonlySet<string>;
 }
 
 /** The tag of a component of the design system, for a static template: `acme-button`. */
@@ -98,6 +100,13 @@ function versionBanners(context: SiteContext, version: SiteVersion): TemplateRes
       </${notice}>`;
 }
 
+/** The link of a page to the editor, which opens its document (D9). */
+function editLink(context: SiteContext, document: string): TemplateResult {
+  const link = tagOf(context, "link");
+  const href = `${context.routes.editor}?document=${encodeURIComponent(document)}`;
+  return html`<p class="site-edit"><${link} href=${href}>${context.texts.editPage}</${link}></p>`;
+}
+
 /**
  * A whole page: the design system's `page`, its header with the sections
  * of the navigation, the side navigation of the current section, and its
@@ -107,6 +116,7 @@ export function layout(
   context: SiteContext,
   path: string,
   content: TemplateResult,
+  document?: string,
 ): TemplateResult {
   const { docs, navigation, routes, texts } = context;
   const page = tagOf(context, "page");
@@ -136,7 +146,10 @@ export function layout(
       </nav>
     </${header}>
     ${section && section.items.length > 0 ? sideNavigation(context, section, path) : nothing}
-    <article class="site-content">${content}</article>
+    <article class="site-content">
+      ${document && context.editable?.has(document) ? editLink(context, document) : nothing}
+      ${content}
+    </article>
     <${footer} slot="footer">${docs.name}. ${texts.footer}</${footer}>
   </${page}>`;
 }

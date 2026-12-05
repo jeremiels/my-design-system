@@ -111,7 +111,7 @@ try {
       await page.close();
     }
     const missing = [...problems.links].filter(
-      (link) => !pages.includes(link.replace(/#.*$/, "")) && !link.startsWith("/next/media/"),
+      (link) => !pages.includes(link.replace(/[?#].*$/, "")) && !link.startsWith("/next/media/"),
     );
     record(
       `${engine}: each of the ${pages.length} pages answers`,
@@ -265,10 +265,22 @@ try {
         body: typeof answer.body === "string" ? answer.body : Buffer.from(answer.body),
       });
     });
-    await editor.goto(`${origin}/next/editeur/`);
-    await editor.getByText("Se connecter avec un jeton").click();
+    // A page of ACME links to the editor, which opens its document; a page of the base doesn't.
+    await editor.goto(`${origin}/next/composants/button/`);
+    const baseLinks = await editor.getByRole("link", { name: "Modifier cette page" }).count();
+    await editor.goto(`${origin}/next/presenter-une-offre/`);
+    await editor.getByRole("link", { name: "Modifier cette page" }).click();
+    await editor.waitForURL(`${origin}/next/editeur/?document=presenter-une-offre`);
+    // Without an OAuth service, the form of the token is open.
     await editor.getByRole("textbox", { name: "Jeton d'accès" }).fill("jeton");
     await editor.getByRole("button", { name: "Se connecter avec GitHub" }).click();
+    const opened = editor.getByRole("region", { name: "Aperçu" }).locator("acme-card").first();
+    await opened.waitFor();
+    record(
+      `${engine}: « Modifier cette page » opens ACME's page in the editor, and only ACME's`,
+      baseLinks === 0,
+      `/next/presenter-une-offre/ → ${new URL(editor.url()).pathname}${new URL(editor.url()).search}`,
+    );
     await editor.getByRole("combobox", { name: "Document" }).click();
     const options = await editor.getByRole("option").allTextContents();
     record(

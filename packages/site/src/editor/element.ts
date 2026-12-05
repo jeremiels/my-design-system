@@ -20,6 +20,7 @@ import type { EditorData } from "./data.ts";
 import { ConflictError, Draft, draftBranch, type EditableDocument } from "./drafts.ts";
 import { resolvePath, RepositoryFiles } from "./files.ts";
 import { GitHub, IMAGE_TYPES, type FileChange } from "./github.ts";
+import { LocalRepository } from "./local.ts";
 import { fromDoc, rebuild, toDoc, type Fields, type Problem } from "./model.ts";
 import {
   addEntry,
@@ -152,7 +153,10 @@ export class SiteEditor extends LitElement {
     if (!this.data && this.src) {
       this.data = (await (await fetch(this.src)).json()) as EditorData;
     }
-    if (this.data && !this.login) {
+    if (this.data?.local && !this.login) {
+      // The repository on disk, served by `unicorne-site dev`: no sign-in.
+      await this.connectTo(new LocalRepository());
+    } else if (this.data && !this.login) {
       const token = storedToken();
       if (token) {
         await this.connect(token);
@@ -169,18 +173,31 @@ export class SiteEditor extends LitElement {
     return unsafeStatic(`${this.data!.docs.prefix}-${name}`);
   }
 
-  private async connect(token: string) {
+  private connect(token: string) {
+    return this.connectTo(new GitHub(this.data!.repository, token), token);
+  }
+
+  /** Reads the documents of a repository: GitHub's, with a token, or the one on disk. */
+  private async connectTo(github: GitHub, token?: string) {
     try {
-      const github = new GitHub(this.data!.repository, token);
       this.login = (await github.user()).login;
       this.github = github;
-      storeToken(token);
+      if (token) {
+        storeToken(token);
+      }
       this.status = undefined;
       const { maintenance } = this.data!;
       this.versions = maintenance ? await github.branches(maintenance) : [];
       this.documents = await this.allDocuments(github);
+      // A page of the site links here with its document: `?document=button`.
+      const wanted = new URLSearchParams(location.search).get("document");
+      if (wanted && !this.draft) {
+        await this.open(wanted);
+      }
     } catch (error) {
-      storeToken(undefined);
+      if (token) {
+        storeToken(undefined);
+      }
       this.status = { variant: "danger", text: this.texts.failed((error as Error).message) };
     }
   }
@@ -521,11 +538,13 @@ export class SiteEditor extends LitElement {
       if (!this.navigation) {
         this.orig = this.current().entry;
       }
-      this.status = {
-        variant: "information",
-        text: this.texts.saved(pullRequest.number),
-        href: pullRequest.url,
-      };
+      this.status = pullRequest
+        ? {
+            variant: "information",
+            text: this.texts.saved(pullRequest.number),
+            href: pullRequest.url,
+          }
+        : { variant: "information", text: this.texts.savedLocally };
     } catch (error) {
       if (error instanceof ConflictError) {
         await this.open(draft.document.id);
@@ -666,12 +685,14 @@ export class SiteEditor extends LitElement {
     const button = this.tag("button");
     const field = this.tag("text-field");
     let token = "";
-    return html`${
-        this.data!.auth
+    const { auth, repository } = this.data!;
+    return html`<p>${this.texts.signInIntro(repository.repository)}</p>
+      ${
+        auth
           ? html`<${button} @click=${() => this.signIn()}>${this.texts.signIn}</${button}>`
           : nothing
       }
-      <details class="site-editor-token">
+      <details class="site-editor-token" ?open=${!auth}>
         <summary>${this.texts.signInWithToken}</summary>
         <${field}
           type="password"
@@ -956,7 +977,9 @@ export class SiteEditor extends LitElement {
       <div class="site-editor-bar">
         ${
           this.login
-            ? html`<span>${texts.signedInAs(this.login)}</span>
+            ? html`<span
+                  >${this.github?.local ? texts.localFiles : texts.signedInAs(this.login)}</span
+                >
                 ${
                   this.versions.length > 0
                     ? html`<${select}
@@ -985,9 +1008,16 @@ export class SiteEditor extends LitElement {
                       >`
                     : nothing
                 }
-                <${button} variant="neutral" appearance="outlined" @click=${() => this.signOut()}
-                  >${texts.signOut}</${button}
-                >`
+                ${
+                  this.github?.local
+                    ? nothing
+                    : html`<${button}
+                        variant="neutral"
+                        appearance="outlined"
+                        @click=${() => this.signOut()}
+                        >${texts.signOut}</${button}
+                      >`
+                }`
             : this.signInPart()
         }
       </div>
@@ -1071,7 +1101,7 @@ export class SiteEditor extends LitElement {
                   ?disabled=${this.problems.length > 0}
                   ?loading=${this.saving}
                   @click=${() => this.save()}
-                  >${texts.save}</${button}
+                  >${this.github?.local ? texts.saveLocally : texts.save}</${button}
                 >
               </div>`
           : nothing

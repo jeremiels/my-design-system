@@ -72,9 +72,9 @@ Les pages sont dans `docs/` et dans Storybook. Elles suivent la [charte de réda
 
 - `src/site.ts` : `createSite()`, ses pages par chemin. `templates.ts` : les pages, en templates Lit sans API de Node. `blocks.ts` : les blocs hors de DSDS, l'encadré du socle et `mergeBlocks()` (`./blocks`). `navigation.ts` lit `navigation.yaml`, `markdown.ts` rend le Markdown de DSDS, `routes.ts` donne les URL.
 - `src/versions.ts` : les versions du site, leur ordre et le choix d'une version dans le navigateur. `write-versions.ts` écrit la racine des versions : `versions.json`, `index.html` et `404.html`.
-- `src/render.ts` rend les pages par Lit SSR. `build.ts` construit le script des pages avec Vite, charge les composants dans Node, puis écrit le site. `cli.ts` est la commande, `bin.ts` celle du socle.
+- `src/render.ts` rend les pages par Lit SSR. `build.ts` construit le script des pages avec Vite, charge les composants dans Node, puis écrit le site. `cli.ts` est la commande, `bin.ts` celle du socle. `dev.ts` : `serveSite()`, le site sur `localhost` et son éditeur sur les fichiers du dépôt, sans connexion (`dev`).
 - `src/client.ts` : la recherche d'icônes. `site.css` : la mise en page du contenu et de l'éditeur, sur les tokens.
-- `src/editor/` : l'éditeur, dans le navigateur (`./editor`). `model.ts` lit et écrit une entrée DSDS en document ProseMirror, tableaux compris, `yaml.ts` réécrit le YAML nœud par nœud, `view.ts` est la surface d'édition, `navigation-model.ts` change l'arbre de la navigation, `new-page.ts` crée une page, `files.ts` lit les fichiers d'un document et garde ses images et ses fragments jusqu'à l'enregistrement, `element.ts` l'élément `site-editor`, `preview.ts` l'aperçu par les gabarits du site, `github.ts`, `auth.ts` et `drafts.ts` la connexion, les branches `docs/<id>` et leurs PR, depuis `main` ou une branche de maintenance. `editor-data.ts` écrit `editeur/editor.json`. `testing.ts` : `FakeGitHub`, un GitHub en mémoire (`./testing`).
+- `src/editor/` : l'éditeur, dans le navigateur (`./editor`). `model.ts` lit et écrit une entrée DSDS en document ProseMirror, tableaux compris, `yaml.ts` réécrit le YAML nœud par nœud, `view.ts` est la surface d'édition, `navigation-model.ts` change l'arbre de la navigation, `new-page.ts` crée une page, `files.ts` lit les fichiers d'un document et garde ses images et ses fragments jusqu'à l'enregistrement, `element.ts` l'élément `site-editor`, `preview.ts` l'aperçu par les gabarits du site, `github.ts`, `auth.ts` et `drafts.ts` la connexion, les branches `docs/<id>` et leurs PR, depuis `main` ou une branche de maintenance. `local.ts` : `LocalRepository`, les fichiers du poste, par le serveur de `dev`. `editor-data.ts` écrit `editeur/editor.json`. `testing.ts` : `FakeGitHub`, un GitHub en mémoire (`./testing`).
 
 `packages/a2ui/` (`@unicorne/a2ui`) : l'interface d'un agent, avec A2UI ([ADR 0052](docs/adr/0052-interfaces-generees-par-un-agent.mdx)).
 
@@ -153,6 +153,7 @@ npm run example                  # archives du socle → build et test d'ACME, p
 npx unicorne show button         # la documentation d'un composant : aussi list, search, check <fichiers> [--fix], tokens, token <nom>, icons ; unicorne-mcp pour un agent
 npm run dsds                     # valide et vérifie le format des documents DSDS (unicorne-config dsds)
 npm run site                     # les packages, puis le site de documentation du socle → site/
+npm run site:dev                 # les packages, puis le site du socle sur localhost:4321, son éditeur sur les fichiers du dépôt
 npm run compat                   # es-check et doiuse contre la matrice (unicorne-config compat)
 npm run lint | fmt               # corrections automatiques
 ```

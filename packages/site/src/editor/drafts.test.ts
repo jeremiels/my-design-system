@@ -31,7 +31,7 @@ describe("a draft", () => {
       "docs: Offre",
       pullRequest,
     );
-    expect(first.number).toBe(1);
+    expect(first?.number).toBe(1);
     expect(fake.file("docs/offre", PATH)).toContain("en été");
     expect(fake.file("main", PATH)).toBe(SOURCE);
     expect(fake.pulls).toMatchObject([{ head: "docs/offre", base: "main", title: "docs: Offre" }]);

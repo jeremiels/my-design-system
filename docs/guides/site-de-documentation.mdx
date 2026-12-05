@@ -162,15 +162,31 @@ npx acme-site --out ../acme-design-system/site/2.3 --version 2.3
 
 ## 9. Activez l'éditeur
 
+### Sur ce poste
+
+1. À la racine du dépôt de la marque, lancez `npx acme-site dev`.
+2. Ouvrez `http://localhost:4321/`, puis une page de la marque.
+3. Cliquez sur « Modifier cette page » : l'éditeur ouvre son document, sans connexion.
+4. Modifiez ses blocs, puis cliquez sur « Enregistrer ». Le fichier est écrit dans le dépôt, et le site se reconstruit.
+5. Relisez le diff, puis commitez-le avec git.
+
+- `--port 4400` change le port.
+- Le serveur répond sur `localhost` seulement. Il n'écrit que dans le dépôt, hors de `.git` et de `node_modules`.
+- Un fichier modifié hors de l'éditeur apparaît après le prochain enregistrement, ou au relancement de `dev`.
+
+Le socle a sa commande : `npm run site:dev`.
+
+### En ligne
+
 1. Passez le dépôt des documents à la commande de la prochaine version : `npx acme-site --out site/next --version next --repository acme/acme-design-system`.
 2. Pour GitHub Enterprise, ajoutez la racine de son API : `--api https://github.example/api/v3`.
 3. Ajoutez le service d'échange OAuth de Sveltia CMS : `--auth https://auth.example`.
-4. Ouvrez `next/editeur/` sur le site, puis connectez-vous.
-5. Choisissez un document, modifiez ses blocs, puis cliquez sur « Enregistrer et proposer ».
+4. Ouvrez une page de la marque, puis cliquez sur « Modifier cette page ». Connectez-vous : l'éditeur ouvre son document.
+5. Modifiez ses blocs, puis cliquez sur « Enregistrer et proposer ». Le champ « Document » ouvre un autre document.
 6. Pour une nouvelle page, cliquez sur « Nouvelle page ». Donnez son titre et sa place dans la navigation.
 7. Pour corriger une version publiée, passez le préfixe de ses branches de maintenance : `--maintenance release/`. Choisissez la version dans le champ « Version ».
 
-- Sans `--auth`, un jeton d'accès de GitHub connecte : pour un essai.
+- Sans `--auth`, un jeton d'accès de GitHub connecte : pour un essai. Créez un jeton à accès fin, avec les droits Contents et Pull requests en écriture sur le dépôt.
 - L'enregistrement ouvre la branche `docs/<id>` et sa PR. La relecture se fait dans la PR.
 - L'éditeur ouvre les documents du dossier courant, hors `node_modules`, et la navigation.
 - Une nouvelle page va dans `pages/`, à côté de `design-system.dsds.yaml`. Ailleurs, passez ce document par l'option `editor.document` de `createSite()`.

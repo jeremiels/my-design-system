@@ -34,6 +34,11 @@ body {
   margin-block: 0;
 }
 
+/* The link of a page to the editor, at the end of its first line. */
+.site-edit {
+  justify-self: end;
+}
+
 .site-block {
   display: grid;
   gap: var(--u-spacing-md);
@@ -256,10 +261,13 @@ site-editor,
   align-items: end;
 }
 
+/* A `details` lays its content out in its own slot: no grid of its children. */
 .site-editor-token {
-  display: grid;
-  gap: var(--u-spacing-sm);
   max-inline-size: 30rem;
+}
+
+.site-editor-token > * + * {
+  margin-block-start: var(--u-spacing-sm);
 }
 
 .site-editor-fields {

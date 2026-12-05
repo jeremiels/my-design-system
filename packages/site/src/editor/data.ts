@@ -21,6 +21,8 @@ export interface EditorData {
   readonly base: string;
   readonly repository: RepositoryOptions;
   readonly auth?: AuthOptions;
+  /** The repository on disk, served by `unicorne-site dev`: no sign-in, a save writes its files. */
+  readonly local?: true;
   readonly documents: readonly EditableDocument[];
   /**
    * The prefix of the maintenance branches of the published versions:

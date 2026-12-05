@@ -6,6 +6,9 @@
  *
  * A correction of a published version starts from its maintenance branch,
  * and its pull request goes back to it (D12): `docs/<id>--release-2.3`.
+ *
+ * On the repository on disk (`LocalRepository`), a save writes the files in
+ * the working tree: no branch, no pull request.
  */
 import type { FileChange, GitHub, PullRequest } from "./github.ts";
 
@@ -116,13 +119,14 @@ export class Draft {
    * Commits the files on the draft's branch, opened from the base branch on
    * the first save, and opens its pull request once. A file read since the
    * draft opened must not have changed. A text equal to the one read stays
-   * out of the commit.
+   * out of the commit. On the repository on disk, writes the files, and
+   * returns no pull request.
    */
   async save(
     files: readonly FileChange[],
     message: string,
     pullRequest: PullRequestText,
-  ): Promise<PullRequest> {
+  ): Promise<PullRequest | undefined> {
     for (const { path } of files) {
       const expected = this.shas.get(path);
       if (expected === undefined) {
@@ -139,7 +143,10 @@ export class Draft {
         throw new ConflictError(path);
       }
     }
-    let head = await this.github.head(this.branch);
+    const { local } = this.github;
+    // On disk, the files go in the working tree itself.
+    const branch = local ? this.github.branch : this.branch;
+    let head = await this.github.head(branch);
     if (!head) {
       head = await this.github.head(this.github.branch);
       if (!head) {
@@ -153,14 +160,14 @@ export class Draft {
     );
     if (changed.length > 0) {
       await this.github.commit({
-        branch: this.branch,
+        branch,
         expectedHead: head,
         message,
         files: changed,
       });
       for (const file of changed) {
         if ("text" in file) {
-          const saved = await this.github.read(file.path, this.branch);
+          const saved = await this.github.read(file.path, branch);
           this.shas.set(file.path, saved?.sha ?? null);
           this.texts.set(file.path, file.text);
           if (file.path === this.document.path) {
@@ -168,6 +175,9 @@ export class Draft {
           }
         }
       }
+    }
+    if (local) {
+      return undefined;
     }
     this.pullRequest ??=
       (await this.github.pullRequest(this.branch)) ??
