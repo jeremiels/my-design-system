@@ -110,7 +110,7 @@ export function blockValues(
   return Object.fromEntries(
     block.fields.map(({ name }) => {
       const value = item?.[name];
-      return [name, typeof value === "string" ? value : value == null ? "" : String(value)];
+      return [name, typeof value === "string" ? value : String(value ?? "")];
     }),
   );
 }

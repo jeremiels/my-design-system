@@ -26,7 +26,7 @@ sections:
           - to: toaster
         checkedBy: manual
       - level: should
-        statement: Placez `notice` dans le slot `banner` de <dsds:page>, avant l'en-tête. Le lien d'évitement ne le saute pas.
+        statement: Placez `notice` dans le slot `banner` de <dsds:page>, avant l'en-tête. Le lien d'évitement ne le saute pas, et la page en fait une région nommée.
         checkedBy: manual
 
   - kind: guidelines

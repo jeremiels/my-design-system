@@ -10,7 +10,8 @@ const meta = preview.meta({
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
-    a11y: { disable: false },
+    // `region`, off in Storybook: each piece of a page is in a landmark, its banner too.
+    a11y: { disable: false, config: { rules: [{ id: "region", enabled: true }] } },
     docs: {
       description: {
         component:
@@ -56,6 +57,10 @@ export const Default = meta.story({
     // The landmarks: banner, navigation, main, contentinfo.
     expect(canvasElement.querySelector(css("u-header"))!.getAttribute("role")).toBe("banner");
     expect(canvasElement.querySelector(css("u-footer"))!.getAttribute("role")).toBe("contentinfo");
+    const banner = page.shadowRoot!.querySelector('[part~="banner"]')!;
+    await waitFor(() => expect(banner.getAttribute("role")).toBe("region"));
+    // Its name in the design system's language: a brand translates it.
+    expect(banner.getAttribute("aria-label")).toBe(page.bannerLabel);
     const main = page.shadowRoot!.querySelector("main")!;
     // The skip link comes first, hidden until it has the focus.
     const skip = page.shadowRoot!.querySelector<HTMLAnchorElement>('[part~="skip-link"]')!;

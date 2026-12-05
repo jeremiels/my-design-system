@@ -55,6 +55,7 @@ export const labels: Readonly<Record<string, unknown>> = {
   selectAllLabel: "Sélectionner toutes les lignes",
   selectMessage: (name: string) => `Sélectionner ${name}`,
   skipLinksLabel: "Accès rapide",
+  bannerLabel: "Information importante",
   skipToContentLabel: "Aller au contenu",
   statusMessage: (page: number, pages: number) => `Page ${page} sur ${pages}`,
   valuesLabel: "Options choisies",

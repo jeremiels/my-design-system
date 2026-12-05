@@ -34209,7 +34209,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The layout of a page: a notice, its header, its navigation beside its\ncontent, and its footer (ADR 0034). One per page.\n\nThe content is the page's `main` landmark. A skip link comes first in the\npage: hidden until it has the focus, it moves the focus to the content,\npast the header and the navigation (WCAG 2.4.1). The header and the footer\nbring their own landmarks: `header` and `footer`.\n\nThe navigation and the content sit side by side. When the page is\nnarrower than `--u-page-navigation-inline-size` plus\n`--u-page-content-min-inline-size`, the navigation goes above the\ncontent: no media query.",
+          "description": "The layout of a page: a notice, its header, its navigation beside its\ncontent, and its footer (ADR 0034). One per page.\n\nThe content is the page's `main` landmark. A skip link comes first in the\npage: hidden until it has the focus, it moves the focus to the content,\npast the header and the navigation (WCAG 2.4.1). The header and the footer\nbring their own landmarks: `header` and `footer`. The banner is a region\nnamed by `banner-label` while a visible element fills it: above the\nheader, it is in no other landmark.\n\nThe navigation and the content sit side by side. When the page is\nnarrower than `--u-page-navigation-inline-size` plus\n`--u-page-content-min-inline-size`, the navigation goes above the\ncontent: no media query.",
           "name": "Page",
           "cssProperties": [
             {
@@ -34298,6 +34298,10 @@
               "name": "skip-link"
             },
             {
+              "description": "The region around the `banner` slot.",
+              "name": "banner"
+            },
+            {
               "description": "The navigation and the content, side by side.",
               "name": "body"
             },
@@ -34312,7 +34316,7 @@
               "name": ""
             },
             {
-              "description": "Above the header: a `notice`.",
+              "description": "Above the header, in a region named by `banner-label`: a `notice`.",
               "name": "banner"
             },
             {
@@ -34365,10 +34369,57 @@
             },
             {
               "kind": "field",
+              "name": "bannerLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Important information\"",
+              "description": "The accessible name of the region of the banner, in the page's language.",
+              "attribute": "banner-label"
+            },
+            {
+              "kind": "field",
               "name": "main",
               "type": {
                 "text": "HTMLElement | undefined"
               },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "bannerSlot",
+              "type": {
+                "text": "HTMLSlotElement | undefined"
+              },
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "hasBanner",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "description": "Whether a visible element fills the banner: an empty region would still be a landmark."
+            },
+            {
+              "kind": "field",
+              "name": "#hiddenObserver",
+              "privacy": "private",
+              "type": {
+                "text": "MutationObserver | undefined"
+              },
+              "description": "Watches the `hidden` of the banner's elements: a notice closed, or shown by a script."
+            },
+            {
+              "kind": "field",
+              "name": "#updateBanner",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#watchBanner",
               "privacy": "private"
             },
             {
@@ -34495,6 +34546,15 @@
               "default": "\"Skip to content\"",
               "description": "The text of the skip link, in the page's language.",
               "fieldName": "skipToContentLabel"
+            },
+            {
+              "name": "banner-label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Important information\"",
+              "description": "The accessible name of the region of the banner, in the page's language.",
+              "fieldName": "bannerLabel"
             }
           ],
           "superclass": {

@@ -33,6 +33,14 @@ sections:
           - href: ./page.test.ts
             role: test
         checkedBy: automated
+      - level: must
+        statement: Traduisez `banner-label`. Il nomme la région du slot `banner`, qui précède l'en-tête et n'est dans aucune autre région.
+        checks:
+          - href: ./page.stories.ts#Default
+            role: test
+          - href: ./page.test.ts
+            role: test
+        checkedBy: automated
       - level: must-not
         statement: N'écrivez pas d'autre élément `<main>` dans le contenu.
         checkedBy: manual
