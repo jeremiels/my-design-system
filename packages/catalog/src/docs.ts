@@ -1,12 +1,15 @@
-import type { TokenUsage, TokenUsageDocs, UsageDocs } from "./dsds.ts";
+import type { ComponentUsage, TokenUsage, TokenUsageDocs, UsageDocs } from "./dsds.ts";
 import { componentsOfManifest, type CustomElementsManifest } from "./manifest.ts";
 import type {
   ComponentDoc,
   CssRule,
   DesignSystemDocs,
+  ExampleDoc,
+  FreeformDoc,
   Guideline,
   Internal,
   Member,
+  PageDoc,
   Rule,
   TokenDoc,
   TokenGroupDoc,
@@ -33,6 +36,8 @@ export interface DocsSource {
   readonly tokenUsage?: TokenUsageDocs;
   /** Its icon manifest: `readIconManifest()` (ADR 0044). */
   readonly icons?: IconManifest;
+  /** Its editorial pages: `readPages()` (ADR 0041). */
+  readonly pages?: readonly PageDoc[];
   /** The rules of `check`: `defaultRules` by default. */
   readonly rules?: readonly Rule[];
   /** The rules of `check` on CSS: `defaultCssRules` by default (ADR 0043). */
@@ -43,18 +48,29 @@ export interface DocsSource {
   readonly internal?: readonly Internal[];
 }
 
+/**
+ * A component with the usage of its DSDS document: its description wins,
+ * its rules come after the component's, its group and its free content
+ * replace the component's.
+ */
+function withComponentUsage(
+  component: ComponentDoc,
+  doc: ComponentUsage | undefined,
+): ComponentDoc {
+  return doc
+    ? {
+        ...component,
+        ...(doc.description ? { usage: doc.description } : {}),
+        guidelines: [...component.guidelines, ...doc.guidelines],
+        ...(doc.group ? { group: doc.group } : {}),
+        ...(doc.freeform ? { freeform: doc.freeform } : {}),
+      }
+    : component;
+}
+
 /** The components of a manifest, with the usage of the DSDS documents. */
 function withUsage(components: readonly ComponentDoc[], usage: UsageDocs | undefined) {
-  return components.map((component) => {
-    const doc = usage?.get(component.name);
-    return doc
-      ? {
-          ...component,
-          ...(doc.description ? { usage: doc.description } : {}),
-          guidelines: [...component.guidelines, ...doc.guidelines],
-        }
-      : component;
-  });
+  return components.map((component) => withComponentUsage(component, usage?.get(component.name)));
 }
 
 /** A token with the usage of its DSDS entry: what it adds to what the token has. */
@@ -106,6 +122,7 @@ export function createDocs(source: DocsSource): DesignSystemDocs {
     tokenGroups: groupsOf(source.tokenUsage),
     tokenModifiers: source.tokens?.modifiers ?? [],
     icons: source.icons ? iconsOfManifest(source.icons) : [],
+    pages: source.pages ?? [],
     rules: source.rules ?? defaultRules,
     cssRules: source.cssRules ?? defaultCssRules,
     importCode:
@@ -145,6 +162,11 @@ export interface DocsLayer {
    * the same name, like the icons of its `designSystem()`.
    */
   readonly icons?: IconManifest;
+  /**
+   * Its own editorial pages (ADR 0041). They add to the base's, or replace
+   * one of the same `id`.
+   */
+  readonly pages?: readonly PageDoc[];
   /** The default values its `designSystem()` gives, by property name: its texts. */
   readonly labels?: Readonly<Record<string, unknown>>;
   /** Rules of `check` to add. */
@@ -216,6 +238,26 @@ function renameMember(
   };
 }
 
+/** An example, in the design system's words: its markup under its prefix. */
+function renameExample(example: ExampleDoc, rename: (text: string) => string): ExampleDoc {
+  return {
+    ...example,
+    ...(example.title ? { title: rename(example.title) } : {}),
+    ...(example.description ? { description: rename(example.description) } : {}),
+    ...(example.html ? { html: rename(example.html) } : {}),
+  };
+}
+
+/** A block of free content, in the design system's words. */
+function renameFreeform(block: FreeformDoc, rename: (text: string) => string): FreeformDoc {
+  return {
+    title: rename(block.title),
+    ...(block.body ? { body: rename(block.body) } : {}),
+    examples: block.examples.map((example) => renameExample(example, rename)),
+    items: block.items.map((item) => renameFreeform(item, rename)),
+  };
+}
+
 /** `base` with the members of `own` that have the same name replaced, and the others added. */
 function mergeMembers(base: readonly Member[], own: readonly Member[]): Member[] {
   const names = new Set(own.map(({ name }) => name));
@@ -234,6 +276,22 @@ export function extendDocs(base: DesignSystemDocs, layer: DocsLayer): DesignSyst
   const guideline = (rule: Guideline): Guideline => ({
     ...rule,
     statement: rename(rule.statement),
+    ...(rule.example ? { example: renameExample(rule.example, rename) } : {}),
+  });
+  const page = (doc: PageDoc): PageDoc => ({
+    ...doc,
+    name: rename(doc.name),
+    description: rename(doc.description),
+    sections: doc.sections.map((section) =>
+      section.kind === "freeform"
+        ? { ...section, items: section.items.map((item) => renameFreeform(item, rename)) }
+        : {
+            ...section,
+            guidelines: section.guidelines
+              .filter(({ scope }) => layer.keepContributorRules || scope === "users")
+              .map(guideline),
+          },
+    ),
   });
 
   const inherited = base.components
@@ -254,6 +312,9 @@ export function extendDocs(base: DesignSystemDocs, layer: DocsLayer): DesignSyst
       guidelines: component.guidelines
         .filter(({ scope }) => layer.keepContributorRules || scope === "users")
         .map(guideline),
+      ...(component.freeform
+        ? { freeform: component.freeform.map((block) => renameFreeform(block, rename)) }
+        : {}),
     }));
 
   // Its own components, and those it overrides: their API wins, member by member.
@@ -288,17 +349,9 @@ export function extendDocs(base: DesignSystemDocs, layer: DocsLayer): DesignSyst
   }
 
   const components = [...byName.values()]
-    .map((component) => {
-      const doc = layer.usage?.get(component.name);
-      return doc
-        ? {
-            ...component,
-            ...(doc.description ? { usage: doc.description } : {}),
-            guidelines: [...component.guidelines, ...doc.guidelines],
-          }
-        : component;
-    })
+    .map((component) => withComponentUsage(component, layer.usage?.get(component.name)))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const ownPages = new Set((layer.pages ?? []).map(({ id }) => id));
 
   const without = new Set(layer.withoutRules ?? []);
   // The base's groups of tokens, in the brand's words.
@@ -352,6 +405,8 @@ export function extendDocs(base: DesignSystemDocs, layer: DocsLayer): DesignSyst
       })),
       layer.icons ? iconsOfManifest(layer.icons, rename) : [],
     ),
+    // The base's pages in its words, unless it has its own of the same id, then its own.
+    pages: [...base.pages.filter(({ id }) => !ownPages.has(id)).map(page), ...(layer.pages ?? [])],
     rules: [...base.rules.filter(({ id }) => !without.has(id)), ...(layer.rules ?? [])],
     cssRules: [...base.cssRules.filter(({ id }) => !without.has(id)), ...(layer.cssRules ?? [])],
     importCode:

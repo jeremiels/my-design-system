@@ -71,6 +71,21 @@ describe.each(allComponents.map(({ componentName }) => componentName))(
   },
 );
 
+it("makes a group of a side navigation item with children, once hydrated", async () => {
+  const navigation = parse("side-nav");
+  const group = navigation.querySelector("u-side-nav-item")!;
+  const toggle = () => group.shadowRoot!.querySelector<HTMLElement>('[part~="toggle"]')!;
+  // A server knows no children: it renders a link.
+  expect(toggle().hidden).toBe(true);
+
+  await hydrate(navigation);
+  await (group as DSBaseElement).updateComplete;
+
+  expect(toggle().hidden).toBe(false);
+  expect(toggle().getAttribute("aria-expanded")).toBe("true");
+  expect(group.shadowRoot!.querySelector<HTMLElement>('[part~="link"]')!.hidden).toBe(true);
+});
+
 it("shows the message of an alert without script", () => {
   const box = parse("alert").shadowRoot!.querySelector('[part~="alert"]')!;
   expect(box.classList.contains("alert--pending")).toBe(false);

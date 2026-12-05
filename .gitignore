@@ -26,6 +26,9 @@ dist-ssr
 *storybook.log
 storybook-static
 
+# The documentation site of the base: `npm run site` (ADR 0041)
+/site
+
 # Vitest browser mode attachments (failure screenshots), and `npm run coverage`
 .vitest
 coverage

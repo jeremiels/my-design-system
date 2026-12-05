@@ -9,6 +9,7 @@ metadata:
     author: assisted
   status:
     status: experimental
+  group: Superpositions
 
 sections:
   - kind: guidelines

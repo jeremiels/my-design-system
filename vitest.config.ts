@@ -30,6 +30,8 @@ export default mergeConfig(
           "packages/mcp/src/**/*.test.ts",
           // The A2UI catalog's document (ADR 0052).
           "packages/a2ui/src/document.test.ts",
+          // The documentation site, rendered by Lit SSR (ADR 0041).
+          "packages/site/src/**/*.test.ts",
           // The tools of the design systems (ADR 0054).
           "packages/config/src/*.test.ts",
         ],

@@ -17,6 +17,11 @@ entries:
         author: assisted
       platforms: [web-component]
 refs:
+  # Les pages éditoriales du socle : ses fondations et ses patterns (ADR 0041).
+  - href: ./pages/principes-de-la-couleur.dsds.yaml
+    rel: file
+  - href: ./pages/ecrire-un-message-d-erreur.dsds.yaml
+    rel: file
   - href: ./src/components/button/button.dsds.yaml
     rel: file
   - href: ./src/components/button-link/button-link.dsds.yaml

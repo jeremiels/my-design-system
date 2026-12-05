@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12)
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule
 
 ## Contexte
 
@@ -248,7 +248,7 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 
 ### Essai du 5 décembre 2026
 
-Sveltia CMS tourne à la DSI, sur GitHub Enterprise. Une designer y publie une modification. La connexion passe par le SSO de GitHub Enterprise : Sveltia affiche le compte de la personne connectée. L'essai fixe aussi ce que les designers attendent de l'outil d'édition.
+Sveltia CMS tourne à la DSI, sur GitHub Enterprise. Une designer y publie une modification. La connexion passe par le SSO de GitHub Enterprise : Sveltia affiche le compte de la personne connectée. Sveltia 5.5 obtient son jeton par l'OAuth de GitHub, et enregistre plusieurs fichiers en un commit par la mutation GraphQL `createCommitOnBranch`. L'essai fixe aussi ce que les designers attendent de l'outil d'édition.
 
 <table>
   <thead>
@@ -732,6 +732,7 @@ Un troisième éditeur, sur ProseMirror, ouvre toute entrée DSDS comme une page
 
 - Le navigateur appelle l'API de GitHub Enterprise avec le jeton du designer. Ses droits sont ceux du dépôt.
 - Une GitHub App, installée sur GitHub Enterprise, donne ce jeton. Un service de la DSI échange le code OAuth contre le jeton. Il ne stocke aucun contenu.
+- L'éditeur reprend le chemin de Sveltia, qui fonctionne à la DSI : la connexion par le SSO de GitHub Enterprise, le même service d'échange, et `createCommitOnBranch`.
 - Une modification ouvre une branche `docs/<id du document>` et une PR. Chaque enregistrement ajoute un commit à cette branche.
 - Un commit contient tous les fichiers de l'enregistrement : le document et ses `media/`.
 - Les PR ouvertes par l'éditeur forment la liste des brouillons. L'éditeur affiche leur relecture et leur CI.
@@ -780,10 +781,32 @@ Un troisième éditeur, sur ProseMirror, ouvre toute entrée DSDS comme une page
 - Une correction d'une version publiée va sur sa branche de maintenance. L'éditeur liste ces branches par un préfixe, et sa PR vise cette branche.
 - Le socle n'a pas de versions ([ADR 0001](?path=/docs/documentation-adr-0001-architecture-multi-marque--docs)). Les versions sont celles de chaque marque.
 
+## Mise en œuvre du 5 décembre 2026 : le site en lecture seule
+
+Le site existe en lecture seule. Le guide [Publier le site de documentation](?path=/docs/documentation-guides-publier-le-site-de-documentation--docs) et la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs) le décrivent.
+
+- **Package :** `@unicorne/site` : `createSite()`, `runSite()`, `unicorne-site` et `npm run site` (D2, D11). Ses gabarits sont des templates Lit sans API de Node : l'aperçu de l'éditeur peut les rendre dans le navigateur.
+- **Rendu :** Vite charge les composants de la marque dans Node, Lit SSR rend chaque page, et chaque composant s'hydrate dans le navigateur (D8).
+- **Pages :** les composants par groupe, une page par composant, une par famille de tokens sémantiques, les icônes avec leur recherche, et les pages éditoriales (D2, D6, D7).
+- **Navigation :** `navigation.yaml`, dans le socle et dans ACME (D3).
+- **Exemples :** un fragment HTML par exemple, rendu avec les composants de la marque, avec son code (D5). Un test vérifie chaque exemple du socle par `check`.
+- **Modèle :** `@unicorne/catalog` porte les pages éditoriales, les exemples, le texte libre et le groupe de chaque composant. `extendDocs()` les écrit sous les balises de la marque, et une page de la marque remplace celle du socle de même `id` (D10).
+- **Documents DSDS :** un `metadata.group` pour chaque composant, des exemples pour `button`, `alert`, `badge` et `text-field`, deux pages du socle et une page d'ACME.
+- **ACME :** `acme-site`, sa navigation et sa page. `npm run example` construit son site et le teste : hydratation sans erreur, axe, balises d'ACME seulement, aucun nom du socle, liens. Le test passe dans Chromium, Firefox et WebKit.
+- **Correction :** `side-nav-item` lisait ses enfants dans son premier rendu. Un groupe rendu par le serveur restait un lien après l'hydratation. Le groupe est un état lu après le premier rendu, et `ssr.test.ts` le vérifie.
+
+Ce que le site ne fait pas encore :
+
+- le panneau de propriétés, l'éditeur de code et les bascules de thème et de direction d'un exemple (D4) ;
+- la recherche par Pagefind (D2) ;
+- les versions et leur sélecteur (D12) ;
+- les pages éditoriales dans la commande et le serveur MCP (D1) ;
+- l'éditeur (D9), le job de documentation et l'aperçu par PR dans la CI.
+
 ## Conséquences
 
 - **Package :** `@unicorne/site` : `createSite()`, `unicorne-site`, le bloc d'exemple et l'éditeur. Le rendu d'une page tourne dans Node et dans le navigateur.
-- **Authentification :** une GitHub App sur GitHub Enterprise, et le service d'échange OAuth hébergé à la DSI.
+- **Authentification :** une GitHub App sur GitHub Enterprise, et le service d'échange OAuth hébergé à la DSI, comme celui de Sveltia.
 - **`check` dans le navigateur :** `check.ts` dépend de `parse5` et de `postcss`. `icons.ts` lit son manifest par `node:fs` : la lecture des fichiers se sépare de la vérification.
 - **Composants :** une brique de l'éditeur qui manque au catalogue, comme une liste réordonnable ou un champ de texte riche, se décide par son propre ADR.
 - **Catalog :** le modèle porte les pages et les exemples des règles. Les icônes y sont ([ADR 0044](?path=/docs/documentation-adr-0044-icônes-dans-les-outils-de-documentation--docs)), les tokens aussi ([ADR 0042](?path=/docs/documentation-adr-0042-tokens-dans-les-outils-de-documentation--docs)). `DocsLayer` retire ou remplace une règle par son `id`.
@@ -806,8 +829,6 @@ Un troisième éditeur, sur ProseMirror, ouvre toute entrée DSDS comme une page
 
 ## Questions ouvertes
 
-- **Authentification :** le service d'échange OAuth et son hébergement à la DSI. Celui de Sveltia passe déjà par le SSO de GitHub Enterprise, et sert de modèle.
-- **GitHub Enterprise :** sa version à la DSI, et la mutation GraphQL `createCommitOnBranch` pour un commit de plusieurs fichiers.
 - **Lecteurs d'écran :** l'éditeur avec NVDA et VoiceOver, en particulier l'annonce du niveau d'une règle et du menu `/`.
 - **Hébergement :** le site de chaque design system, ses versions, et l'aperçu par PR.
 - **Images :** Git LFS, ou la seule limite de poids.

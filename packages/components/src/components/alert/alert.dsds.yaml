@@ -9,8 +9,25 @@ metadata:
     author: assisted
   status:
     status: experimental
+  group: Retours
 
 sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Exemples
+        examples:
+          - title: Une erreur
+            description: L'alerte dit ce qui s'est passé, et comment s'en sortir.
+            showcase:
+              kind: html
+              url: examples/erreur.html
+              alt: "Une alerte rouge : l'envoi est impossible, réessayez dans quelques minutes."
+          - title: Une confirmation
+            showcase:
+              kind: html
+              url: examples/confirmation.html
+              alt: "Une alerte verte : la demande est envoyée."
   - kind: guidelines
     for: all
     framing: when-to-use

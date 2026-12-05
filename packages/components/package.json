@@ -7,7 +7,10 @@
     "dist",
     "custom-elements.json",
     "design-system.dsds.yaml",
+    "navigation.yaml",
+    "pages",
     "src/components/*/*.dsds.yaml",
+    "src/components/*/examples/*.html",
     "src/components/*/*.stories.ts"
   ],
   "type": "module",
@@ -33,6 +36,7 @@
     "./reset.css": "./dist/reset.css",
     "./custom-elements.json": "./custom-elements.json",
     "./design-system.dsds.yaml": "./design-system.dsds.yaml",
+    "./navigation.yaml": "./navigation.yaml",
     "./vite-plugin": {
       "@unicorne/source": "./plugins/css-import-attributes.ts",
       "types": "./dist/plugins/css-import-attributes.d.ts",

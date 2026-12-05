@@ -40093,6 +40093,16 @@
             },
             {
               "kind": "field",
+              "name": "group",
+              "type": {
+                "text": "boolean"
+              },
+              "privacy": "private",
+              "default": "false",
+              "description": "Whether the item has children, read once rendered: the first render\ndepends on properties only, and matches the server's (ADR 0014)."
+            },
+            {
+              "kind": "field",
               "name": "items",
               "type": {
                 "text": "readonly SideNavItem[]"

@@ -16,3 +16,6 @@ entries:
 refs:
   - href: ./src/components/acme-card/acme-card.dsds.yaml
     rel: file
+  # Ses pages éditoriales (ADR 0041 du socle).
+  - href: ./pages/presenter-une-offre.dsds.yaml
+    rel: file

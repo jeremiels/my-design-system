@@ -1,0 +1,12 @@
+# La navigation du site d'ACME (ADR 0041 du socle) : les entrées de son
+# en-tête, puis leurs pages. Elle reprend une page du socle par son `id`.
+- label: Fondations
+  items:
+    - page: principes-de-la-couleur
+    - generated: tokens
+- generated: components
+- generated: icons
+- label: Patterns
+  items:
+    - page: presenter-une-offre
+    - page: ecrire-un-message-d-erreur

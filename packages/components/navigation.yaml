@@ -1,0 +1,13 @@
+# La navigation du site du socle (ADR 0041, D3) : les entrées de l'en-tête,
+# puis leurs pages et leurs sous-pages. Une entrée nomme une page éditoriale
+# par son `id`, une rubrique générée (`components`, `tokens`, `icons`), ou
+# un lien (`label` et `href`).
+- label: Fondations
+  items:
+    - page: principes-de-la-couleur
+    - generated: tokens
+- generated: components
+- generated: icons
+- label: Patterns
+  items:
+    - page: ecrire-un-message-d-erreur

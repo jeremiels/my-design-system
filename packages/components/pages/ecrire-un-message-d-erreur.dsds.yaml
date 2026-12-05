@@ -1,0 +1,52 @@
+# Un pattern du socle (ADR 0041) : une page éditoriale, au format DSDS.
+kind: entry
+id: ecrire-un-message-d-erreur
+name: Écrire un message d'erreur
+description: Un message d'erreur dit ce qui s'est passé, et comment s'en sortir.
+metadata:
+  group: Patterns
+sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Principes
+        body: |-
+          Un message d'erreur répond à deux questions : **que s'est-il passé**, et *que faire maintenant* ?
+
+          - Nommez le champ ou l'action en cause.
+          - Proposez une solution, pas un reproche.
+          - Gardez le ton de la marque.
+        items:
+          - title: Dans un champ
+            body: |-
+              Le champ affiche son message par `error-message`, sous le contrôle : voir <dsds:text-field>.
+
+              ![Un champ Date en erreur : son message, sous le contrôle, demande une date valide au format JJ/MM/AAAA.](media/champ-en-erreur.svg)
+          - title: Dans une page
+            body: |-
+              > Une erreur qui bloque toute la page s'affiche dans une alerte, en haut du contenu.
+
+              Utilisez <dsds:alert> avec `variant="danger"`.
+            examples:
+              - title: Une alerte d'erreur
+                showcase:
+                  kind: html
+                  url: media/alerte-erreur.html
+                  alt: "Une alerte rouge : l'envoi est impossible, réessayez dans quelques minutes."
+  - kind: guidelines
+    for: all
+    title: À faire, à éviter
+    items:
+      - level: must
+        statement: Dites comment corriger l'erreur.
+        checkedBy: manual
+      - level: must-not
+        statement: N'écrivez pas un code d'erreur seul, comme `E_402`.
+        checkedBy: manual
+  - kind: section
+    for: all
+    freeform:
+      - title: Exemples de formulations
+        body: |-
+          1. « Saisissez une date au format JJ/MM/AAAA. »
+          2. « Ce nom est déjà pris. Essayez-en un autre. »

@@ -1,0 +1,32 @@
+# Un pattern d'ACME (ADR 0041 du socle) : une page éditoriale, au format DSDS.
+kind: entry
+id: presenter-une-offre
+name: Présenter une offre
+description: Une offre se présente dans une carte, qui dit ce qu'elle apporte et mène à son choix.
+metadata:
+  group: Patterns
+sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Une carte par offre
+        body: |-
+          Une liste d'offres montre une carte par offre : voir <dsds:card>. Le titre de la carte nomme l'offre, son texte dit ce qu'elle apporte.
+
+          Le bouton de la carte dit l'action, avec le nom de l'offre si la page en montre plusieurs.
+        examples:
+          - title: L'offre annuelle
+            showcase:
+              kind: html
+              url: media/carte-d-offre.html
+              alt: Une carte titrée Abonnement annuel, avec son texte et un bouton Choisir cette offre.
+  - kind: guidelines
+    for: all
+    title: À faire, à éviter
+    items:
+      - level: must
+        statement: Écrivez le prix toutes taxes comprises.
+        checkedBy: manual
+      - level: must-not
+        statement: N'écrivez pas « Cliquez ici » sur le bouton. Dites l'action.
+        checkedBy: manual

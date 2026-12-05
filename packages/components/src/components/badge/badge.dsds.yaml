@@ -9,8 +9,20 @@ metadata:
     author: assisted
   status:
     status: experimental
+  group: Retours
 
 sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Exemples
+        examples:
+          - title: Les statuts d'une demande
+            description: Plusieurs badges forment une liste.
+            showcase:
+              kind: html
+              url: examples/statuts.html
+              alt: "Trois badges : Acceptée en vert, En attente en orange, Refusée en rouge."
   - kind: guidelines
     for: all
     framing: when-to-use

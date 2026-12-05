@@ -1,7 +1,7 @@
 import chevronDown from "@unicorne/icons/chevron-down";
 import chevronUp from "@unicorne/icons/chevron-up";
 import { nothing, type PropertyValues } from "lit";
-import { property } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { html } from "lit/static-html.js";
 import { DSBaseElement } from "../../bases/base-element.js";
@@ -55,6 +55,13 @@ export class SideNavItem extends DSBaseElement {
   @property({ type: Boolean, reflect: true })
   expanded = false;
 
+  /**
+   * Whether the item has children, read once rendered: the first render
+   * depends on properties only, and matches the server's (ADR 0014).
+   */
+  @state()
+  private group = false;
+
   /** The child items. None on a server: the element has no children there. */
   get items(): readonly SideNavItem[] {
     return Array.from(this.children ?? []).filter(
@@ -76,6 +83,7 @@ export class SideNavItem extends DSBaseElement {
 
   protected override firstUpdated(changedProperties: PropertyValues<this>): void {
     super.firstUpdated(changedProperties);
+    this.group = this.items.length > 0;
     if (this.#holdsCurrent) {
       this.expanded = true;
     }
@@ -89,7 +97,7 @@ export class SideNavItem extends DSBaseElement {
   render() {
     // The same template for a link and a group: a server knows no children,
     // and the page hydrates it as a link first (ADR 0014).
-    const group = this.items.length > 0;
+    const group = this.group;
     const icon = this.tagFor(Icon);
     return html`
       <a
@@ -118,7 +126,11 @@ export class SideNavItem extends DSBaseElement {
         ></${icon}>
       </button>
       <div part="group" class="group" id="group" role="list" ?hidden=${!group || !this.expanded}>
-        <slot @slotchange=${() => this.requestUpdate()}></slot>
+        <slot
+          @slotchange=${() => {
+            this.group = this.items.length > 0;
+          }}
+        ></slot>
       </div>
     `;
   }

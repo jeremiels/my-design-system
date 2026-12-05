@@ -1,13 +1,27 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
-import type { Guideline, GuidelineCheck, GuidelineLevel, TokenCombo } from "./model.ts";
+import type {
+  ExampleDoc,
+  FreeformDoc,
+  Guideline,
+  GuidelineCheck,
+  GuidelineLevel,
+  PageDoc,
+  PageSection,
+  TokenCombo,
+} from "./model.ts";
 
 /** What the DSDS documents of a design system say of one of its components. */
 export interface ComponentUsage {
   /** What it is, in a sentence. */
   readonly description?: string;
   readonly guidelines: readonly Guideline[];
+  /** Its family: `metadata.group`. */
+  readonly group?: string;
+  /** Its free content, with its examples (ADR 0041). */
+  readonly freeform?: readonly FreeformDoc[];
 }
 
 /** The usage of each documented component, by component name. */
@@ -37,9 +51,21 @@ export const EXTENSIONS_NAMESPACE = "dev.unicorne";
 interface Extensions {
   [namespace: string]: { audience?: string; check?: Record<string, unknown> } | undefined;
 }
+interface DsdsExample {
+  title?: string;
+  description?: string;
+  showcase?: { kind?: string; url?: string; alt?: string };
+}
+interface DsdsFreeform {
+  title?: string;
+  body?: string;
+  examples?: DsdsExample[];
+  items?: DsdsFreeform[];
+}
 interface DsdsItem {
   level?: string;
   statement?: string;
+  example?: DsdsExample;
   alternatives?: { to?: string }[];
   checkedBy?: string;
   checks?: ({ href?: string; role?: string } | string)[];
@@ -51,6 +77,7 @@ interface DsdsSection {
   framing?: string;
   title?: string;
   items?: DsdsItem[];
+  freeform?: DsdsFreeform[];
   $extensions?: Extensions;
 }
 interface DsdsCombo {
@@ -62,6 +89,7 @@ interface DsdsCombo {
 interface DsdsEntry {
   kind?: string;
   id?: string;
+  name?: string;
   description?: string;
   sections?: DsdsSection[];
   combos?: DsdsCombo[];
@@ -99,14 +127,50 @@ function checkOf(item: DsdsItem): GuidelineCheck | undefined {
   return undefined;
 }
 
+/**
+ * An example, with the markup or the image of its `showcase`, relative to
+ * the file of its document. A showcase of another kind, or a missing file,
+ * leaves the example without it.
+ */
+function exampleOf(example: DsdsExample, file: string): ExampleDoc {
+  const { kind, url, alt } = example.showcase ?? {};
+  const path = url && !/^[a-z]+:/i.test(url) ? resolve(dirname(file), url) : undefined;
+  return {
+    ...(example.title ? { title: example.title } : {}),
+    ...(example.description ? { description: example.description.trim() } : {}),
+    ...(kind === "html" && path ? { html: readFileSync(path, "utf8").trim() } : {}),
+    ...(kind === "image" && path ? { image: { file: path, alt: alt ?? "" } } : {}),
+  };
+}
+
+/** A block of free content and its sub-blocks. */
+function freeformOf(block: DsdsFreeform, file: string): FreeformDoc {
+  return {
+    title: block.title ?? "",
+    ...(block.body ? { body: block.body.trim() } : {}),
+    examples: (block.examples ?? []).map((example) => exampleOf(example, file)),
+    items: (block.items ?? []).map((item) => freeformOf(item, file)),
+  };
+}
+
+/** The free content of the sections of an entry for people, in order. */
+function freeformOfEntry(entry: DsdsEntry, file: string): FreeformDoc[] {
+  return (entry.sections ?? [])
+    .filter((section) => section.for !== "agent" && !forContributors(section.$extensions))
+    .flatMap((section) => (section.freeform ?? []).map((block) => freeformOf(block, file)));
+}
+
 /** The usage of the component entries of a document, merged into `usage`. */
-function collect(document: DsdsEntry, usage: Map<string, ComponentUsage>): void {
+function collect(document: DsdsEntry, file: string, usage: Map<string, ComponentUsage>): void {
   if (document.kind !== "component" || !document.id) {
     return;
   }
+  const freeform = freeformOfEntry(document, file);
   usage.set(document.id, {
     ...(document.description ? { description: document.description.trim() } : {}),
-    guidelines: guidelinesOf(document),
+    guidelines: guidelinesOf(document, file),
+    ...(document.metadata?.group ? { group: document.metadata.group } : {}),
+    ...(freeform.length > 0 ? { freeform } : {}),
   });
 }
 
@@ -117,13 +181,13 @@ const tokenOf = (target: string) => /^\{(.+)\}$/.exec(target)?.[1];
  * The usage of the token entries of a document, merged into `usage`: their
  * rules, and their combos, on the token each combo names as its subject.
  */
-function collectToken(entry: DsdsEntry, usage: Map<string, TokenUsage>): void {
+function collectToken(entry: DsdsEntry, file: string, usage: Map<string, TokenUsage>): void {
   // A group's entry: its rules, for every token of the group.
   const group = entry.kind === "entry" ? entry.metadata?.group : undefined;
   if (group) {
     usage.set(group, {
       ...(entry.description ? { description: entry.description.trim() } : {}),
-      guidelines: guidelinesOf(entry),
+      guidelines: guidelinesOf(entry, file),
       combos: [],
       group: true,
     });
@@ -136,7 +200,7 @@ function collectToken(entry: DsdsEntry, usage: Map<string, TokenUsage>): void {
   usage.set(entry.id, {
     ...own,
     ...(entry.description ? { description: entry.description.trim() } : {}),
-    guidelines: [...(own?.guidelines ?? []), ...guidelinesOf(entry)],
+    guidelines: [...(own?.guidelines ?? []), ...guidelinesOf(entry, file)],
     combos: own?.combos ?? [],
   });
   for (const combo of entry.combos ?? []) {
@@ -161,12 +225,14 @@ function collectToken(entry: DsdsEntry, usage: Map<string, TokenUsage>): void {
 }
 
 /** The rules of the guidelines sections of an entry. */
-function guidelinesOf(document: DsdsEntry): Guideline[] {
+function guidelinesOf(document: DsdsEntry, file: string): Guideline[] {
+  return (document.sections ?? []).flatMap((section) => rulesOf(section, file));
+}
+
+/** The rules of a section, none for a section of another kind. */
+function rulesOf(section: DsdsSection, file: string): Guideline[] {
   const guidelines: Guideline[] = [];
-  for (const section of document.sections ?? []) {
-    if (section.kind !== "guidelines") {
-      continue;
-    }
+  if (section.kind === "guidelines") {
     for (const item of section.items ?? []) {
       if (!item.statement || !item.level || !LEVELS.has(item.level)) {
         continue;
@@ -185,6 +251,7 @@ function guidelinesOf(document: DsdsEntry): Guideline[] {
         alternatives: (item.alternatives ?? []).flatMap(({ to }) => (to ? [to] : [])),
         ...(item.checkedBy ? { checkedBy: item.checkedBy } : {}),
         ...(check ? { check } : {}),
+        ...(item.example ? { example: exampleOf(item.example, file) } : {}),
       });
     }
   }
@@ -197,7 +264,12 @@ function guidelinesOf(document: DsdsEntry): Guideline[] {
  * shows those of its components (`@unicorne/config/storybook`, ADR 0054).
  */
 export async function readEntries(file: string): Promise<DsdsEntry[]> {
-  const entries: DsdsEntry[] = [];
+  return (await readFiles(file)).map(({ entry }) => entry);
+}
+
+/** Every entry of a DSDS document and of those it points at, with its file. */
+async function readFiles(file: string): Promise<{ entry: DsdsEntry; file: string }[]> {
+  const entries: { entry: DsdsEntry; file: string }[] = [];
   const visited = new Set<string>();
   const visit = async (path: string) => {
     if (visited.has(path)) {
@@ -205,7 +277,9 @@ export async function readEntries(file: string): Promise<DsdsEntry[]> {
     }
     visited.add(path);
     const document = parse(await readFile(path, "utf8")) as DsdsDocument;
-    entries.push(document, ...(document.entries ?? []));
+    for (const entry of [document, ...(document.entries ?? [])]) {
+      entries.push({ entry, file: path });
+    }
     for (const ref of document.refs ?? []) {
       if (ref.rel === "file" && ref.href) {
         await visit(resolve(dirname(path), ref.href));
@@ -223,10 +297,50 @@ export async function readEntries(file: string): Promise<DsdsEntry[]> {
  */
 export async function readUsage(file: string): Promise<UsageDocs> {
   const usage = new Map<string, ComponentUsage>();
-  for (const entry of await readEntries(file)) {
-    collect(entry, usage);
+  for (const { entry, file: path } of await readFiles(file)) {
+    collect(entry, path, usage);
   }
   return usage;
+}
+
+/**
+ * The editorial pages of a DSDS document and of those it points at (ADR
+ * 0041, D1): its `entry` entries, for people. A section for agents, or for
+ * the base's contributors, stays out.
+ */
+export async function readPages(file: string): Promise<PageDoc[]> {
+  const pages: PageDoc[] = [];
+  for (const { entry, file: path } of await readFiles(file)) {
+    if (entry.kind !== "entry" || !entry.id) {
+      continue;
+    }
+    const sections: PageSection[] = (entry.sections ?? [])
+      .filter((section) => section.for !== "agent" && !forContributors(section.$extensions))
+      .flatMap((section): PageSection[] => {
+        const title = section.title ? { title: section.title } : {};
+        if (section.kind === "guidelines") {
+          return [{ kind: "guidelines", ...title, guidelines: rulesOf(section, path) }];
+        }
+        return section.freeform
+          ? [
+              {
+                kind: "freeform",
+                ...title,
+                items: section.freeform.map((b) => freeformOf(b, path)),
+              },
+            ]
+          : [];
+      });
+    pages.push({
+      id: entry.id,
+      name: entry.name ?? entry.id,
+      description: entry.description?.trim() ?? "",
+      ...(entry.metadata?.group ? { group: entry.metadata.group } : {}),
+      sections,
+      file: path,
+    });
+  }
+  return pages;
 }
 
 /**
@@ -235,8 +349,8 @@ export async function readUsage(file: string): Promise<UsageDocs> {
  */
 export async function readTokenUsage(file: string): Promise<TokenUsageDocs> {
   const usage = new Map<string, TokenUsage>();
-  for (const entry of await readEntries(file)) {
-    collectToken(entry, usage);
+  for (const { entry, file: path } of await readFiles(file)) {
+    collectToken(entry, path, usage);
   }
   return usage;
 }

@@ -9,6 +9,7 @@ metadata:
     author: assisted
   status:
     status: experimental
+  group: Contenu
 
 sections:
   - kind: guidelines

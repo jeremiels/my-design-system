@@ -16,3 +16,6 @@ src/theme.css
 src/**/*.tokens.css
 src/icons/
 tokens/.*.resolver.json
+
+# Its documentation site: `npm run site`.
+site

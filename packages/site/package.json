@@ -1,0 +1,54 @@
+{
+  "name": "@unicorne/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The documentation site of a design system built on the base (ADR 0041): its components, its tokens, its icons and its editorial pages, from its DSDS documents, rendered with its own components by Lit SSR. `unicorne-site` builds the base's; a design system builds its own with `createSite()`.",
+  "bin": {
+    "unicorne-site": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "site.css"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./site.css",
+    "./dist/client.js",
+    "./src/client.ts"
+  ],
+  "exports": {
+    ".": {
+      "@unicorne/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "@unicorne/source": "./src/client.ts",
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./site.css": "./site.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "node ../../scripts/pack-manifest.mjs prepack",
+    "postpack": "node ../../scripts/pack-manifest.mjs postpack"
+  },
+  "dependencies": {
+    "@lit-labs/ssr": "^4.1.0",
+    "@lit-labs/ssr-client": "^1.1.8",
+    "@unicorne/catalog": "0.0.0",
+    "markdown-it": "^15.0.3",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0"
+  },
+  "peerDependencies": {
+    "lit": "^3.3.3",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}
