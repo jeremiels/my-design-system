@@ -85,6 +85,7 @@ Chaque application de la DSI écrit le cadre de ses pages : l'en-tête du servic
 - Le contenu est la région `main`, dans le shadow root. Une page en a une seule.
 - Le lien d'évitement vient en premier, caché jusqu'à son focus, dans un `<nav>` nommé par `skip-links-label`. Un fragment n'atteint pas `main` : un clic sur le lien lui donne le focus, et la tabulation suivante entre dans le contenu.
 - `focusContent()` donne aussi le focus au contenu : après la fermeture d'un `notice`, par exemple.
+- Le slot `banner` est dans une région nommée par `banner-label`, comme le bandeau de notification de GOV.UK : au-dessus de l'en-tête, il n'est dans aucune autre région. La région existe tant qu'un élément visible remplit le slot : une région vide serait un repère sans contenu.
 - La navigation et le contenu se tiennent côte à côte, en `flex-wrap`. Plus étroit que `--u-page-navigation-inline-size` et `--u-page-content-min-inline-size`, le contenu passe sous la navigation : aucune media query, aucune mesure en JavaScript.
 - Les tokens sémantiques `size.page`, `size.navigation` et `size.content-min` donnent ces largeurs.
 
@@ -119,7 +120,7 @@ Chaque application de la DSI écrit le cadre de ses pages : l'en-tête du servic
 
 ## D5 — `notice`, le bandeau d'information importante
 
-- Le bandeau précède l'en-tête, dans le slot `banner` : le lien d'évitement ne le saute pas.
+- Le bandeau précède l'en-tête, dans le slot `banner` : le lien d'évitement ne le saute pas. La région du slot le contient (D1).
 - Il n'est pas une région live : présent au chargement, il se lit comme du contenu. Un message qui suit une action est une `alert` ou un toast.
 - Son message dit sa nature en premier : « Information : », « Attention : ». Sa couleur et son icône ne la disent pas seules.
 - `variant` vaut `information`, `warning` ou `danger`.
