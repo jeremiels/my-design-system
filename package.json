@@ -11,6 +11,7 @@
     "packages/cli",
     "packages/mcp",
     "packages/a2ui",
+    "packages/site",
     "packages/config"
   ],
   "type": "module",
@@ -23,14 +24,15 @@
     "icons": "npm run icons -w @unicorne/icons",
     "analyze": "npm run analyze -w @unicorne/components",
     "a2ui": "npm run a2ui -w @unicorne/a2ui",
-    "check": "oxlint packages/components/src packages/catalog/src packages/cli/src packages/mcp/src packages/a2ui/src packages/a2ui/plugins packages/config/src packages/tokens/testing .storybook && oxfmt --check && tsc -p tsconfig.json --noEmit && npm run tokens:check --workspaces --if-present && npm run icons:check -w @unicorne/icons && npm run api:check -w @unicorne/components && npm run a2ui:check -w @unicorne/a2ui && npm run dsds && vitest run --configLoader native",
+    "check": "oxlint packages/components/src packages/catalog/src packages/cli/src packages/mcp/src packages/a2ui/src packages/a2ui/plugins packages/site/src packages/config/src packages/tokens/testing .storybook && oxfmt --check && tsc -p tsconfig.json --noEmit && npm run tokens:check --workspaces --if-present && npm run icons:check -w @unicorne/icons && npm run api:check -w @unicorne/components && npm run a2ui:check -w @unicorne/a2ui && npm run dsds && vitest run --configLoader native",
     "coverage": "COVERAGE=1 vitest run --configLoader native --coverage",
-    "lint": "oxlint packages/components/src packages/catalog/src packages/cli/src packages/mcp/src packages/a2ui/src packages/a2ui/plugins packages/config/src packages/tokens/testing .storybook --fix",
+    "lint": "oxlint packages/components/src packages/catalog/src packages/cli/src packages/mcp/src packages/a2ui/src packages/a2ui/plugins packages/site/src packages/config/src packages/tokens/testing .storybook --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "compat": "npm run build && es-check checkBrowser \"packages/*/dist/**/*.js\" --module --checkFeatures && node packages/config/src/bin.ts compat",
     "example": "node scripts/run-example.mjs",
-    "dsds": "node packages/config/src/bin.ts dsds"
+    "dsds": "node packages/config/src/bin.ts dsds",
+    "site": "npm run build && node packages/site/src/bin.ts --out site"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.6.0",

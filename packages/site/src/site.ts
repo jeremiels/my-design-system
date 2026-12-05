@@ -1,0 +1,155 @@
+/**
+ * The site of a design system (ADR 0041, D2): its pages, from its
+ * documentation and its navigation. A design system adds a page, replaces
+ * one by its path, or removes one with `null`, as `createCli({ commands })`.
+ */
+import type { DesignSystemDocs } from "@unicorne/catalog";
+import type { TemplateResult } from "lit";
+import type { InlineConfig } from "vite";
+import { createMarkdown, type Markdown } from "./markdown.ts";
+import { componentTitle, resolveNavigation, tokenFamilies, type Navigation } from "./navigation.ts";
+import { createRoutes, type Routes } from "./routes.ts";
+import {
+  componentPage,
+  componentsPage,
+  editorialPage,
+  homePage,
+  iconsPage,
+  tokenFamilyPage,
+  tokensPage,
+  type SiteContext,
+} from "./templates.ts";
+import { frenchTexts, type SiteTexts } from "./texts.ts";
+
+/** A page of the site: its title, and its content, inside the layout. */
+export interface SitePage {
+  readonly title: string;
+  render(context: SiteContext): TemplateResult;
+}
+
+export interface SiteOptions {
+  /** The documentation of the design system, or how to load it. */
+  readonly docs: DesignSystemDocs | (() => Promise<DesignSystemDocs>);
+  /** `navigation.yaml`: its path, or its content. */
+  readonly navigation: string | URL | Navigation;
+  /**
+   * The modules that register the design system's components, by package
+   * specifier or by path: `@acme/design-system/define`. The site loads
+   * them in Node to render its pages, and in the browser to hydrate them.
+   */
+  readonly define: readonly string[];
+  /** The style sheets of the design system, by package specifier or by path. */
+  readonly styles: readonly string[];
+  /** Its brand, for `data-brand` on `<html>`: `acme`. */
+  readonly brand?: string;
+  /** The language of the pages: `fr`. */
+  readonly lang?: string;
+  /** The texts of the site, over the French ones. */
+  readonly texts?: Partial<SiteTexts>;
+  /** Pages to add, or to replace, by path under the base (`a-propos/`); `null` removes one. */
+  readonly pages?: Readonly<Record<string, SitePage | null>>;
+  /** Vite's options for the build: its plugins, its `resolve`. */
+  readonly vite?: InlineConfig;
+}
+
+/** A site, ready to render or build. */
+export interface Site {
+  readonly options: SiteOptions;
+  /** The documentation, loaded once. */
+  docs(): Promise<DesignSystemDocs>;
+  /** The context of the templates, for a site served under `base`. */
+  context(
+    base: string,
+    navigation: Navigation,
+    asset: (file: string) => string,
+  ): Promise<SiteContext>;
+  /** Every page, by path under the base: `""` is the home page. */
+  pages(context: SiteContext): Map<string, SitePage>;
+}
+
+export function createSite(options: SiteOptions): Site {
+  let loaded: Promise<DesignSystemDocs> | undefined;
+  const docs = () =>
+    (loaded ??=
+      typeof options.docs === "function" ? options.docs() : Promise.resolve(options.docs));
+  const texts = { ...frenchTexts, ...options.texts };
+  return {
+    options,
+    docs,
+    async context(base, navigation, asset) {
+      const documentation = await docs();
+      const routes = createRoutes(base);
+      return {
+        docs: documentation,
+        routes,
+        texts,
+        navigation: resolveNavigation(navigation, documentation, routes, texts),
+        asset,
+        markdown: (file) => markdownOf(documentation, routes, asset, file),
+      };
+    },
+    pages(context) {
+      const { docs: documentation, routes, texts: words } = context;
+      const relative = (url: string) => url.slice(routes.base.length);
+      const pages = new Map<string, SitePage>([
+        ["", { title: documentation.name, render: homePage }],
+        [relative(routes.components), { title: words.components, render: componentsPage }],
+        [relative(routes.tokens), { title: words.tokens, render: tokensPage }],
+        [relative(routes.icons), { title: words.icons, render: iconsPage }],
+      ]);
+      for (const component of documentation.components) {
+        pages.set(relative(routes.component(component.name)), {
+          title: componentTitle(component.name),
+          render: (c) => componentPage(c, component),
+        });
+      }
+      for (const family of tokenFamilies(documentation)) {
+        pages.set(relative(routes.tokenFamily(family)), {
+          title: words.tokenFamilies[family] ?? family,
+          render: (c) => tokenFamilyPage(c, family),
+        });
+      }
+      for (const page of documentation.pages) {
+        pages.set(relative(routes.page(page.id)), {
+          title: page.name,
+          render: (c) => editorialPage(c, page),
+        });
+      }
+      for (const [path, page] of Object.entries(options.pages ?? {})) {
+        if (page) {
+          pages.set(path, page);
+        } else {
+          pages.delete(path);
+        }
+      }
+      return pages;
+    },
+  };
+}
+
+/**
+ * The Markdown of a document of the design system: a `dsds:` link leads to
+ * a component or to an editorial page, an image is published with the site.
+ */
+function markdownOf(
+  docs: DesignSystemDocs,
+  routes: Routes,
+  asset: (file: string) => string,
+  file: string | undefined,
+): Markdown {
+  const components = new Set(docs.components.map(({ name }) => name));
+  const pages = new Map(docs.pages.map((page) => [page.id, page.name]));
+  return createMarkdown({
+    linkTag: `${docs.prefix}-link`,
+    entry: (id) =>
+      components.has(id)
+        ? { href: routes.component(id), label: componentTitle(id) }
+        : pages.has(id)
+          ? { href: routes.page(id), label: pages.get(id)! }
+          : undefined,
+    asset: (url) =>
+      /^([a-z]+:|\/|#)/i.test(url) || !file
+        ? url
+        : asset(decodeURIComponent(new URL(url, `file://${file}`).pathname)),
+  });
+}

@@ -1,0 +1,168 @@
+// The site of a design system, rendered by Lit SSR without its components
+// (ADR 0041): its pages, its links, its navigation, and a brand's view. Node.
+import { checkMarkup, extendDocs, type DesignSystemDocs } from "@unicorne/catalog";
+import { loadSocleDocs } from "@unicorne/catalog/socle";
+import { html } from "lit";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import type { Navigation } from "./navigation.ts";
+import { renderSite } from "./render.ts";
+import { createSite, type SiteOptions } from "./site.ts";
+
+const socle = await loadSocleDocs();
+const navigation = fileURLToPath(import.meta.resolve("@unicorne/components/navigation.yaml"));
+
+const site = (options: Partial<SiteOptions> = {}) =>
+  createSite({ docs: socle, navigation, define: [], styles: [], ...options });
+
+/** The internal links of a page: its `href`s and `src`s that start with `/`. */
+const linksOf = (html: string) =>
+  [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map(([, url]) => url!.replace(/#.*$/, ""));
+
+describe("the site of the base", async () => {
+  const { pages, assets } = await renderSite(site());
+
+  it("has a page per component, per family of semantic tokens, and per editorial page", () => {
+    for (const { name } of socle.components) {
+      expect(pages.has(`composants/${name}/`), name).toBe(true);
+    }
+    expect(pages.has("tokens/color/")).toBe(true);
+    expect(pages.has("icones/")).toBe(true);
+    expect(pages.has("principes-de-la-couleur/")).toBe(true);
+    expect(pages.has("ecrire-un-message-d-erreur/")).toBe(true);
+  });
+
+  it("gives each page one heading of level 1, and a title", () => {
+    for (const [path, html] of pages) {
+      expect(html.match(/<h1[ >]/g), path).toHaveLength(1);
+      expect(html, path).toMatch(/<title>[^<]+<\/title>/);
+    }
+  });
+
+  it("links only to its own pages and files", () => {
+    const published = new Set([...pages.keys()].map((path) => `/${path}`));
+    for (const path of assets.keys()) {
+      published.add(`/${path}`);
+    }
+    for (const [path, html] of pages) {
+      for (const link of linksOf(html)) {
+        expect(published.has(link), `${path} → ${link}`).toBe(true);
+      }
+    }
+  });
+
+  it("renders a component's examples with its components, and shows their code", () => {
+    const button = pages.get("composants/button/")!;
+    expect(button).toContain("<u-button>Envoyer la demande</u-button>");
+    expect(button).toContain("&lt;u-button&gt;Envoyer la demande&lt;/u-button&gt;");
+  });
+
+  it("publishes the images of an editorial page", () => {
+    expect([...assets.values()].some((file) => file.endsWith("champ-en-erreur.svg"))).toBe(true);
+  });
+
+  it("serves its pages under a base path", async () => {
+    const { pages: under } = await renderSite(site(), { base: "/2.3/" });
+    expect(under.get("composants/button/")).toContain('href="/2.3/composants/"');
+  });
+});
+
+it("writes examples that check accepts (ADR 0041, D5)", () => {
+  const examples = [
+    ...socle.components.flatMap(({ freeform }) => freeform ?? []),
+    ...socle.pages.flatMap(({ sections }) =>
+      sections.flatMap((section) => (section.kind === "freeform" ? section.items : [])),
+    ),
+  ].flatMap(function all(block): string[] {
+    return [
+      ...block.examples.flatMap(({ html }) => (html ? [html] : [])),
+      ...block.items.flatMap(all),
+    ];
+  });
+  expect(examples.length).toBeGreaterThan(0);
+  for (const html of examples) {
+    expect(
+      checkMarkup(socle, html).filter(({ severity }) => severity === "error"),
+      html,
+    ).toEqual([]);
+  }
+});
+
+describe("the site of a brand", async () => {
+  const acme: DesignSystemDocs = extendDocs(socle, {
+    name: "ACME",
+    prefix: "acme",
+    package: "@acme/design-system",
+    catalog: [
+      "button",
+      "alert",
+      "page",
+      "header",
+      "footer",
+      "side-nav",
+      "side-nav-item",
+      "link",
+      "badge",
+      "table",
+      "table-row",
+      "table-cell",
+      "table-header-cell",
+      "icon",
+      "text-field",
+    ],
+  });
+  const brandNavigation: Navigation = [
+    { generated: "components" },
+    { label: "Fondations", items: [{ page: "principes-de-la-couleur" }, { generated: "tokens" }] },
+  ];
+  const { pages } = await renderSite(
+    site({ docs: acme, navigation: brandNavigation, brand: "acme" }),
+  );
+
+  it("names no tag of the base, and none of its packages", () => {
+    for (const [path, html] of pages) {
+      expect(html, path).not.toMatch(/<u-|&lt;u-|@unicorne|Unicorne/);
+    }
+    expect(pages.get("composants/button/")).toContain(
+      "<acme-button>Envoyer la demande</acme-button>",
+    );
+  });
+
+  it("shows the base's page its navigation names, under its tags", () => {
+    expect(pages.get("principes-de-la-couleur/")).toContain("<acme-link");
+    expect(pages.get("")).toContain('data-brand="acme"');
+  });
+});
+
+describe("the navigation", () => {
+  it("fails on a page the documentation lacks", async () => {
+    await expect(renderSite(site({ navigation: [{ page: "absente" }] }))).rejects.toThrow(
+      "la page « absente » n'existe pas",
+    );
+  });
+
+  it("fails beyond its third level", async () => {
+    const deep: Navigation = [
+      {
+        label: "1",
+        items: [{ label: "2", items: [{ label: "3", items: [{ generated: "icons" }] }] }],
+      },
+    ];
+    await expect(renderSite(site({ navigation: deep }))).rejects.toThrow("troisième niveau");
+  });
+});
+
+it("adds, replaces or removes a page by its path", async () => {
+  const { pages } = await renderSite(
+    site({
+      pages: {
+        "a-propos/": { title: "À propos", render: () => html`<h1>À propos</h1>` },
+        "": { title: "Accueil", render: () => html`<h1>Bienvenue</h1>` },
+        "icones/": null,
+      },
+    }),
+  );
+  expect(pages.get("a-propos/")).toContain("<h1>À propos</h1>");
+  expect(pages.get("")).toContain("<h1>Bienvenue</h1>");
+  expect(pages.has("icones/")).toBe(false);
+});

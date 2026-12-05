@@ -1,0 +1,137 @@
+/**
+ * Builds a site into a folder of static files (ADR 0041, D8): Vite bundles
+ * the script of its pages, which hydrates the design system's components;
+ * Lit SSR renders each page in Node with the same components.
+ */
+import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+// First: it installs the DOM the components need in Node.
+import { renderSite } from "./render.ts";
+import type { Site } from "./site.ts";
+import type { Rollup } from "vite";
+
+type PluginContext = Rollup.PluginContext;
+
+export interface BuildOptions {
+  /** The folder of the site: emptied first. */
+  readonly outDir: string;
+  /** The path the site is served under: `/`, `/2.3/`. */
+  readonly base?: string;
+  /** The root of Vite: the folder whose `node_modules` hold the design system. */
+  readonly root?: string;
+}
+
+export interface BuildResult {
+  /** The paths of the pages written, under the base. */
+  readonly pages: readonly string[];
+}
+
+const ENTRY = "virtual:unicorne-site";
+
+/** Lit's hydration support: resolved by Vite from this package, with the browser's conditions. */
+const HYDRATE_SUPPORT = "@lit-labs/ssr-client/lit-element-hydrate-support.js";
+
+/** A module of this package, as a path Vite bundles from any root. */
+const ownModule = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
+
+export async function buildSite(site: Site, options: BuildOptions): Promise<BuildResult> {
+  const vite = await import("vite");
+  const { define, styles } = site.options;
+  const root = options.root ?? process.cwd();
+  const base = options.base ?? "/";
+  await rm(options.outDir, { recursive: true, force: true });
+
+  // The script of every page: Lit's hydration support, before any component.
+  const entry = [
+    HYDRATE_SUPPORT,
+    ...define,
+    ownModule("@unicorne/site/client"),
+    ...styles,
+    ownModule("@unicorne/site/site.css"),
+  ]
+    .map((module) => `import ${JSON.stringify(module)};`)
+    .join("\n");
+  const output = await vite.build(
+    vite.mergeConfig(
+      {
+        configFile: false,
+        root,
+        base,
+        logLevel: "warn",
+        plugins: [
+          {
+            name: "unicorne-site-entry",
+            async resolveId(this: PluginContext, id: string, importer: string | undefined) {
+              if (id === ENTRY) {
+                return `\0${ENTRY}`;
+              }
+              return importer === `\0${ENTRY}` && id === HYDRATE_SUPPORT
+                ? this.resolve(id, fileURLToPath(import.meta.url), { skipSelf: true })
+                : undefined;
+            },
+            load: (id: string) => (id === `\0${ENTRY}` ? entry : undefined),
+          },
+        ],
+        build: {
+          outDir: options.outDir,
+          emptyOutDir: true,
+          rolldownOptions: {
+            input: { site: ENTRY },
+            output: { entryFileNames: "assets/[name]-[hash].js" },
+          },
+        },
+      },
+      site.options.vite ?? {},
+    ),
+  );
+  const chunks = (Array.isArray(output) ? output : [output]).flatMap((result) =>
+    "output" in result ? result.output : [],
+  );
+  const script = chunks.find((chunk) => chunk.type === "chunk" && chunk.isEntry);
+  const stylesheets = chunks.filter(
+    (chunk) => chunk.type === "asset" && chunk.fileName.endsWith(".css"),
+  );
+  if (!script) {
+    throw new Error("unicorne-site: Vite n'a écrit aucun script.");
+  }
+  const url = (file: string) => `${base.replace(/\/?$/, "/")}${file}`;
+
+  // The components, registered in Node: from their sources through Vite.
+  const server = await vite.createServer(
+    vite.mergeConfig(
+      {
+        configFile: false,
+        root,
+        logLevel: "warn",
+        appType: "custom",
+        server: { middlewareMode: true, hmr: false, ws: false },
+        optimizeDeps: { noDiscovery: true, include: [] },
+      },
+      site.options.vite ?? {},
+    ),
+  );
+  try {
+    for (const module of define) {
+      await server.ssrLoadModule(module);
+    }
+    const rendered = await renderSite(site, {
+      base,
+      stylesheets: stylesheets.map(({ fileName }) => url(fileName)),
+      scripts: [url(script.fileName)],
+    });
+    for (const [path, html] of rendered.pages) {
+      const file = join(options.outDir, path, "index.html");
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, html);
+    }
+    for (const [path, file] of rendered.assets) {
+      const target = join(options.outDir, path);
+      await mkdir(dirname(target), { recursive: true });
+      await copyFile(file, target);
+    }
+    return { pages: [...rendered.pages.keys()] };
+  } finally {
+    await server.close();
+  }
+}

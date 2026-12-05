@@ -1,8 +1,8 @@
 /**
  * ACME's documentation, for its tools (ADR 0039 of the base): the
  * components of its catalog, its own and its overrides, their usage rules,
- * its tokens (ADR 0042), its icons (ADR 0044) and its texts. `acme` and `acme-mcp` (bin/) consult
- * it. Node only.
+ * its tokens (ADR 0042), its icons (ADR 0044), its pages (ADR 0041) and its
+ * texts. `acme`, `acme-mcp` and `acme-site` (bin/) consult it. Node only.
  */
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import {
   extendDocs,
   readIconManifest,
+  readPages,
   readTokenManifest,
   readUsage,
   type CustomElementsManifest,
@@ -46,6 +47,8 @@ export async function loadAcmeDocs(): Promise<DesignSystemDocs> {
     labels,
     manifest,
     usage: await readUsage(fileOf("design-system.dsds.yaml")),
+    // Its editorial pages, over the base's (ADR 0041 of the base).
+    pages: await readPages(fileOf("design-system.dsds.yaml")),
     // Its tokens, with its values: its Terrazzo build writes the manifest.
     tokens: await readTokenManifest(fileOf("token-manifest.json")),
     // Its own icons, over the base's: `unicorne-icons --manifest` writes them.

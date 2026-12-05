@@ -1,0 +1,42 @@
+# Une fondation du socle (ADR 0041) : une page éditoriale, au format DSDS.
+kind: entry
+id: principes-de-la-couleur
+name: Principes de la couleur
+description: |-
+  La couleur sert le sens, pas la décoration. Chaque couleur a un rôle, et ce rôle donne le nom de son token.
+
+  Cette page s'adresse aux designers et aux développeurs.
+metadata:
+  group: Fondations
+sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Le rôle de chaque couleur
+        body: Les couleurs se rangent en trois familles. Une application choisit une couleur par son rôle, jamais par sa teinte.
+        items:
+          - title: Action
+            body: |-
+              Une couleur d'action marque ce qui se clique.
+
+              - Le bouton principal la porte : <dsds:button>.
+              - Un lien la porte aussi : <dsds:link>.
+          - title: Statut
+            body: Succès, avertissement, erreur et information. Un statut se dit aussi par un texte ou une icône, jamais par la couleur seule.
+          - title: Surface et texte
+            body: Le fond de la page, celui d'un panneau, et le texte qu'ils portent.
+      - title: Les thèmes
+        body: Le thème sombre change la valeur de chaque token, pas son rôle. Une application qui choisit ses tokens par leur rôle fonctionne dans les deux thèmes.
+  - kind: guidelines
+    for: all
+    title: À faire, à éviter
+    items:
+      - level: must
+        statement: Choisissez un token sémantique, par son rôle. Une teinte de la palette ne s'utilise jamais seule.
+        checkedBy: manual
+      - level: must
+        statement: Gardez un contraste de 4,5:1 au moins entre un texte et son fond.
+        checkedBy: manual
+      - level: must-not
+        statement: Ne dites pas un statut par la couleur seule. Écrivez-le aussi.
+        checkedBy: manual

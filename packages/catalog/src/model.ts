@@ -45,6 +45,58 @@ export interface Guideline {
   readonly checkedBy?: string;
   /** The rule of `check` that verifies it in markup, if any. */
   readonly check?: GuidelineCheck;
+  /** What it looks like, done right, or done wrong for a `must-not` rule (ADR 0041). */
+  readonly example?: ExampleDoc;
+}
+
+/**
+ * An example of a DSDS document (ADR 0041): a fragment of markup the site
+ * renders with the design system's components, or an image.
+ */
+export interface ExampleDoc {
+  readonly title?: string;
+  /** What it shows, in Markdown. */
+  readonly description?: string;
+  /** The markup of a `showcase` of `kind: html`, read from its file: `<u-button>Envoyer</u-button>`. */
+  readonly html?: string;
+  /** The image of a `showcase` of `kind: image`: its file, and its text alternative. */
+  readonly image?: { readonly file: string; readonly alt: string };
+}
+
+/** A titled block of free content of a DSDS section (`freeform`), and its sub-blocks. */
+export interface FreeformDoc {
+  readonly title: string;
+  /** Its text, in Markdown. */
+  readonly body?: string;
+  readonly examples: readonly ExampleDoc[];
+  readonly items: readonly FreeformDoc[];
+}
+
+/** A section of a page: free content, or usage rules. */
+export type PageSection =
+  | { readonly kind: "freeform"; readonly title?: string; readonly items: readonly FreeformDoc[] }
+  | {
+      readonly kind: "guidelines";
+      readonly title?: string;
+      readonly guidelines: readonly Guideline[];
+    };
+
+/**
+ * An editorial page of a design system (ADR 0041, D1): a foundation, a
+ * pattern or a free page, a DSDS `entry` its designers write.
+ */
+export interface PageDoc {
+  /** Its DSDS `id`, which gives its URL: `principes-de-la-couleur`. */
+  readonly id: string;
+  /** Its title. */
+  readonly name: string;
+  /** Its introduction, in Markdown. */
+  readonly description: string;
+  /** Its `metadata.group`: `patterns`. */
+  readonly group?: string;
+  readonly sections: readonly PageSection[];
+  /** The file of its DSDS document: its relative links and images start there. */
+  readonly file: string;
 }
 
 /**
@@ -82,6 +134,10 @@ export interface ComponentDoc {
   readonly tokens: readonly Member[];
   readonly methods: readonly Member[];
   readonly guidelines: readonly Guideline[];
+  /** Its family, from the `metadata.group` of its DSDS document: « Formulaires ». */
+  readonly group?: string;
+  /** The free content of its DSDS document, with its examples (ADR 0041). */
+  readonly freeform?: readonly FreeformDoc[];
 }
 
 /** The level of a token: a raw value, an intent, or a setting of one component. */
@@ -319,6 +375,8 @@ export interface DesignSystemDocs {
   readonly tokenGroups: readonly TokenGroupDoc[];
   /** The icons of its set, by name: the base's, then its own (ADR 0044). */
   readonly icons: readonly IconDoc[];
+  /** Its editorial pages, from its DSDS documents (ADR 0041): foundations, patterns. */
+  readonly pages: readonly PageDoc[];
   /** The rules of `check`. */
   readonly rules: readonly Rule[];
   /** The rules of `check` on CSS: the use of the tokens (ADR 0043). */

@@ -1,0 +1,18 @@
+{
+  // Builds src/ (Node code, and the script of the site's pages) into dist/,
+  // with its types (ADR 0041).
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "declaration": true,
+    // Types come from the built packages, not from their sources.
+    "customConditions": [],
+    "types": ["node"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "exclude": ["**/*.test.ts"]
+}

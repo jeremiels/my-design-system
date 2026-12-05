@@ -94,11 +94,15 @@ Chaque composant a un document DSDS, sous-composants compris : `packages/compone
    Les règles sont `required-attribute`, `accessible-name`, `required-parent`, `forbidden-ancestor` et `allowed-children`. Leurs options sont dans l'ADR 0040 (`docs/adr/0040-regles-d-usage-verifiees.mdx`).
 
 6. Marquez une règle pour les seuls contributeurs du socle : `$extensions: { dev.unicorne: { context: …, audience: contributors } }`. La documentation d'une marque la laisse de côté.
-7. Mettez les champs dans l'ordre de la spec : `npx dsds-format <fichier>`.
-8. Lancez `npm run dsds`, puis `npx vitest run --configLoader native --project browser .storybook/dsds.test.ts`. Le test compare les traits au composant et vérifie chaque lien vers un fichier ou une story.
-9. Lancez `npx vitest run --configLoader native --project unit packages/catalog`. Le test vérifie que chaque règle de `check` citée existe, et que ses options nomment des attributs et des composants du socle.
+7. Rangez le composant dans un groupe : `metadata.group`, parmi Actions, Contenu, Formulaires, Mise en page, Navigation, Retours, Superpositions. Le site de documentation liste les composants par groupe.
+8. Écrivez un exemple en fragment HTML, dans `src/components/<nom>/examples/`. Citez-le dans les `examples` d'un bloc `freeform`, avec `showcase.kind: html`. Le format est dans le guide `docs/guides/site-de-documentation.mdx`.
+9. Mettez les champs dans l'ordre de la spec : `npx dsds-format <fichier>`.
+10. Lancez `npm run dsds`, puis `npx vitest run --configLoader native --project browser .storybook/dsds.test.ts`. Le test compare les traits au composant et vérifie chaque lien vers un fichier ou une story.
+11. Lancez `npx vitest run --configLoader native --project unit packages/catalog`. Le test vérifie que chaque règle de `check` citée existe, et que ses options nomment des attributs et des composants du socle.
 
-`packages/config/src/storybook/main.ts` lit les documents, et `guidelines.ts` et `template.ts` affichent les règles dans la page du composant.
+`packages/config/src/storybook/main.ts` lit les documents, et `guidelines.ts` et `template.ts` affichent les règles dans la page du composant. `@unicorne/site` les affiche dans le site de documentation.
+
+Une page éditoriale est un document DSDS de `kind: entry`, dans `packages/components/pages/`. `navigation.yaml` la place dans le site (`docs/reference/site-de-documentation.mdx`).
 
 ## 4. Écrivez un skill ou AGENTS.md
 

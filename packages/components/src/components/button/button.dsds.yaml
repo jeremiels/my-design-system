@@ -10,8 +10,26 @@ metadata:
     author: assisted
   status:
     status: experimental
+  group: Actions
 
 sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Exemples
+        examples:
+          - title: Les actions d'un formulaire
+            description: Une seule action principale. Les autres sont secondaires ou neutres.
+            showcase:
+              kind: html
+              url: examples/actions-d-un-formulaire.html
+              alt: "Trois boutons : Envoyer la demande, plein ; Enregistrer le brouillon, secondaire ; Annuler, en texte seul."
+          - title: Une action destructrice
+            description: La variante `danger` dit que l'action détruit des données.
+            showcase:
+              kind: html
+              url: examples/action-destructrice.html
+              alt: "Un bouton rouge : Supprimer la demande."
   - kind: guidelines
     for: all
     framing: when-to-use

@@ -18,6 +18,7 @@
     "packages/mcp/src",
     "packages/a2ui/src",
     "packages/a2ui/plugins",
+    "packages/site/src",
     "packages/config/src",
     "packages/components/plugins",
     "packages/icons/plugins",

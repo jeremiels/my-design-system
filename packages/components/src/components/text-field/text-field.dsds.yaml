@@ -9,8 +9,20 @@ metadata:
     author: assisted
   status:
     status: experimental
+  group: Formulaires
 
 sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Exemples
+        examples:
+          - title: Une adresse e-mail
+            description: Le `type` et l'`autocomplete` aident la saisie sur mobile et le remplissage automatique.
+            showcase:
+              kind: html
+              url: examples/adresse-e-mail.html
+              alt: Un champ obligatoire, Adresse e-mail, avec son aide sous le libellé.
   - kind: guidelines
     for: all
     framing: when-to-use

@@ -1,0 +1,197 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Documentation/Référence/Site de documentation" />
+
+# Site de documentation
+
+`@unicorne/site` construit le site de documentation d'un design system ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs)). La procédure est dans le guide [Publier le site de documentation](?path=/docs/documentation-guides-publier-le-site-de-documentation--docs).
+
+## Construction
+
+- Vite construit le script des pages : le support d'hydratation de Lit, les modules de `define`, la recherche d'icônes, puis les feuilles de `styles` et `@unicorne/site/site.css`.
+- Vite charge les modules de `define` dans Node. Lit SSR rend chaque page avec ces composants : leur shadow DOM est déclaratif.
+- Dans le navigateur, chaque composant s'hydrate depuis son shadow DOM. Le site n'a pas d'autre script.
+- La commande écrit une page par dossier (`composants/button/index.html`), le script et les feuilles dans `assets/`, et les images dans `media/`.
+
+## Pages
+
+<table>
+  <thead>
+    <tr>
+      <th>URL, sous la base</th>
+      <th>Contenu</th>
+      <th>Source</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`/`</td>
+      <td>Le nom et la description du design system, et ses rubriques</td>
+      <td>L'entrée `system` du document racine, la navigation</td>
+    </tr>
+    <tr>
+      <td>`/composants/`</td>
+      <td>Les composants, par groupe</td>
+      <td>`metadata.group` de chaque document de composant</td>
+    </tr>
+    <tr>
+      <td>`/composants/<nom>/`</td>
+      <td>
+        L'usage, les exemples, les règles d'usage, l'import, puis l'API : attributs, propriétés,
+        événements, slots, parts, tokens du composant, méthodes
+      </td>
+      <td>Le document DSDS du composant, `custom-elements.json`</td>
+    </tr>
+    <tr>
+      <td>`/tokens/`</td>
+      <td>Les familles de tokens sémantiques</td>
+      <td>Le manifest de tokens</td>
+    </tr>
+    <tr>
+      <td>`/tokens/<famille>/`</td>
+      <td>
+        Les règles du groupe, puis chaque token : son aperçu, sa valeur dans chaque thème, son usage
+      </td>
+      <td>Le manifest de tokens, les entrées DSDS des tokens</td>
+    </tr>
+    <tr>
+      <td>`/icones/`</td>
+      <td>Chaque icône, sa description, et une recherche par nom, mot-clé, catégorie et alias</td>
+      <td>Le manifest d'icônes</td>
+    </tr>
+    <tr>
+      <td>`/<id>/`</td>
+      <td>Une page éditoriale : son introduction, son texte libre, ses exemples, ses règles</td>
+      <td>Un document DSDS de `kind: entry`</td>
+    </tr>
+  </tbody>
+</table>
+
+- Une famille de tokens est le premier segment de leurs ID : `color`, `spacing`.
+- La règle d'une section `for: agent`, ou réservée aux contributeurs du socle, ne s'affiche pas.
+
+## Navigation
+
+`navigation.yaml` est une liste d'entrées. Le premier niveau est celui de l'en-tête. Les deux suivants sont ceux de la navigation latérale.
+
+<table>
+  <thead>
+    <tr>
+      <th>Entrée</th>
+      <th>Clés</th>
+      <th>Ce qu'elle donne</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Page</td>
+      <td>`page`, `label` facultatif, `items` facultatif</td>
+      <td>La page éditoriale de cet `id`. Son libellé est son `name` par défaut.</td>
+    </tr>
+    <tr>
+      <td>Rubrique générée</td>
+      <td>`generated` : `components`, `tokens` ou `icons`, `label` facultatif</td>
+      <td>
+        La liste et ses pages : les composants par groupe, les familles de tokens, les icônes.
+      </td>
+    </tr>
+    <tr>
+      <td>Lien</td>
+      <td>`label`, `href`</td>
+      <td>Un lien vers une autre adresse.</td>
+    </tr>
+    <tr>
+      <td>Groupe</td>
+      <td>`label`, `items`</td>
+      <td>Un groupe qui s'ouvre et se ferme. Une entrée de l'en-tête mène à sa première page.</td>
+    </tr>
+  </tbody>
+</table>
+
+La construction échoue sur une page absente, sur une entrée sans page, rubrique, lien ni `items`, et au-delà du troisième niveau.
+
+## Options de `createSite()`
+
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Valeur</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`docs`</td>
+      <td>
+        La documentation du design system, ou la fonction qui la charge : `loadAcmeDocs`
+      </td>
+    </tr>
+    <tr>
+      <td>`navigation`</td>
+      <td>Le chemin ou l'URL de `navigation.yaml`, ou son contenu</td>
+    </tr>
+    <tr>
+      <td>`define`</td>
+      <td>Les modules qui enregistrent les composants, par chemin ou par nom de package</td>
+    </tr>
+    <tr>
+      <td>`styles`</td>
+      <td>Les feuilles du design system, par chemin ou par nom de package</td>
+    </tr>
+    <tr>
+      <td>`brand`</td>
+      <td>La marque, posée en `data-brand` sur `<html>` : `acme`</td>
+    </tr>
+    <tr>
+      <td>`lang`</td>
+      <td>La langue des pages : `fr` par défaut</td>
+    </tr>
+    <tr>
+      <td>`texts`</td>
+      <td>Les textes du site, au-dessus des textes français : `frenchTexts`</td>
+    </tr>
+    <tr>
+      <td>`pages`</td>
+      <td>
+        Des pages par chemin sous la base : une page ajoutée ou remplacée (`title`, `render`), ou
+        `null` pour en retirer une
+      </td>
+    </tr>
+    <tr>
+      <td>`vite`</td>
+      <td>Les options de Vite pour la construction, fusionnées par `mergeConfig()`</td>
+    </tr>
+  </tbody>
+</table>
+
+## Composants du site
+
+Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon` et `text-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
+
+## Commande
+
+`unicorne-site` et `acme-site` prennent deux options.
+
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Par défaut</th>
+      <th>Effet</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`--out`</td>
+      <td>`site`</td>
+      <td>Le dossier du site. La commande le vide d'abord.</td>
+    </tr>
+    <tr>
+      <td>`--base`</td>
+      <td>`/`</td>
+      <td>Le chemin sous lequel le site est servi : `/docs/`, `/2.3/`.</td>
+    </tr>
+  </tbody>
+</table>
+
+`unicorne-site` lit les packages construits : lancez `npm run build` d'abord, ou `npm run site` à la racine du dépôt.

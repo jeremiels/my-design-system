@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { createDocs } from "./docs.ts";
-import { readTokenUsage, readUsage } from "./dsds.ts";
+import { readPages, readTokenUsage, readUsage } from "./dsds.ts";
 import type { CustomElementsManifest } from "./manifest.ts";
 import type { DesignSystemDocs } from "./model.ts";
 import { readIconManifest } from "./icons.ts";
@@ -56,6 +56,8 @@ export async function loadSocleDocs(): Promise<DesignSystemDocs> {
     description: system?.description?.trim() ?? "",
     manifest,
     usage: await readUsage(root),
+    // Its foundations and patterns (ADR 0041).
+    pages: await readPages(root),
     tokens: await readTokenManifest(
       fileURLToPath(import.meta.resolve("@unicorne/tokens/token-manifest.json")),
     ),

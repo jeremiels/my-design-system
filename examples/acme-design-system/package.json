@@ -2,10 +2,11 @@
   "name": "@acme/design-system",
   "version": "0.0.0",
   "private": true,
-  "description": "Example brand design system built on @unicorne/tokens, @unicorne/icons and @unicorne/components (ADR 0001, ADR 0003, ADR 0005), with its own documentation tools, `acme` and `acme-mcp` (ADR 0039), and its A2UI catalog (ADR 0052). It declares its own tools and extends the base's configs (ADR 0054): run `npm run example` from the repository root, which builds it outside the repository, as in a repository of its own.",
+  "description": "Example brand design system built on @unicorne/tokens, @unicorne/icons and @unicorne/components (ADR 0001, ADR 0003, ADR 0005), with its own documentation tools, `acme` and `acme-mcp` (ADR 0039), its documentation site, `acme-site` (ADR 0041), and its A2UI catalog (ADR 0052). It declares its own tools and extends the base's configs (ADR 0054): run `npm run example` from the repository root, which builds it outside the repository, as in a repository of its own.",
   "bin": {
     "acme": "./bin/acme.js",
-    "acme-mcp": "./bin/acme-mcp.js"
+    "acme-mcp": "./bin/acme-mcp.js",
+    "acme-site": "./bin/acme-site.js"
   },
   "files": [
     "dist",
@@ -15,6 +16,8 @@
     "icon-manifest.json",
     "a2ui-catalog.json",
     "design-system.dsds.yaml",
+    "navigation.yaml",
+    "pages",
     "src/components/*/*.dsds.yaml"
   ],
   "type": "module",
@@ -61,7 +64,9 @@
     "fmt": "oxfmt",
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build",
-    "test:storybook": "node test/storybook.mjs"
+    "test:storybook": "node test/storybook.mjs",
+    "site": "node bin/acme-site.js --out site",
+    "test:site": "node test/site.mjs"
   },
   "dependencies": {
     "@unicorne/a2ui": "file:.base/unicorne-a2ui-0.0.0.tgz",
@@ -70,6 +75,7 @@
     "@unicorne/components": "file:.base/unicorne-components-0.0.0.tgz",
     "@unicorne/icons": "file:.base/unicorne-icons-0.0.0.tgz",
     "@unicorne/mcp": "file:.base/unicorne-mcp-0.0.0.tgz",
+    "@unicorne/site": "file:.base/unicorne-site-0.0.0.tgz",
     "@unicorne/tokens": "file:.base/unicorne-tokens-0.0.0.tgz"
   },
   "devDependencies": {
@@ -87,6 +93,7 @@
     "@unicorne/config": "file:.base/unicorne-config-0.0.0.tgz",
     "@vitest/browser": "^5.1.0",
     "@vitest/browser-playwright": "^5.1.0",
+    "axe-core": "^4.14.0",
     "design-system-documentation-schema": "github:somerandomdude/design-system-documentation-schema#v0.23.1",
     "lit": "^3.3.3",
     "oxfmt": "^0.78.0",

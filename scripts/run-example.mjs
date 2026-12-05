@@ -35,6 +35,7 @@ const packages = [
   "@unicorne/cli",
   "@unicorne/mcp",
   "@unicorne/a2ui",
+  "@unicorne/site",
   "@unicorne/config",
 ];
 const run = (args, cwd = root) => execFileSync("npm", args, { cwd, stdio: "inherit" });
@@ -61,7 +62,17 @@ function checkManifests(dir) {
       throw new Error(`${tarball}: its package.json keeps the @unicorne/source condition.`);
     }
   }
-  for (const name of ["tokens", "icons", "components", "catalog", "cli", "mcp", "a2ui", "config"]) {
+  for (const name of [
+    "tokens",
+    "icons",
+    "components",
+    "catalog",
+    "cli",
+    "mcp",
+    "a2ui",
+    "site",
+    "config",
+  ]) {
     const dir = join(root, "packages", name);
     if (existsSync(join(dir, ".package.json.packing"))) {
       throw new Error(`packages/${name}: package.json wasn't put back after npm pack.`);
@@ -113,10 +124,14 @@ run(["pack", ...packages.flatMap((name) => ["-w", name]), "--pack-destination", 
 checkManifests(exampleBase);
 // ACME's check runs the base's tools as ACME extends them (ADR 0054): lint,
 // format, types, DSDS, compat, its tests and the base's stories replayed as
-// acme-*. Its Storybook builds, and renders ACME's components.
-installBuildTest(outside, ["@unicorne"], ["check", "build-storybook", "test:storybook"], {
-  browsers: true,
-});
+// acme-*. Its Storybook builds, and renders ACME's components. Its
+// documentation site builds, and its pages hydrate ACME's components (ADR 0041).
+installBuildTest(
+  outside,
+  ["@unicorne"],
+  ["check", "build-storybook", "test:storybook", "site", "test:site"],
+  { browsers: true },
+);
 
 // ACME and the base → the Vue app.
 const appBase = emptyBase(app);

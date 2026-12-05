@@ -1,0 +1,134 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Documentation/Guides/Publier le site de documentation" />
+
+# Publier le site de documentation
+
+Ce guide publie le site de documentation d'un design system : ses composants, ses tokens, ses icônes et ses pages éditoriales. Le site se construit depuis les documents DSDS. Il est dessiné par les composants du design system, à ses couleurs. Les exemples utilisent ACME et sa commande `acme-site`. Les raisons de ces choix sont dans l'[ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs). Les options, les URL et le format de la navigation sont dans la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs).
+
+## Prérequis
+
+- Le design system publie ses outils de documentation : `loadAcmeDocs()` ([Créer un design system de marque](?path=/docs/documentation-guides-créer-un-design-system-de-marque--docs), étape 9).
+- Il dépend de `@unicorne/site` et de Vite.
+- Il est construit : `npm run build` écrit `dist/define.js`, `dist/styles.css` et `dist/docs.js`.
+
+## 1. Écrivez une page éditoriale
+
+1. Créez un document DSDS de `kind: entry` dans `pages/` : `pages/presenter-une-offre.dsds.yaml`.
+2. Donnez-lui un `id`, un `name` et une `description`. L'`id` donne l'URL de la page.
+3. Écrivez ses sections : du texte libre (`freeform`) ou des règles (`guidelines`).
+4. Ajoutez le document aux `refs` du document racine, avec `rel: file`.
+5. Lancez `unicorne-config dsds`.
+
+```yaml
+kind: entry
+id: presenter-une-offre
+name: Présenter une offre
+description: Une offre se présente dans une carte.
+sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Une carte par offre
+        body: Une liste d'offres montre une carte par offre : voir <dsds:card>.
+```
+
+- Le texte libre est du Markdown. `<dsds:card>` mène à la page du composant.
+- Une image vit dans `pages/media/`. Le site la publie avec la page.
+- Une marque reprend une page du socle par son `id`, dans sa navigation. Une page de la marque du même `id` la remplace.
+
+## 2. Ajoutez un exemple de composant
+
+1. Écrivez le fragment HTML dans un fichier : `pages/media/carte-d-offre.html`.
+2. Citez-le dans les `examples` d'un bloc de texte libre, avec `showcase.kind: html`.
+3. Lancez `check` sur le fragment : `npx acme check pages/media/carte-d-offre.html`.
+
+```yaml
+examples:
+  - title: L'offre annuelle
+    showcase:
+      kind: html
+      url: media/carte-d-offre.html
+      alt: Une carte titrée Abonnement annuel, avec un bouton.
+```
+
+- Le site rend le fragment avec les composants du design system, puis montre son code.
+- Un fragment n'a pas de script. Une modale s'ouvre par `commandfor`.
+- Le document d'un composant a ses exemples dans `src/components/<nom>/examples/`.
+
+## 3. Rangez les composants
+
+1. Donnez un `metadata.group` au document DSDS de chaque composant : `group: Contenu`.
+2. Reprenez les groupes du socle : Actions, Contenu, Formulaires, Mise en page, Navigation, Retours, Superpositions.
+
+Un composant sans groupe va dans « Autres ».
+
+## 4. Écrivez la navigation
+
+1. Créez `navigation.yaml` à côté du document racine.
+2. Listez les entrées de l'en-tête, puis leurs pages.
+3. Nommez une page par son `id`, ou une rubrique générée : `components`, `tokens`, `icons`.
+
+```yaml
+- label: Fondations
+  items:
+    - page: principes-de-la-couleur
+    - generated: tokens
+- generated: components
+- generated: icons
+- label: Patterns
+  items:
+    - page: presenter-une-offre
+```
+
+La construction échoue sur une page absente, ou au-delà du troisième niveau.
+
+## 5. Déclarez la commande du site
+
+1. Écrivez `bin/acme-site.js` : il appelle `createSite()` puis `runSite()`.
+2. Déclarez-la dans `bin` du `package.json` : `"acme-site": "./bin/acme-site.js"`.
+3. Publiez `navigation.yaml` et `pages/` dans `files`.
+
+```js
+#!/usr/bin/env node
+import { fileURLToPath } from "node:url";
+import { createSite, runSite } from "@unicorne/site";
+import { loadAcmeDocs } from "../dist/docs.js";
+
+const file = (path) => fileURLToPath(new URL(path, import.meta.url));
+
+process.exitCode = await runSite(
+  createSite({
+    docs: loadAcmeDocs,
+    navigation: new URL("../navigation.yaml", import.meta.url),
+    define: [file("../dist/define.js")],
+    styles: [file("../dist/styles.css")],
+    brand: "acme",
+  }),
+  process.argv.slice(2),
+);
+```
+
+`define` enregistre les composants du site : `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `icon` et `text-field`, et ceux des exemples.
+
+## 6. Construisez et servez le site
+
+1. Construisez le site : `npx acme-site --out site`.
+2. Servez le dossier `site/` par n'importe quel serveur de fichiers statiques.
+3. Pour un site servi sous un chemin, passez-le : `npx acme-site --out site --base /docs/`.
+
+Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`.
+
+## 7. Vérifiez
+
+1. Lancez le test du site d'ACME : `npm run test:site`.
+2. Pour les trois moteurs, passez `SITE_ENGINES=chromium,firefox,webkit`.
+
+Le test charge chaque page, puis vérifie :
+
+- l'hydratation des composants, sans erreur ;
+- axe, sans violation ;
+- les balises d'ACME seulement, et aucun nom du socle ;
+- chaque lien vers une page du site.
+
+`npm run example` le lance sur ACME, construit hors du dépôt.
