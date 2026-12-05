@@ -43,6 +43,7 @@ Les pages sont dans `docs/` et dans Storybook. Elles suivent la [charte de réda
 - Revue d'architecture du 16 novembre 2026 : [rapport](docs/revue-architecture/rapport.md) et [plan de migration](docs/revue-architecture/plan-de-migration.md).
 - Bilan du premier POC, du 22 novembre 2026 : [ce qu'il faut garder et reprendre](docs/revue-architecture/bilan-du-premier-poc.md), comparé aux grandes bibliothèques.
 - Comparaison avec bella et chip, du 24 novembre 2026 : [la piste Figma et les autres pistes](docs/revue-architecture/comparaison-bella-et-chip.md).
+- Spike du 29 novembre 2026 : [plusieurs versions du socle sur une page](docs/revue-architecture/plusieurs-versions-du-socle.md), ce qui tient et ce qui casse.
 
 ## Emplacements
 
@@ -106,7 +107,8 @@ Les pages sont dans `docs/` et dans Storybook. Elles suivent la [charte de réda
 - `.npmrc` : passe `--conditions=@unicorne/source` à Node, pour chaque script npm.
 - `examples/acme-design-system/` : une marque d'exemple, construite et testée contre les archives du socle. Elle déclare ses outils, étend chaque config de `@unicorne/config` et rejoue les stories du socle en `acme-*` (`.storybook/`, `test/storybook.mjs`). `npm run example` la construit hors du dépôt, comme dans son propre dépôt. Elle publie aussi ses outils de documentation, `acme` et `acme-mcp` (`src/docs.ts`, `bin/`), et son catalogue A2UI, avec sa carte (`src/a2ui-mappings.ts`, `src/a2ui.ts`).
 - `examples/acme-vue-app/` : une application Vue d'exemple sur ACME, en trois pages : un formulaire avec un autocomplete, une liste de demandes (filtres, tableau, pagination, tiroir), et un assistant dont l'agent envoie son interface avec A2UI. Elle est construite et testée contre les archives d'ACME et du socle.
-- `scripts/` : `run-example.mjs` et `pack-manifest.mjs` (retire la condition `@unicorne/source` des archives, au `prepack`).
+- `examples/nova-design-system/` : une seconde marque, minimale, construite sur une version 2.0.0 du socle. `examples/multi-brand-page/` affiche ACME et Nova sur une page, chacune avec sa version du socle. Ses tests disent ce qui tient et ce qui casse (`it.fails`).
+- `scripts/` : `run-example.mjs`, `later-base.mjs` (dérive la version 2.0.0 des archives du socle) et `pack-manifest.mjs` (retire la condition `@unicorne/source` des archives, au `prepack`).
 - `.github/workflows/ci.yml` : la CI. `design-system.yml` : le workflow réutilisable de chaque design system, que la CI appelle.
 
 ## Règles pour chaque changement
@@ -137,7 +139,7 @@ npm run build                    # les packages, tokens puis icônes d'abord →
 npm run check                    # oxlint, oxfmt --check, tsc, tokens:check, icons:check, api:check, a2ui:check, dsds, Vitest : ce que la CI exige
 npx vitest run --configLoader native --project browser # un projet Vitest : unit (Node), browser (Chromium), ssr et storybook (3 moteurs)
 npm run coverage                 # la couverture des tests, mesurée dans Chromium → coverage/
-npm run example                  # archives du socle → build et test d'ACME, puis archive d'ACME → build et test de l'app Vue
+npm run example                  # archives du socle → build et test d'ACME, puis de l'app Vue, puis d'ACME et Nova sur une page
 npx unicorne show button         # la documentation d'un composant : aussi list, search, check <fichiers> [--fix], tokens, token <nom>, icons ; unicorne-mcp pour un agent
 npm run dsds                     # valide et vérifie le format des documents DSDS (unicorne-config dsds)
 npm run compat                   # es-check et doiuse contre la matrice (unicorne-config compat)

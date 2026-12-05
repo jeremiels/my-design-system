@@ -1,0 +1,15 @@
+{
+  "name": "@example/multi-brand-page",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A page of two design systems, each on its own version of the base: ACME on 0.0.0, Nova on 2.0.0, which renames a token and changes a value (scripts/later-base.mjs). Its tests say what holds and what breaks. Run `npm run example` from the repository root: it builds both brands and installs their archives here. Vitest and Playwright are resolved from the repository's node_modules.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@acme/design-system": "file:.base/acme-design-system-0.0.0.tgz",
+    "@nova/design-system": "file:.base/nova-design-system-0.0.0.tgz",
+    "lit": "^3.3.3"
+  }
+}
