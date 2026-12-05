@@ -14,7 +14,9 @@
   "sideEffects": [
     "./site.css",
     "./dist/client.js",
-    "./src/client.ts"
+    "./src/client.ts",
+    "./dist/editor/define.js",
+    "./src/editor/define.ts"
   ],
   "exports": {
     ".": {
@@ -26,6 +28,21 @@
       "@unicorne/source": "./src/client.ts",
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js"
+    },
+    "./editor": {
+      "@unicorne/source": "./src/editor/index.ts",
+      "types": "./dist/editor/index.d.ts",
+      "import": "./dist/editor/index.js"
+    },
+    "./editor/define": {
+      "@unicorne/source": "./src/editor/define.ts",
+      "types": "./dist/editor/define.d.ts",
+      "import": "./dist/editor/define.js"
+    },
+    "./testing": {
+      "@unicorne/source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
     },
     "./site.css": "./site.css"
   },
@@ -39,6 +56,15 @@
     "@lit-labs/ssr-client": "^1.1.8",
     "@unicorne/catalog": "0.0.0",
     "markdown-it": "^15.0.3",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-markdown": "^1.14.1",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.1",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

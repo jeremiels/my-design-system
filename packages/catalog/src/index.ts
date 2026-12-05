@@ -14,6 +14,13 @@ export {
   type TokenUsageDocs,
   type UsageDocs,
 } from "./dsds.ts";
+export {
+  componentUsageOf,
+  pageOf,
+  withComponentUsage,
+  type DsdsEntry,
+  type EntryFiles,
+} from "./entries.ts";
 export { componentsOfManifest, valuesOf, type CustomElementsManifest } from "./manifest.ts";
 export { findComponent, searchDocs, type SearchResult } from "./query.ts";
 export {

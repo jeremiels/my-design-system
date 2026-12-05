@@ -14,6 +14,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./entries": {
+      "@unicorne/source": "./src/entries.ts",
+      "types": "./dist/entries.d.ts",
+      "import": "./dist/entries.js"
+    },
     "./socle": {
       "@unicorne/source": "./src/socle.ts",
       "types": "./dist/socle.d.ts",

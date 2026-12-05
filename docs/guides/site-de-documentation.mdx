@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # Publier le site de documentation
 
-Ce guide publie le site de documentation d'un design system : ses composants, ses tokens, ses icônes et ses pages éditoriales. Le site se construit depuis les documents DSDS. Il est dessiné par les composants du design system, à ses couleurs. Les exemples utilisent ACME et sa commande `acme-site`. Les raisons de ces choix sont dans l'[ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs). Les options, les URL et le format de la navigation sont dans la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs).
+Ce guide publie le site de documentation d'un design system : ses composants, ses tokens, ses icônes, ses pages éditoriales et son éditeur. Le site se construit depuis les documents DSDS. Il est dessiné par les composants du design system, à ses couleurs. Les exemples utilisent ACME et sa commande `acme-site`. Les raisons de ces choix sont dans l'[ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs). Les options, les URL et le format de la navigation sont dans la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs).
 
 ## Prérequis
 
@@ -119,7 +119,19 @@ process.exitCode = await runSite(
 
 Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`.
 
-## 7. Vérifiez
+## 7. Activez l'éditeur
+
+1. Passez le dépôt des documents à la commande : `npx acme-site --out site --repository acme/acme-design-system`.
+2. Pour GitHub Enterprise, ajoutez la racine de son API : `--api https://github.example/api/v3`.
+3. Ajoutez le service d'échange OAuth de Sveltia CMS : `--auth https://auth.example`.
+4. Ouvrez `editeur/` sur le site, puis connectez-vous.
+5. Choisissez un document, modifiez ses blocs, puis cliquez sur « Enregistrer et proposer ».
+
+- Sans `--auth`, un jeton d'accès de GitHub connecte : pour un essai.
+- L'enregistrement ouvre la branche `docs/<id>` et sa PR. La relecture se fait dans la PR.
+- L'éditeur ouvre les documents du dossier courant, hors `node_modules`.
+
+## 8. Vérifiez
 
 1. Lancez le test du site d'ACME : `npm run test:site`.
 2. Pour les trois moteurs, passez `SITE_ENGINES=chromium,firefox,webkit`.
@@ -129,6 +141,7 @@ Le test charge chaque page, puis vérifie :
 - l'hydratation des composants, sans erreur ;
 - axe, sans violation ;
 - les balises d'ACME seulement, et aucun nom du socle ;
-- chaque lien vers une page du site.
+- chaque lien vers une page du site ;
+- l'éditeur, sur un GitHub en mémoire : une modification de la page d'ACME devient une PR.
 
 `npm run example` le lance sur ACME, construit hors du dépôt.

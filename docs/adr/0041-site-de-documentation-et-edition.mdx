@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, puis le premier jalon de l'éditeur
 
 ## Contexte
 
@@ -801,7 +801,32 @@ Ce que le site ne fait pas encore :
 - la recherche par Pagefind (D2) ;
 - les versions et leur sélecteur (D12) ;
 - les pages éditoriales dans la commande et le serveur MCP (D1) ;
-- l'éditeur (D9), le job de documentation et l'aperçu par PR dans la CI.
+- le job de documentation et l'aperçu par PR dans la CI.
+
+## Mise en œuvre du 5 décembre 2026 : le premier jalon de l'éditeur
+
+L'éditeur existe, au premier jalon de la D9. Le guide et la référence du site le décrivent.
+
+- **Page :** `editeur/`, quand le site a un dépôt : `--repository` de la commande, ou l'option `editor` de `createSite()`. Le site écrit `editeur/editor.json` : les documents que l'éditeur ouvre, et la documentation de l'aperçu.
+- **Documents :** les pages et les documents de composant que contient le dépôt. Un document d'un package installé, celui du socle pour une marque, n'y est pas (D10).
+- **Surface :** ProseMirror, sur tout le document. Les titres, le texte, les listes, les citations, le code, les groupes de règles et les règles s'insèrent, se modifient, se déplacent et se retirent. Le menu `/`, la poignée, Alt+Flèche, Tab et le retour arrière sur un titre fonctionnent comme dans le spike.
+- **Gardé tel quel :** les images, les exemples et une section `steps` ou `definitions` se déplacent et se retirent, sans s'éditer. Un texte que l'éditeur ne réécrirait pas à l'identique, comme un tableau, reste un bloc gardé tel quel.
+- **Contrôles :** le titre, le groupe, le choix du document, le niveau d'une règle, les boutons et les messages sont les composants de la marque. Une règle vérifiée par `check` porte un badge.
+- **Aperçu :** les gabarits du site, rendus dans le navigateur depuis l'entrée modifiée. Les fragments des exemples et les images viennent de la branche du document.
+- **Blocs à corriger :** surlignés et listés. L'enregistrement attend leur correction.
+- **YAML :** l'API `Document` de `yaml` ne change que les nœuds modifiés. Un test relit chaque document du socle et d'ACME sans édition : tous reviennent à l'identique. Une phrase modifiée change une ligne, et `dsds-validate` et `dsds-format --check` acceptent les documents modifiés.
+- **Connexion :** le service d'échange OAuth de Sveltia (`--auth`), par le protocole de Decap et de Sveltia, ou un jeton d'accès.
+- **Enregistrement :** la branche `docs/<id>` s'ouvre au premier enregistrement, avec sa PR. Chaque enregistrement y ajoute un commit par `createCommitOnBranch`. Si le fichier a changé depuis sa lecture, l'éditeur le dit et recharge le document.
+- **Tests :** un GitHub en mémoire, `@unicorne/site/testing`, répond aux appels de l'éditeur. Un test dans Chromium couvre la connexion, la saisie, le menu `/`, Alt+Flèche, le niveau, le groupe, les blocs à corriger, le conflit et axe. Le test du site d'ACME propose une modification de sa page dans les trois moteurs.
+
+Ce que l'éditeur ne fait pas encore :
+
+- créer une page et la placer dans la navigation, éditer une image ou un exemple, les tableaux (deuxième jalon) ;
+- la description des traits d'un composant, et les entrées des tokens ;
+- les bascules de thème et de direction de l'aperçu, et `check` sur un fragment pendant la saisie ;
+- la liste des brouillons de toutes les PR, leur relecture et leur CI ;
+- la validation par le schéma DSDS dans le navigateur : la CI de la PR la fait ;
+- les blocs d'une marque, et les branches de maintenance (troisième jalon).
 
 ## Conséquences
 

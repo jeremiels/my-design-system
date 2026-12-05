@@ -35,6 +35,7 @@ export default mergeConfig(
           // The tools of the design systems (ADR 0054).
           "packages/config/src/*.test.ts",
         ],
+        exclude: ["**/*.browser.test.ts"],
       }),
       // Logic that needs a real DOM: the registry, the tokens' contrast,
       // the DSDS documents against the components.
@@ -47,6 +48,8 @@ export default mergeConfig(
           "packages/a2ui/src/catalog.test.ts",
           // The helpers that replay the stories under a prefix (ADR 0054).
           "packages/config/src/storybook/*.test.ts",
+          // The editor of the site (ADR 0041, D9).
+          "packages/site/src/**/*.browser.test.ts",
         ],
         exclude: ["packages/components/src/state/**", "packages/components/src/ssr.test.ts"],
         setupFiles: ["packages/components/src/browser.setup.ts"],

@@ -19,6 +19,8 @@ export interface RenderOptions {
   /** The URLs of its style sheets and of its script, in `<head>`. */
   readonly stylesheets?: readonly string[];
   readonly scripts?: readonly string[];
+  /** The scripts of one page only, by its path under the base: the editor's. */
+  readonly pageScripts?: ReadonlyMap<string, readonly string[]>;
 }
 
 export interface RenderedSite {
@@ -64,12 +66,18 @@ export async function renderSite(site: Site, options: RenderOptions = {}): Promi
   );
   const { docs, routes } = context;
   const { lang = "fr", brand } = site.options;
-  const head = [
-    ...(options.stylesheets ?? []).map((href) => `<link rel="stylesheet" href="${escape(href)}">`),
-    ...(options.scripts ?? []).map((src) => `<script type="module" src="${escape(src)}"></script>`),
-  ].join("\n    ");
+  const headOf = (path: string) =>
+    [
+      ...(options.stylesheets ?? []).map(
+        (href) => `<link rel="stylesheet" href="${escape(href)}">`,
+      ),
+      ...[...(options.scripts ?? []), ...(options.pageScripts?.get(path) ?? [])].map(
+        (src) => `<script type="module" src="${escape(src)}"></script>`,
+      ),
+    ].join("\n    ");
   const pages = new Map<string, string>();
   for (const [path, page] of site.pages(context)) {
+    const head = headOf(path);
     const url = `${routes.base}${path}`;
     const body = await collectResult(render(layout(context, url, page.render(context))));
     const title = path === "" ? docs.name : `${page.title} · ${docs.name}`;

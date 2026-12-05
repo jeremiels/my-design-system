@@ -1,19 +1,24 @@
 // Checks ACME's documentation site (ADR 0041 of the base), built by
 // `npm run site`: every page loads and hydrates without error, without axe
-// violation, under ACME's tags only, and names nothing of the base. Chromium
-// by default; `SITE_ENGINES=chromium,firefox,webkit` for the three engines.
+// violation, under ACME's tags only, and names nothing of the base. Its
+// editor proposes a change to a GitHub in memory. Chromium by default;
+// `SITE_ENGINES=chromium,firefox,webkit` for the three engines.
+import { globSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { extname, join, normalize, relative } from "node:path";
 import * as playwright from "playwright";
+import { FakeGitHub } from "@unicorne/site/testing";
 
-const root = join(import.meta.dirname, "../site");
+const repository = join(import.meta.dirname, "..");
+const root = join(repository, "site");
 const CONTENT_TYPES = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",
+  ".json": "application/json",
 };
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const results = [];
@@ -84,8 +89,11 @@ try {
           ),
         };
       });
+      // `site-editor` is the site's own element, on the page of the editor.
       problems.tags.push(
-        ...tags.filter((tag) => !tag.startsWith("acme-")).map((tag) => `${path}: ${tag}`),
+        ...tags
+          .filter((tag) => !tag.startsWith("acme-") && tag !== "site-editor")
+          .map((tag) => `${path}: ${tag}`),
       );
       if (/Unicorne|@unicorne|&lt;u-/.test(text)) problems.leaks.push(path);
       for (const link of links) if (link.startsWith("/")) problems.links.add(link);
@@ -119,6 +127,8 @@ try {
       problems.tags.length === 0,
       problems.tags.slice(0, 5).join(", ") || "acme-*",
     );
+    const editorData = await readFile(join(root, "editeur/editor.json"), "utf8");
+    if (/Unicorne|@unicorne|<u-/.test(editorData)) problems.leaks.push("/editeur/editor.json");
     record(
       `${engine}: no page names the base`,
       problems.leaks.length === 0,
@@ -174,6 +184,71 @@ try {
       "acme-card",
     );
     await page.close();
+
+    // The editor: ACME's page, edited beside its preview, then proposed.
+    const files = Object.fromEntries(
+      globSync(["pages/**/*", "src/components/*/*.dsds.yaml", "src/components/*/examples/*"], {
+        cwd: repository,
+        withFileTypes: true,
+      })
+        .filter((entry) => entry.isFile())
+        .map((entry) => {
+          const path = relative(repository, join(entry.parentPath, entry.name));
+          return [path, readFileSync(join(repository, path), "utf8")];
+        }),
+    );
+    const github = new FakeGitHub({ repository: "acme/acme-design-system", files });
+    const editor = await browser.newPage();
+    const editorErrors = [];
+    editor.on("pageerror", (error) => editorErrors.push(error.message));
+    await editor.route("https://api.github.com/**", async (route) => {
+      const request = route.request();
+      const answer = github.handle({
+        method: request.method(),
+        url: request.url(),
+        headers: request.headers(),
+        body: request.postData(),
+      });
+      await route.fulfill({
+        status: answer.status,
+        contentType: answer.contentType,
+        body: answer.body,
+      });
+    });
+    await editor.goto(`${origin}/editeur/`);
+    await editor.getByText("Se connecter avec un jeton").click();
+    await editor.getByRole("textbox", { name: "Jeton d'accès" }).fill("jeton");
+    await editor.getByRole("button", { name: "Se connecter avec GitHub" }).click();
+    await editor.getByRole("combobox", { name: "Document" }).click();
+    const options = await editor.getByRole("option").allTextContents();
+    record(
+      `${engine}: the editor opens ACME's documents only`,
+      options.length > 0 && options.every((option) => /Présenter une offre|Card/.test(option)),
+      options.join(", "),
+    );
+    await editor.getByRole("option", { name: /Présenter une offre/ }).click();
+    const preview = editor.getByRole("region", { name: "Aperçu" });
+    await preview.locator("acme-card").first().waitFor();
+    await editor.getByRole("textbox", { name: "Contenu de la page" }).locator("p").first().click();
+    await editor.keyboard.press("End");
+    await editor.keyboard.type(" Toujours.");
+    await preview.getByText(/Toujours\./).waitFor();
+    await editor.getByRole("button", { name: "Enregistrer et proposer" }).click();
+    await editor.getByText(/Enregistré dans la proposition n° 1/).waitFor();
+    const saved = github.file("docs/presenter-une-offre", "pages/presenter-une-offre.dsds.yaml");
+    const before = files["pages/presenter-une-offre.dsds.yaml"].split("\n");
+    const changed = saved.split("\n").filter((line, index) => line !== before[index]);
+    record(
+      `${engine}: the editor proposes one changed line, in a pull request`,
+      changed.length === 1 && changed[0].endsWith("Toujours.") && github.pulls.length === 1,
+      `${changed.join(" | ")} · ${github.pulls.map(({ head }) => head).join(", ")}`,
+    );
+    record(
+      `${engine}: the editor runs without error`,
+      editorErrors.length === 0,
+      editorErrors.join(" | ") || "none",
+    );
+    await editor.close();
     await browser.close();
   }
 } finally {

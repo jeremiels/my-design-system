@@ -1,4 +1,5 @@
-import type { ComponentUsage, TokenUsage, TokenUsageDocs, UsageDocs } from "./dsds.ts";
+import type { TokenUsage, TokenUsageDocs, UsageDocs } from "./dsds.ts";
+import { withComponentUsage } from "./entries.ts";
 import { componentsOfManifest, type CustomElementsManifest } from "./manifest.ts";
 import type {
   ComponentDoc,
@@ -46,26 +47,6 @@ export interface DocsSource {
   readonly importCode?: (component: ComponentDoc) => string;
   /** Text a design system built on these docs leaves out, like references to ADRs. */
   readonly internal?: readonly Internal[];
-}
-
-/**
- * A component with the usage of its DSDS document: its description wins,
- * its rules come after the component's, its group and its free content
- * replace the component's.
- */
-function withComponentUsage(
-  component: ComponentDoc,
-  doc: ComponentUsage | undefined,
-): ComponentDoc {
-  return doc
-    ? {
-        ...component,
-        ...(doc.description ? { usage: doc.description } : {}),
-        guidelines: [...component.guidelines, ...doc.guidelines],
-        ...(doc.group ? { group: doc.group } : {}),
-        ...(doc.freeform ? { freeform: doc.freeform } : {}),
-      }
-    : component;
 }
 
 /** The components of a manifest, with the usage of the DSDS documents. */

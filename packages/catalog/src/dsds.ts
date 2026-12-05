@@ -1,28 +1,19 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
-import type {
-  ExampleDoc,
-  FreeformDoc,
-  Guideline,
-  GuidelineCheck,
-  GuidelineLevel,
-  PageDoc,
-  PageSection,
-  TokenCombo,
-} from "./model.ts";
+import {
+  componentUsageOf,
+  guidelinesOf,
+  LEVELS,
+  pageOf,
+  type ComponentUsage,
+  type DsdsEntry,
+  type EntryFiles,
+} from "./entries.ts";
+import type { Guideline, GuidelineLevel, PageDoc, TokenCombo } from "./model.ts";
 
-/** What the DSDS documents of a design system say of one of its components. */
-export interface ComponentUsage {
-  /** What it is, in a sentence. */
-  readonly description?: string;
-  readonly guidelines: readonly Guideline[];
-  /** Its family: `metadata.group`. */
-  readonly group?: string;
-  /** Its free content, with its examples (ADR 0041). */
-  readonly freeform?: readonly FreeformDoc[];
-}
+export { EXTENSIONS_NAMESPACE, type ComponentUsage } from "./entries.ts";
 
 /** The usage of each documented component, by component name. */
 export type UsageDocs = ReadonlyMap<string, ComponentUsage>;
@@ -44,134 +35,25 @@ export interface TokenUsage {
 /** The usage of each documented token, by token ID. */
 export type TokenUsageDocs = ReadonlyMap<string, TokenUsage>;
 
-/** The namespace of the base's own data in DSDS `$extensions`. */
-export const EXTENSIONS_NAMESPACE = "dev.unicorne";
-
-// The few shapes of a DSDS document this module reads.
-interface Extensions {
-  [namespace: string]: { audience?: string; check?: Record<string, unknown> } | undefined;
-}
-interface DsdsExample {
-  title?: string;
-  description?: string;
-  showcase?: { kind?: string; url?: string; alt?: string };
-}
-interface DsdsFreeform {
-  title?: string;
-  body?: string;
-  examples?: DsdsExample[];
-  items?: DsdsFreeform[];
-}
-interface DsdsItem {
-  level?: string;
-  statement?: string;
-  example?: DsdsExample;
-  alternatives?: { to?: string }[];
-  checkedBy?: string;
-  checks?: ({ href?: string; role?: string } | string)[];
-  $extensions?: Extensions;
-}
-interface DsdsSection {
-  kind?: string;
-  for?: string;
-  framing?: string;
-  title?: string;
-  items?: DsdsItem[];
-  freeform?: DsdsFreeform[];
-  $extensions?: Extensions;
-}
-interface DsdsCombo {
-  subject?: string;
-  level?: string;
-  items?: string[];
-  note?: string;
-}
-interface DsdsEntry {
-  kind?: string;
-  id?: string;
-  name?: string;
-  description?: string;
-  sections?: DsdsSection[];
-  combos?: DsdsCombo[];
-  metadata?: { group?: string };
-}
 interface DsdsDocument extends DsdsEntry {
   entries?: DsdsEntry[];
   refs?: { href?: string; rel?: string }[];
 }
 
-const LEVELS = new Set(["must", "should", "may", "should-not", "must-not"]);
-
-/** `<dsds:button>`, a link to another entry, as the name of the entry, in code. */
-const plain = (statement: string) => statement.replace(/<dsds:([\w-]+)>/g, "`$1`");
-
-/** Whether the base's extensions mark an item or a section for contributors. */
-const forContributors = (extensions: Extensions | undefined) =>
-  extensions?.[EXTENSIONS_NAMESPACE]?.audience === "contributors";
-
-/**
- * The rule of `check` an item turns on: its `checks` pointer with
- * `role: lint-rule`, whose fragment is the id of the rule, and the options
- * of its extensions.
- */
-function checkOf(item: DsdsItem): GuidelineCheck | undefined {
-  for (const pointer of item.checks ?? []) {
-    if (typeof pointer === "string" || pointer.role !== "lint-rule" || !pointer.href) {
-      continue;
-    }
-    const rule = pointer.href.split("#")[1];
-    if (rule) {
-      return { rule, options: item.$extensions?.[EXTENSIONS_NAMESPACE]?.check ?? {} };
-    }
-  }
-  return undefined;
-}
-
-/**
- * An example, with the markup or the image of its `showcase`, relative to
- * the file of its document. A showcase of another kind, or a missing file,
- * leaves the example without it.
- */
-function exampleOf(example: DsdsExample, file: string): ExampleDoc {
-  const { kind, url, alt } = example.showcase ?? {};
-  const path = url && !/^[a-z]+:/i.test(url) ? resolve(dirname(file), url) : undefined;
+/** The files of the examples of a document, relative to it, on disk. */
+function filesOf(file: string): EntryFiles {
+  const path = (url: string) => resolve(dirname(file), url);
   return {
-    ...(example.title ? { title: example.title } : {}),
-    ...(example.description ? { description: example.description.trim() } : {}),
-    ...(kind === "html" && path ? { html: readFileSync(path, "utf8").trim() } : {}),
-    ...(kind === "image" && path ? { image: { file: path, alt: alt ?? "" } } : {}),
+    html: (url) => (existsSync(path(url)) ? readFileSync(path(url), "utf8") : undefined),
+    image: (url) => path(url),
   };
-}
-
-/** A block of free content and its sub-blocks. */
-function freeformOf(block: DsdsFreeform, file: string): FreeformDoc {
-  return {
-    title: block.title ?? "",
-    ...(block.body ? { body: block.body.trim() } : {}),
-    examples: (block.examples ?? []).map((example) => exampleOf(example, file)),
-    items: (block.items ?? []).map((item) => freeformOf(item, file)),
-  };
-}
-
-/** The free content of the sections of an entry for people, in order. */
-function freeformOfEntry(entry: DsdsEntry, file: string): FreeformDoc[] {
-  return (entry.sections ?? [])
-    .filter((section) => section.for !== "agent" && !forContributors(section.$extensions))
-    .flatMap((section) => (section.freeform ?? []).map((block) => freeformOf(block, file)));
 }
 
 /** The usage of the component entries of a document, merged into `usage`. */
-function collect(document: DsdsEntry, file: string, usage: Map<string, ComponentUsage>): void {
-  if (document.kind !== "component" || !document.id) {
-    return;
+function collect(entry: DsdsEntry, file: string, usage: Map<string, ComponentUsage>): void {
+  if (entry.kind === "component" && entry.id) {
+    usage.set(entry.id, { ...componentUsageOf(entry, filesOf(file)), file });
   }
-  const freeform = freeformOfEntry(document, file);
-  usage.set(document.id, {
-    ...(document.description ? { description: document.description.trim() } : {}),
-    guidelines: guidelinesOf(document, file),
-    ...(document.metadata?.group ? { group: document.metadata.group } : {}),
-    ...(freeform.length > 0 ? { freeform } : {}),
-  });
 }
 
 /** A token reference of a combo, without its braces: `{color.surface.default}`. */
@@ -187,7 +69,7 @@ function collectToken(entry: DsdsEntry, file: string, usage: Map<string, TokenUs
   if (group) {
     usage.set(group, {
       ...(entry.description ? { description: entry.description.trim() } : {}),
-      guidelines: guidelinesOf(entry, file),
+      guidelines: guidelinesOf(entry, filesOf(file)),
       combos: [],
       group: true,
     });
@@ -200,7 +82,7 @@ function collectToken(entry: DsdsEntry, file: string, usage: Map<string, TokenUs
   usage.set(entry.id, {
     ...own,
     ...(entry.description ? { description: entry.description.trim() } : {}),
-    guidelines: [...(own?.guidelines ?? []), ...guidelinesOf(entry, file)],
+    guidelines: [...(own?.guidelines ?? []), ...guidelinesOf(entry, filesOf(file))],
     combos: own?.combos ?? [],
   });
   for (const combo of entry.combos ?? []) {
@@ -222,40 +104,6 @@ function collectToken(entry: DsdsEntry, file: string, usage: Map<string, TokenUs
       ],
     });
   }
-}
-
-/** The rules of the guidelines sections of an entry. */
-function guidelinesOf(document: DsdsEntry, file: string): Guideline[] {
-  return (document.sections ?? []).flatMap((section) => rulesOf(section, file));
-}
-
-/** The rules of a section, none for a section of another kind. */
-function rulesOf(section: DsdsSection, file: string): Guideline[] {
-  const guidelines: Guideline[] = [];
-  if (section.kind === "guidelines") {
-    for (const item of section.items ?? []) {
-      if (!item.statement || !item.level || !LEVELS.has(item.level)) {
-        continue;
-      }
-      const check = checkOf(item);
-      guidelines.push({
-        level: item.level as GuidelineLevel,
-        statement: plain(item.statement),
-        ...(section.title ? { section: section.title } : {}),
-        framing: section.framing === "when-to-use" ? "when-to-use" : "how-to-use",
-        audience: section.for === "agent" || section.for === "human" ? section.for : "all",
-        scope:
-          forContributors(section.$extensions) || forContributors(item.$extensions)
-            ? "contributors"
-            : "users",
-        alternatives: (item.alternatives ?? []).flatMap(({ to }) => (to ? [to] : [])),
-        ...(item.checkedBy ? { checkedBy: item.checkedBy } : {}),
-        ...(check ? { check } : {}),
-        ...(item.example ? { example: exampleOf(item.example, file) } : {}),
-      });
-    }
-  }
-  return guidelines;
 }
 
 /**
@@ -309,38 +157,11 @@ export async function readUsage(file: string): Promise<UsageDocs> {
  * the base's contributors, stays out.
  */
 export async function readPages(file: string): Promise<PageDoc[]> {
-  const pages: PageDoc[] = [];
-  for (const { entry, file: path } of await readFiles(file)) {
-    if (entry.kind !== "entry" || !entry.id) {
-      continue;
-    }
-    const sections: PageSection[] = (entry.sections ?? [])
-      .filter((section) => section.for !== "agent" && !forContributors(section.$extensions))
-      .flatMap((section): PageSection[] => {
-        const title = section.title ? { title: section.title } : {};
-        if (section.kind === "guidelines") {
-          return [{ kind: "guidelines", ...title, guidelines: rulesOf(section, path) }];
-        }
-        return section.freeform
-          ? [
-              {
-                kind: "freeform",
-                ...title,
-                items: section.freeform.map((b) => freeformOf(b, path)),
-              },
-            ]
-          : [];
-      });
-    pages.push({
-      id: entry.id,
-      name: entry.name ?? entry.id,
-      description: entry.description?.trim() ?? "",
-      ...(entry.metadata?.group ? { group: entry.metadata.group } : {}),
-      sections,
-      file: path,
-    });
-  }
-  return pages;
+  return (await readFiles(file)).flatMap(({ entry, file: path }) =>
+    entry.kind === "entry" && entry.id
+      ? [pageOf({ ...entry, id: entry.id }, path, filesOf(path))]
+      : [],
+  );
 }
 
 /**

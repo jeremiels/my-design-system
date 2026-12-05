@@ -60,6 +60,11 @@ import { Meta } from "@storybook/addon-docs/blocks";
       <td>Le manifest d'icônes</td>
     </tr>
     <tr>
+      <td>`/editeur/`</td>
+      <td>L'éditeur des documents, quand le site a un dépôt</td>
+      <td>`editeur/editor.json`, écrit par la construction</td>
+    </tr>
+    <tr>
       <td>`/<id>/`</td>
       <td>Une page éditoriale : son introduction, son texte libre, ses exemples, ses règles</td>
       <td>Un document DSDS de `kind: entry`</td>
@@ -161,16 +166,131 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
       <td>`vite`</td>
       <td>Les options de Vite pour la construction, fusionnées par `mergeConfig()`</td>
     </tr>
+    <tr>
+      <td>`editor`</td>
+      <td>Le dépôt des documents : le site a alors son éditeur, décrit plus bas.</td>
+    </tr>
   </tbody>
 </table>
 
+## Éditeur
+
+L'éditeur ouvre une page ou le document d'un composant, montre l'aperçu de la page à côté, et propose la modification dans une PR ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D9).
+
+### Option `editor`
+
+<table>
+  <thead>
+    <tr>
+      <th>Clé</th>
+      <th>Valeur</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`repository`</td>
+      <td>Le dépôt GitHub des documents : `acme/acme-design-system`</td>
+    </tr>
+    <tr>
+      <td>`root`</td>
+      <td>
+        Le dossier du dépôt sur le disque. L'éditeur ouvre les documents qu'il contient, hors
+        `node_modules`.
+      </td>
+    </tr>
+    <tr>
+      <td>`api`</td>
+      <td>
+        La racine de l'API REST : `https://api.github.com` par défaut, `https://github.example/api/v3`
+        pour GitHub Enterprise
+      </td>
+    </tr>
+    <tr>
+      <td>`branch`</td>
+      <td>La branche des documents : `main` par défaut</td>
+    </tr>
+    <tr>
+      <td>`auth`</td>
+      <td>
+        Le service d'échange OAuth, celui de Sveltia CMS : `{ url, endpoint }`. Sans lui, un jeton
+        d'accès connecte.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+### Enregistrement
+
+- Le premier enregistrement ouvre la branche `docs/<id>` et sa PR. Les suivants y ajoutent un commit.
+- Un document qui a une branche `docs/<id>` s'ouvre depuis elle.
+- Si le fichier a changé depuis sa lecture, l'éditeur le recharge et n'enregistre rien.
+- Le YAML garde son ordre, ses commentaires et ses guillemets. Seules les valeurs modifiées changent.
+
+### Blocs et gestes
+
+<table>
+  <thead>
+    <tr>
+      <th>Geste</th>
+      <th>Effet</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`/` au début d'un bloc</td>
+      <td>
+        Le menu des blocs : titre 2, 3 ou 4, texte, liste, citation, code, groupe de règles. Dans
+        une règle : son niveau.
+      </td>
+    </tr>
+    <tr>
+      <td>`## `, `- `, `1. `, `> `, trois accents graves</td>
+      <td>Un titre, une liste, une citation, un bloc de code</td>
+    </tr>
+    <tr>
+      <td>`**gras**`, `*italique*`, du code entre accents graves</td>
+      <td>Le style du texte. Ctrl+B, Ctrl+I et Ctrl+E aussi.</td>
+    </tr>
+    <tr>
+      <td>Entrée dans une règle</td>
+      <td>Une règle du même niveau</td>
+    </tr>
+    <tr>
+      <td>Alt+Flèche haut ou bas</td>
+      <td>Le bloc, la règle ou l'élément de liste change de place</td>
+    </tr>
+    <tr>
+      <td>La poignée, à gauche du bloc survolé</td>
+      <td>Le bloc se glisse ailleurs</td>
+    </tr>
+    <tr>
+      <td>Tab, Maj+Tab dans une liste</td>
+      <td>L'élément s'imbrique, ou sort de la liste imbriquée</td>
+    </tr>
+    <tr>
+      <td>Retour arrière au début d'un titre</td>
+      <td>Le titre devient du texte</td>
+    </tr>
+  </tbody>
+</table>
+
+- Les images, les exemples et les sections `steps` ou `definitions` se déplacent et se retirent, sans s'éditer.
+- Un texte que l'éditeur ne réécrirait pas à l'identique, comme un tableau, reste tel quel.
+- L'éditeur surligne et liste les blocs que DSDS ne peut pas ranger. L'enregistrement attend leur correction.
+
+### Tests
+
+`@unicorne/site/testing` exporte `FakeGitHub`, un GitHub en mémoire. `handle()` répond à une requête de l'éditeur : une `route` de Playwright, ou `fetch()` pour un test dans le navigateur.
+
 ## Composants du site
 
-Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon` et `text-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
+Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon` et `text-field`. L'éditeur rend aussi `button`, `select` et `notice`. Les modules de `define` les enregistrent, avec ceux des exemples.
+
+`site-editor` est l'élément du site lui-même, sur la page de l'éditeur : il ne porte pas le préfixe de la marque.
 
 ## Commande
 
-`unicorne-site` et `acme-site` prennent deux options.
+`unicorne-site` et `acme-site` prennent ces options.
 
 <table>
   <thead>
@@ -190,6 +310,28 @@ Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `b
       <td>`--base`</td>
       <td>`/`</td>
       <td>Le chemin sous lequel le site est servi : `/docs/`, `/2.3/`.</td>
+    </tr>
+    <tr>
+      <td>`--repository`</td>
+      <td>Aucun</td>
+      <td>
+        Le dépôt GitHub des documents. Le site a son éditeur, sur les documents du dossier courant.
+      </td>
+    </tr>
+    <tr>
+      <td>`--api`</td>
+      <td>`https://api.github.com`</td>
+      <td>La racine de l'API REST de GitHub Enterprise.</td>
+    </tr>
+    <tr>
+      <td>`--branch`</td>
+      <td>`main`</td>
+      <td>La branche des documents.</td>
+    </tr>
+    <tr>
+      <td>`--auth`</td>
+      <td>Aucun</td>
+      <td>Le service d'échange OAuth. Sans lui, un jeton d'accès connecte.</td>
     </tr>
   </tbody>
 </table>
