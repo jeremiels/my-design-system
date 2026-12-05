@@ -1,0 +1,19 @@
+# ACME's CI: the base's workflow (ADR 0054 of the base), at the ref ACME
+# builds on. It installs, then runs `npm run check`: lint, format, types, DSDS
+# documents, CSS compat, ACME's tests and the base's stories as acme-*.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: unicorne/unicorne/.github/workflows/design-system.yml@master
+    with:
+      # Chromium alone, as its vitest.config.ts.
+      browsers: chromium

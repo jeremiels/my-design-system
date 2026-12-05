@@ -1,13 +1,13 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent } from "storybook/test";
 import type { TreeItem } from "../tree-item/tree-item";
 import type { Tree } from "./tree";
 
 const meta = preview.meta({
   title: "Components/Tree",
-  component: "u-tree",
-  subcomponents: { TreeItem: "u-tree-item" },
+  component: tag("tree"),
+  subcomponents: { TreeItem: tag("tree-item") },
   tags: ["autodocs"],
   parameters: {
     a11y: {
@@ -46,8 +46,8 @@ export const Default = meta.story({
     </u-tree>
   `,
   play: async ({ canvasElement }) => {
-    const tree = canvasElement.querySelector<Tree>("u-tree")!;
-    const items = [...tree.querySelectorAll<TreeItem>("u-tree-item")];
+    const tree = canvasElement.querySelector<Tree>(css("u-tree"))!;
+    const items = [...tree.querySelectorAll<TreeItem>(css("u-tree-item"))];
     await Promise.all([tree, ...items].map((element) => element.updateComplete));
     await tree.updateComplete;
     const onChange = fn();

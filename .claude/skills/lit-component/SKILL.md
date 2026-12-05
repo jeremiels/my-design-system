@@ -137,7 +137,7 @@ Une application peut rendre les composants sur un serveur (ADR 0014, `docs/adr/0
 - Son contenu est lisible sans JavaScript. Un état masqué au premier rendu ne s'applique pas à un élément rendu par un serveur (`alert.ts`).
 - Un élément rendu par un serveur a son shadow root dans son constructeur : `this.shadowRoot !== null`. `isServer`, de `lit`, vaut `true` sur le serveur.
 - Sur un serveur, seuls le constructeur, `willUpdate()` et `render()` s'exécutent.
-- Ajoutez une page du composant à `packages/components/src/ssr.setup.ts`. `npx vitest run --project ssr` la rend et l'hydrate dans trois moteurs.
+- Ajoutez une page du composant à `packages/components/src/ssr.setup.ts`. `npx vitest run --configLoader native --project ssr` la rend et l'hydrate dans trois moteurs.
 
 ## Accessibilité
 
@@ -161,6 +161,6 @@ Vérifiez toute API récente contre `docs/reference/support-navigateurs.mdx` ava
 
 ```sh
 npx tsc -p tsconfig.json --noEmit && npm run lint
-npm run analyze && npx vitest run   # manifest, test de contrat, registre, rendu serveur et stories dans 3 moteurs
+npm run analyze && npx vitest run --configLoader native   # manifest, test de contrat, registre, rendu serveur et stories dans 3 moteurs
 npm run example                     # si vous touchez ce que les marques étendent
 ```

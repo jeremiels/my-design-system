@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Footer } from "./footer";
 
 const meta = preview.meta({
   title: "Components/Footer",
-  component: "u-footer",
+  component: tag("footer"),
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
@@ -31,7 +31,7 @@ export const Default = meta.story({
     </u-footer>
   `,
   play: async ({ canvasElement }) => {
-    const footer = canvasElement.querySelector<Footer>("u-footer")!;
+    const footer = canvasElement.querySelector<Footer>(css("u-footer"))!;
     await footer.updateComplete;
     expect(footer.getAttribute("role")).toBe("contentinfo");
   },

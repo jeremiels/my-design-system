@@ -3,9 +3,32 @@
 // checks what it can't: that they match the components, and that their
 // pointers lead somewhere.
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import manifest from "../packages/components/custom-elements.json";
 import "../packages/components/src/define.js";
-import { documents, guidelinesMarkdown, type Pointer } from "./dsds.js";
+import {
+  configureGuidelines,
+  guidelinesMarkdown,
+  type ComponentEntry,
+  type Pointer,
+} from "@unicorne/config/storybook/guidelines";
+
+/** The documents, by path from the repository root. */
+const documents: Record<string, ComponentEntry> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("../packages/components/src/components/**/*.dsds.yaml", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }),
+  ).map(([path, source]) => [path.replace(/^\.\./, ""), parse(source) as ComponentEntry]),
+);
+// The pages of the base's Storybook, for its contributors (.storybook/preview.ts).
+configureGuidelines({
+  entries: Object.values(documents),
+  prefix: "u",
+  contributorRules: true,
+});
 
 interface Attribute {
   name: string;

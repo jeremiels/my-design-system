@@ -65,6 +65,6 @@ Vérifiez toute fonctionnalité CSS récente contre `docs/reference/support-navi
 ## 6. Vérifiez
 
 ```sh
-npm run analyze && npx vitest run   # test de contrat (tokens, parts), stories dans 3 moteurs
+npm run analyze && npx vitest run --configLoader native   # test de contrat (tokens, parts), stories dans 3 moteurs
 npm run compat                      # syntaxe et fonctionnalités caniuse contre la matrice
 ```

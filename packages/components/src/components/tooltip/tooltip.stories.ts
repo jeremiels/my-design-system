@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Tooltip } from "./tooltip";
 
@@ -18,7 +18,7 @@ async function settled(bubble: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Tooltip",
-  component: "u-tooltip",
+  component: tag("tooltip"),
   tags: ["autodocs"],
   parameters: {
     a11y: { disable: false },
@@ -46,7 +46,7 @@ export const Default = meta.story({
     </u-tooltip>
   `,
   play: async ({ canvasElement }) => {
-    const tooltip = canvasElement.querySelector<Tooltip>("u-tooltip")!;
+    const tooltip = canvasElement.querySelector<Tooltip>(css("u-tooltip"))!;
     await tooltip.updateComplete;
     const trigger = canvasElement.querySelector("button")!;
     const bubble = tooltip.shadowRoot!.querySelector<HTMLElement>('[part~="bubble"]')!;

@@ -1,13 +1,13 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent } from "storybook/test";
 import type { SideNavItem } from "../side-nav-item/side-nav-item";
 import type { SideNav } from "./side-nav";
 
 const meta = preview.meta({
   title: "Components/Side nav",
-  component: "u-side-nav",
-  subcomponents: { SideNavItem: "u-side-nav-item" },
+  component: tag("side-nav"),
+  subcomponents: { SideNavItem: tag("side-nav-item") },
   tags: ["autodocs"],
   parameters: {
     a11y: { disable: false },
@@ -20,7 +20,7 @@ const meta = preview.meta({
   },
 });
 
-const items = () => [...document.querySelectorAll<SideNavItem>("u-side-nav-item")];
+const items = () => [...document.querySelectorAll<SideNavItem>(css("u-side-nav-item"))];
 
 export const Default = meta.story({
   render: () => html`
@@ -39,7 +39,7 @@ export const Default = meta.story({
     </u-side-nav>
   `,
   play: async ({ canvasElement }) => {
-    const nav = canvasElement.querySelector<SideNav>("u-side-nav")!;
+    const nav = canvasElement.querySelector<SideNav>(css("u-side-nav"))!;
     await nav.updateComplete;
     await Promise.all(items().map((item) => item.updateComplete));
     const [, requests, received, , , reports] = items();

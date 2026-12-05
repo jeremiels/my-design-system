@@ -15,6 +15,9 @@ export default {
     "src/brand.ts",
     "src/a2ui.ts",
     "src/a2ui-mappings.ts",
+    // Its tests and stories (ADR 0054 of the base).
+    "src/**/*.test.ts",
+    "src/**/*.stories.ts",
   ],
   outdir: ".",
   litelement: true,

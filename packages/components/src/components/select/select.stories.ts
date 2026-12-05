@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Select } from "./select";
 
 /** The select of the story, once rendered with its options. */
-async function selectIn(canvasElement: HTMLElement, selector = "u-select") {
+async function selectIn(canvasElement: HTMLElement, selector = css("u-select")) {
   const select = canvasElement.querySelector<Select>(selector)!;
   await select.updateComplete;
   await select.updateComplete;
@@ -34,7 +34,7 @@ async function popupSettled(popup: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Select",
-  component: "u-select",
+  component: tag("select"),
   tags: ["autodocs"],
   argTypes: {
     required: { control: "boolean" },

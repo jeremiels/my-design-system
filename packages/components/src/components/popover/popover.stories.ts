@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Button } from "../button/button";
@@ -20,7 +20,7 @@ async function settled(panel: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Popover",
-  component: "u-popover",
+  component: tag("popover"),
   tags: ["autodocs"],
   args: {
     label: "Shipping",
@@ -49,7 +49,7 @@ export const Default = meta.story({
     </u-popover>
   `,
   play: async ({ canvasElement }) => {
-    const popover = canvasElement.querySelector<Popover>("u-popover")!;
+    const popover = canvasElement.querySelector<Popover>(css("u-popover"))!;
     await popover.updateComplete;
     // The trigger is a `u-button`; its native control carries the name and the ARIA.
     const trigger = popover.shadowRoot!.querySelector<Button>('[part~="trigger"]')!;

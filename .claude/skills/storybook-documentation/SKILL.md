@@ -13,7 +13,7 @@ description: Écrire, réécrire ou relire la documentation du socle — pages M
 
 ## 2. Écrivez une page MDX
 
-Storybook charge les pages `docs/**/*.mdx` et les stories `packages/*/src/**/*.stories.ts` (`.storybook/main.ts`). Il compile le MDX sans `remark-gfm` : le CommonMark fonctionne, les extensions GitHub non.
+Storybook charge les pages `docs/**/*.mdx` et les stories des composants (`.storybook/main.ts`, `unicorneMain()`). Il compile le MDX sans `remark-gfm` : le CommonMark fonctionne, les extensions GitHub non.
 
 ```mdx
 import { Meta } from "@storybook/addon-docs/blocks";
@@ -31,7 +31,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 | Explication | `Documentation/Explication/<Nom>`  | `docs/explication/`     |
 | Décision    | `Documentation/ADR/<numéro> <Nom>` | `docs/adr/`             |
 
-- `storySort` (`.storybook/preview.ts`) fixe l'ordre de ces dossiers.
+- `storySort` (`unicornePreview()`, `packages/config/src/storybook/preview.ts`) fixe l'ordre de ces dossiers.
 - Un lien vers une page utilise son id : `[Support navigateurs](?path=/docs/documentation-référence-support-navigateurs--docs)`.
 - L'id est le titre en minuscules, chaque espace ou `/` remplacé par `-`, suivi de `--docs`. Les accents restent. Vérifiez l'id dans l'URL de Storybook.
 - `AGENTS.md` et les skills mettent un lien vers le fichier : `docs/reference/support-navigateurs.mdx`.
@@ -95,10 +95,10 @@ Chaque composant a un document DSDS, sous-composants compris : `packages/compone
 
 6. Marquez une règle pour les seuls contributeurs du socle : `$extensions: { dev.unicorne: { context: …, audience: contributors } }`. La documentation d'une marque la laisse de côté.
 7. Mettez les champs dans l'ordre de la spec : `npx dsds-format <fichier>`.
-8. Lancez `npm run dsds`, puis `npx vitest run --project browser .storybook/dsds.test.ts`. Le test compare les traits au composant et vérifie chaque lien vers un fichier ou une story.
-9. Lancez `npx vitest run --project unit packages/catalog`. Le test vérifie que chaque règle de `check` citée existe, et que ses options nomment des attributs et des composants du socle.
+8. Lancez `npm run dsds`, puis `npx vitest run --configLoader native --project browser .storybook/dsds.test.ts`. Le test compare les traits au composant et vérifie chaque lien vers un fichier ou une story.
+9. Lancez `npx vitest run --configLoader native --project unit packages/catalog`. Le test vérifie que chaque règle de `check` citée existe, et que ses options nomment des attributs et des composants du socle.
 
-`.storybook/dsds.ts` lit les documents, et `.storybook/DocumentationTemplate.mdx` affiche les règles dans la page du composant.
+`packages/config/src/storybook/main.ts` lit les documents, et `guidelines.ts` et `template.ts` affichent les règles dans la page du composant.
 
 ## 4. Écrivez un skill ou AGENTS.md
 

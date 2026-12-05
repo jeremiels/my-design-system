@@ -1,14 +1,14 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Radio } from "../radio/radio";
 import type { RadioGroup } from "./radio-group";
 
 /** The group of the story and its radios, once rendered. */
-async function groupIn(canvasElement: HTMLElement, selector = "u-radio-group") {
+async function groupIn(canvasElement: HTMLElement, selector = css("u-radio-group")) {
   const group = canvasElement.querySelector<RadioGroup>(selector)!;
-  const radios = [...group.querySelectorAll<Radio>("u-radio")];
+  const radios = [...group.querySelectorAll<Radio>(css("u-radio"))];
   await Promise.all([group, ...radios].map((element) => element.updateComplete));
   await group.updateComplete;
   return { group, radios };
@@ -16,7 +16,7 @@ async function groupIn(canvasElement: HTMLElement, selector = "u-radio-group") {
 
 const meta = preview.meta({
   title: "Components/Radio group",
-  component: "u-radio-group",
+  component: tag("radio-group"),
   tags: ["autodocs"],
   argTypes: {
     orientation: { control: { type: "select" }, options: ["vertical", "horizontal"] },

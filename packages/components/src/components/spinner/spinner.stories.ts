@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Spinner } from "./spinner";
 
 const meta = preview.meta({
   title: "Components/Spinner",
-  component: "u-spinner",
+  component: tag("spinner"),
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -20,7 +20,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   render: () => html`<u-spinner label="Sending the file"></u-spinner>`,
   play: async ({ canvasElement }) => {
-    const spinner = canvasElement.querySelector<Spinner>("u-spinner")!;
+    const spinner = canvasElement.querySelector<Spinner>(css("u-spinner"))!;
     await spinner.updateComplete;
     const ring = spinner.shadowRoot!.querySelector<HTMLElement>('[part~="spinner"]')!;
     expect(ring.getAttribute("role")).toBe("progressbar");
@@ -47,7 +47,7 @@ export const Sizes = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const spinners = [...canvasElement.querySelectorAll<Spinner>("u-spinner")];
+    const spinners = [...canvasElement.querySelectorAll<Spinner>(css("u-spinner"))];
     await Promise.all(spinners.map((spinner) => spinner.updateComplete));
     const [small, medium, large] = spinners.map((spinner) => spinner.getBoundingClientRect().width);
     expect(small).toBeLessThan(medium!);

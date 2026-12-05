@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Breadcrumb } from "./breadcrumb";
 
 const meta = preview.meta({
   title: "Components/Breadcrumb",
-  component: "u-breadcrumb",
-  subcomponents: { BreadcrumbItem: "u-breadcrumb-item" },
+  component: tag("breadcrumb"),
+  subcomponents: { BreadcrumbItem: tag("breadcrumb-item") },
   tags: ["autodocs"],
   parameters: {
     a11y: { disable: false },
@@ -37,9 +37,9 @@ export const Default = meta.story({
     </u-breadcrumb>
   `,
   play: async ({ canvasElement }) => {
-    const breadcrumb = canvasElement.querySelector<Breadcrumb>("u-breadcrumb")!;
+    const breadcrumb = canvasElement.querySelector<Breadcrumb>(css("u-breadcrumb"))!;
     await breadcrumb.updateComplete;
-    const last = breadcrumb.querySelector("u-breadcrumb-item:last-child")!;
+    const last = breadcrumb.querySelector(css("u-breadcrumb-item:last-child"))!;
     await (last as Breadcrumb).updateComplete;
     expect(last.shadowRoot!.querySelector('[part~="link"]')!.getAttribute("aria-current")).toBe(
       "page",

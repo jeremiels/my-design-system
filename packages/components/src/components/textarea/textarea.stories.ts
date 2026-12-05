@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Textarea } from "./textarea";
 
 /** The field of the story, once rendered. */
 async function fieldIn(canvasElement: HTMLElement) {
-  const field = canvasElement.querySelector<Textarea>("u-textarea")!;
+  const field = canvasElement.querySelector<Textarea>(css("u-textarea"))!;
   await field.updateComplete;
   const shadow = field.shadowRoot!;
   return {
@@ -18,7 +18,7 @@ async function fieldIn(canvasElement: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Textarea",
-  component: "u-textarea",
+  component: tag("textarea"),
   tags: ["autodocs"],
   argTypes: {
     required: { control: "boolean" },
@@ -112,7 +112,9 @@ export const Validation = meta.story({
     expect(textarea.getAttribute("aria-invalid")).toBe("false");
     expect(textarea.getAttribute("aria-describedby")).toBe("hint");
 
-    const submit = canvasElement.querySelector("u-button")!.shadowRoot!.querySelector("button")!;
+    const submit = canvasElement
+      .querySelector(css("u-button"))!
+      .shadowRoot!.querySelector("button")!;
     await userEvent.click(submit);
     expect(onSubmit).not.toHaveBeenCalled();
     await field.updateComplete;
@@ -155,7 +157,9 @@ export const InForm = meta.story({
     await field.updateComplete;
     expect(new FormData(form).get("message")).toBe("Hi\nAda");
 
-    const reset = canvasElement.querySelector("u-button")!.shadowRoot!.querySelector("button")!;
+    const reset = canvasElement
+      .querySelector(css("u-button"))!
+      .shadowRoot!.querySelector("button")!;
     await userEvent.click(reset);
     await field.updateComplete;
     expect(field.value).toBe("Hi");

@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect } from "storybook/test";
 import type { Slider } from "./slider";
 
 const meta = preview.meta({
   title: "Components/Slider",
-  component: "u-slider",
+  component: tag("slider"),
   tags: ["autodocs"],
   argTypes: {
     disabled: { control: "boolean" },
@@ -48,7 +48,7 @@ export const Default = meta.story({
     ></u-slider>
   `,
   play: async ({ canvasElement }) => {
-    const slider = canvasElement.querySelector<Slider>("u-slider")!;
+    const slider = canvasElement.querySelector<Slider>(css("u-slider"))!;
     await slider.updateComplete;
     const input = slider.shadowRoot!.querySelector("input")!;
     expect(input).toHaveRole("slider");
@@ -80,7 +80,7 @@ export const States = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const sliders = [...canvasElement.querySelectorAll<Slider>("u-slider")];
+    const sliders = [...canvasElement.querySelectorAll<Slider>(css("u-slider"))];
     await Promise.all(sliders.map((slider) => slider.updateComplete));
     await Promise.all(sliders.map((slider) => slider.updateComplete));
     expect(sliders.map((slider) => slider.value)).toEqual(["50", "70", "20", "25"]);

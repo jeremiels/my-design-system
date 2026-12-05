@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Checkbox } from "./checkbox";
 
 /** The checkboxes of the story, once rendered. */
 async function checkboxesIn(canvasElement: HTMLElement) {
-  const checkboxes = [...canvasElement.querySelectorAll<Checkbox>("u-checkbox")];
+  const checkboxes = [...canvasElement.querySelectorAll<Checkbox>(css("u-checkbox"))];
   await Promise.all(checkboxes.map((checkbox) => checkbox.updateComplete));
   return checkboxes.map((checkbox) => ({
     checkbox,
@@ -17,7 +17,7 @@ async function checkboxesIn(canvasElement: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Checkbox",
-  component: "u-checkbox",
+  component: tag("checkbox"),
   tags: ["autodocs"],
   argTypes: {
     checked: { control: "boolean" },

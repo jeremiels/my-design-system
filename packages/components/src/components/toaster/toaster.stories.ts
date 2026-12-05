@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, waitFor } from "storybook/test";
 import type { Button } from "../button/button";
 import type { Toaster } from "./toaster";
 
 const meta = preview.meta({
   title: "Components/Toaster",
-  component: "u-toaster",
+  component: tag("toaster"),
   tags: ["autodocs"],
   parameters: {
     a11y: { disable: false },
@@ -30,7 +30,7 @@ export const Default = meta.story({
   },
   render: () => html`<u-toaster close-label="Close"></u-toaster>`,
   play: async ({ canvasElement }) => {
-    const toaster = canvasElement.querySelector<Toaster>("u-toaster")!;
+    const toaster = canvasElement.querySelector<Toaster>(css("u-toaster"))!;
     await toaster.updateComplete;
     toaster.show("Your changes are saved.", { variant: "success", duration: 0 });
     toaster.show("A new version is available.", { duration: 0 });

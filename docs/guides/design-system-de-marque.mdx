@@ -11,7 +11,7 @@ L'exemple complet est `examples/acme-design-system`. Les extraits de ce guide en
 ## Prérequis
 
 - Node 26 et npm 11.12, ou une version plus récente.
-- Les archives du socle. Le socle n'est pas publié : à la racine du dépôt, lancez `npm run build`, puis `npm pack -w @unicorne/tokens -w @unicorne/icons -w @unicorne/components`.
+- Les archives du socle. Le socle n'est pas publié : à la racine du dépôt, lancez `npm run build`, puis `npm pack -w @unicorne/tokens -w @unicorne/icons -w @unicorne/components -w @unicorne/config`.
 
 ## 1. Déclarez les dépendances
 
@@ -23,6 +23,7 @@ L'exemple complet est `examples/acme-design-system`. Les extraits de ce guide en
     "@unicorne/tokens": "file:../unicorne-tokens-0.0.0.tgz"
   },
   "devDependencies": {
+    "@unicorne/config": "file:../unicorne-config-0.0.0.tgz",
     "@terrazzo/cli": "^2.10.0",
     "@terrazzo/token-tools": "^2.10.0",
     "svgo": "^4.1.0"
@@ -34,35 +35,36 @@ L'exemple complet est `examples/acme-design-system`. Les extraits de ce guide en
 - `@unicorne/tokens` contient les tokens et leur outillage. `@unicorne/components` contient les composants ([ADR 0003](?path=/docs/documentation-adr-0003-packages-tokens-et-composants--docs)). `@unicorne/icons` contient les icônes et leur générateur ([ADR 0005](?path=/docs/documentation-adr-0005-icônes--docs)).
 - Lit est une peer dependency : l'application en fournit une seule copie.
 - Terrazzo génère le CSS des tokens de la marque, avec le plugin du socle. SVGO optimise ses icônes, avec le générateur du socle.
-- Dans `tsconfig.json`, activez `experimentalDecorators` et désactivez `useDefineForClassFields`, pour les décorateurs de Lit.
+- `@unicorne/config` contient les outils du socle : TypeScript, lint, format, Vite, Vitest, Storybook et CI ([Outils partagés](?path=/docs/documentation-référence-outils-partagés--docs)).
+- Dans `tsconfig.json`, étendez la config du socle : `"extends": "@unicorne/config/tsconfig.json"`. Elle règle les décorateurs de Lit.
 - Dans un fichier `.d.ts`, ajoutez les types des imports CSS : `/// <reference types="@unicorne/components/css-modules" />`.
 
 ## 2. Configurez le build
 
 ```ts
 // vite.config.ts
-import { cssImportAttributes } from "@unicorne/components/vite-plugin";
+import { mergeConfig } from "vite";
+import { brandLibrary } from "@unicorne/config/vite";
 
-export default defineConfig({
-  plugins: [cssImportAttributes()],
-  build: {
-    cssCodeSplit: true,
-    lib: {
-      entry: {
-        index: "src/index.ts",
-        define: "src/define.ts",
-        styles: "src/styles.css",
-        reset: "src/reset.css",
-      },
-      formats: ["es"],
+export default mergeConfig(
+  brandLibrary({
+    root: import.meta.dirname,
+    versions: { __ACME_VERSION__: "package.json" },
+    entries: {
+      index: "src/index.ts",
+      define: "src/define.ts",
+      styles: "src/styles.css",
+      reset: "src/reset.css",
     },
-    rolldownOptions: { external: [/^lit/, /^@unicorne\//] },
-  },
-});
+  }),
+  {},
+);
 ```
 
-- `cssImportAttributes()` compile les imports `with { type: "css" }`.
-- `external` garde Lit et le socle en dépendances : le build de la marque ne les copie pas.
+- `brandLibrary()` ajoute `cssImportAttributes()`, qui compile les imports `with { type: "css" }`.
+- Il garde Lit et le socle en dépendances : le build de la marque ne les copie pas.
+- Il abaisse le code au `browserslist` du `package.json` : `["extends @unicorne/config/browserslist-config"]`.
+- Le second argument de `mergeConfig()` remplace n'importe quelle option.
 - Lancez Terrazzo et le générateur d'icônes avant Vite : `"build": "tz build && unicorne-icons icons --out src/icons --export acmeIcons --manifest icon-manifest.json && vite build && …"`.
 
 ## 3. Écrivez les tokens de la marque
@@ -431,9 +433,25 @@ Une application de la marque peut afficher l'interface d'un agent, dessinée par
 - Une correspondance donne ce que la documentation ignore. Sa JSDoc, `ComponentMapping`, en décrit les champs.
 - Une application suit le guide [Afficher l'interface d'un agent](?path=/docs/documentation-guides-afficher-l-interface-d-un-agent--docs).
 
-## 11. Vérifiez
+## 11. Héritez des outils du socle
 
-À la racine du dépôt du socle, lancez `npm run example`. La commande empaquette les sept packages du socle, puis installe, construit et teste ACME. Le test vérifie que :
+1. Écrivez `oxlint.config.ts` : `defineConfig({ extends: [unicorne], rules: {…} })`, avec `unicorne` de `@unicorne/config/oxlint`.
+2. Écrivez `oxfmt.config.ts` : `{ ...unicorne, ignorePatterns: [...] }`, avec `unicorne` de `@unicorne/config/oxfmt`.
+3. Écrivez `vitest.config.ts` : `mergeConfig(viteConfig, unicorneVitest({ root, projects }))`.
+4. Écrivez `.storybook/main.ts` : `defineMain({ ...unicorneMain({ configDir, catalog, stories, dsds }) })`.
+5. Écrivez `.storybook/preview.ts` : chargez les styles, enregistrez le catalogue, attendez ses balises, puis appelez `unicornePreview()`.
+6. Ajoutez `./src/define.ts` à `sideEffects` : le build de Storybook garde alors l'enregistrement.
+7. Déclarez dans `devDependencies` les outils de ces fichiers ([Outils partagés](?path=/docs/documentation-référence-outils-partagés--docs), section « Outils de la marque »).
+8. Ajoutez le script `check` : lint, format, `tsc`, `unicorne-config dsds`, `unicorne-config compat`, `vitest run`.
+9. Écrivez `.nvmrc` (`26`) et `.github/workflows/ci.yml`, qui appelle le workflow du socle : `uses: <dépôt du socle>/.github/workflows/design-system.yml@<ref>`.
+
+- Le Storybook rejoue les stories du socle du catalogue, sous le préfixe de la marque. `stories: { "toggle-button": null }` en retire.
+- Une story de la marque s'ajoute par un nom : `stories: { card: "../src/components/acme-card/*.stories.ts" }`.
+- Chaque entrée et ses options sont dans [Outils partagés](?path=/docs/documentation-référence-outils-partagés--docs).
+
+## 12. Vérifiez
+
+À la racine du dépôt du socle, lancez `npm run example`. La commande empaquette les huit packages du socle, puis installe, construit et teste ACME. Le test vérifie que :
 
 - le `dist/` d'ACME importe `@unicorne/components` au lieu de le copier ;
 - `dist/theme.css` contient les seules valeurs d'ACME, sur `[data-brand="acme"]` ;
@@ -459,7 +477,11 @@ Une application de la marque peut afficher l'interface d'un agent, dessinée par
 - `acme-mcp` répond à un client MCP, avec son outil `get_texts` ;
 - `a2ui-catalog.json` offre la carte d'ACME, et aucun composant hors de son catalogue ; `acme a2ui` affiche ce document ;
 - `dist/a2ui.js` importe les adaptateurs du socle, et `dist/index.js` n'importe rien d'A2UI ;
-- la documentation d'ACME ne nomme ni le socle, ni ses ADR, ni ses classes.
+- la documentation d'ACME ne nomme ni le socle, ni ses ADR, ni ses classes ;
+- ACME, copié hors du dépôt, s'installe et se construit avec les seuls outils qu'il déclare ;
+- le `check` d'ACME passe : lint, format, types, DSDS, `compat`, ses tests et les stories du socle en `acme-*` ;
+- le Storybook d'ACME rend `acme-button` sur la page du bouton du socle, et la carte d'ACME ;
+- le Storybook d'ACME n'a ni `button-link`, hors de son catalogue, ni `toggle-button`, qu'il retire.
 
 Une marque dont une application rend ses pages sur un serveur suit le guide [Rendre une marque sur un serveur](?path=/docs/documentation-guides-rendre-une-marque-sur-un-serveur--docs).
 

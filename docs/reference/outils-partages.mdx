@@ -1,0 +1,197 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Documentation/Référence/Outils partagés" />
+
+# Outils partagés
+
+`@unicorne/config` publie les outils du socle pour chaque marque ([ADR 0054](?path=/docs/documentation-adr-0054-outils-partagés-avec-les-marques--docs)). Le socle utilise les mêmes. La JSDoc de chaque fonction est sa référence.
+
+## Entrées
+
+<table>
+  <thead>
+    <tr>
+      <th>Entrée</th>
+      <th>Contenu</th>
+      <th>Dans la marque</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`@unicorne/config/tsconfig.json`</td>
+      <td>Décorateurs historiques de Lit, `strict`, syntaxe effaçable</td>
+      <td>`"extends"` dans `tsconfig.json`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/oxlint`</td>
+      <td>Les règles d'oxlint</td>
+      <td>`defineConfig({ extends: [unicorne] })` dans `oxlint.config.ts`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/oxfmt`</td>
+      <td>Le format, et les dossiers ignorés</td>
+      <td>`{ ...unicorne }` dans `oxfmt.config.ts`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/browserslist-config`</td>
+      <td>La [matrice des navigateurs](?path=/docs/documentation-référence-support-navigateurs--docs)</td>
+      <td>`"browserslist": ["extends @unicorne/config/browserslist-config"]`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/vite`</td>
+      <td>`unicorneVite()` : le plugin des CSS module scripts, les versions, les modules pré-bundlés. `brandLibrary()` : le build du package</td>
+      <td>`mergeConfig(brandLibrary(…), {…})`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/vitest`</td>
+      <td>`unicorneVitest()`, `unitProject()`, `browserProject()`, `storybookProject()`</td>
+      <td>`mergeConfig(viteConfig, unicorneVitest(…))`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/storybook`</td>
+      <td>`unicorneMain()` : les addons, les stories du socle du catalogue, les documents DSDS</td>
+      <td>`defineMain({ ...unicorneMain(…) })`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/storybook/preview`</td>
+      <td>`unicornePreview()` : manifests, panneau Actions, règles DSDS, axe en erreur</td>
+      <td>`definePreview({ ...unicornePreview(…) })`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config/storybook/stories`</td>
+      <td>`html`, `tag()`, `css()`, `has()` : une story sous le préfixe de la marque</td>
+      <td>Les stories du socle les importent</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/config`</td>
+      <td>`defineConfig()` de `unicorne.config.ts`, `mergeNamed()`</td>
+      <td>`unicorne.config.ts`</td>
+    </tr>
+    <tr>
+      <td>`.github/workflows/design-system.yml`</td>
+      <td>Le workflow de CI réutilisable : `npm ci`, Playwright, `npm run check`</td>
+      <td>`uses:` dans le `ci.yml` de la marque</td>
+    </tr>
+  </tbody>
+</table>
+
+## Listes nommées
+
+Une liste nommée s'étend par nom : un nouveau nom ajoute, un nom connu remplace, `null` retire.
+
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Noms du socle</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`unicorneVitest({projects})`</td>
+      <td>`storybook`</td>
+    </tr>
+    <tr>
+      <td>`unicorneMain({stories})`</td>
+      <td>Le dossier de chaque composant qui a des stories : `button`, `tabs`</td>
+    </tr>
+    <tr>
+      <td>`unicorneMain({addons})`</td>
+      <td>`chromatic`, `a11y`, `docs`, `vitest`</td>
+    </tr>
+    <tr>
+      <td>`unicorneMain({dsds})`</td>
+      <td>`unicorne`, le document racine du socle</td>
+    </tr>
+    <tr>
+      <td>`compat.ignored`</td>
+      <td>Les constats de doiuse que le socle accepte, avec leur raison</td>
+    </tr>
+  </tbody>
+</table>
+
+## Commande `unicorne-config`
+
+<table>
+  <thead>
+    <tr>
+      <th>Commande</th>
+      <th>Ce qu'elle fait</th>
+      <th>Réglage</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`unicorne-config dsds`</td>
+      <td>
+        Valide les documents DSDS et vérifie leur format, en suivant les `refs` des documents
+        racines
+      </td>
+      <td>`dsds.documents`, par défaut `design-system.dsds.yaml`</td>
+    </tr>
+    <tr>
+      <td>`unicorne-config compat`</td>
+      <td>Vérifie les feuilles CSS contre la matrice, avec doiuse</td>
+      <td>`compat.sheets`, `compat.ignored`</td>
+    </tr>
+  </tbody>
+</table>
+
+## Stories sous un préfixe
+
+- `html` réécrit `<u-` et `</u-` dans les chaînes d'un template. Les tokens, les événements et les classes gardent `u-`.
+- `tag("button")` rend `acme-button` dans ACME. Son type est la balise du socle, `"u-button"`.
+- `css("u-tabs > u-tab")` rend `acme-tabs > acme-tab`.
+- `has("toolbar")` dit si la balise est enregistrée.
+- Une story compare un texte à la propriété du composant : `toHaveAccessibleName(pagination.nextPageLabel)`.
+- `packages/config/src/stories.test.ts` refuse une balise du socle écrite hors de ces helpers.
+
+## Outils de la marque
+
+Les outils sont des peer dependencies optionnelles de `@unicorne/config`. La marque déclare dans ses `devDependencies` ceux qu'elle utilise, aux versions que `@unicorne/config` donne.
+
+<table>
+  <thead>
+    <tr>
+      <th>Entrée</th>
+      <th>Outils à déclarer</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`oxlint`, `oxfmt`, `tsconfig.json`</td>
+      <td>`oxlint`, `oxfmt`, `typescript`</td>
+    </tr>
+    <tr>
+      <td>`vite`</td>
+      <td>`vite`</td>
+    </tr>
+    <tr>
+      <td>`vitest`</td>
+      <td>
+        `vitest`, `@vitest/browser`, `@vitest/browser-playwright`, `playwright`,
+        `@storybook/addon-vitest`
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`, `storybook/preview`</td>
+      <td>
+        `storybook`, `@storybook/web-components-vite`, `@storybook/web-components`,
+        `@storybook/addon-a11y`, `@storybook/addon-docs`
+      </td>
+    </tr>
+    <tr>
+      <td>`unicorne-config dsds`</td>
+      <td>`design-system-documentation-schema`</td>
+    </tr>
+  </tbody>
+</table>
+
+`examples/acme-design-system/package.json` en est un exemple complet.
+
+## Monorepo du socle
+
+- `.npmrc` passe `--conditions=@unicorne/source` à Node : les configs importent les sources TypeScript des packages.
+- `npm run dev`, `check` et `coverage` lancent Vite et Vitest avec `--configLoader native`. Storybook reçoit `configLoader: "native"`.
+- Le chargeur par défaut lit le `dist/` d'un package s'il existe, même ancien. Le chargeur natif lit ses sources.
+- `packages/config/src/coverage.test.ts` vérifie que chaque config de la racine passe par `@unicorne/config`.

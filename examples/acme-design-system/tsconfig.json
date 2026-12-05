@@ -1,18 +1,13 @@
 {
+  // The TypeScript of the base (ADR 0054 of the base), with ACME's own.
+  "extends": "@unicorne/config/tsconfig.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    // Lit's legacy decorators, as in the base library.
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
-    "verbatimModuleSyntax": true,
-    "strict": true,
-    "skipLibCheck": true,
     // src/docs.ts runs in Node: ACME's documentation tools.
     "types": ["node"],
-    "noEmit": true
+    // Its configs import the base's as .ts too.
+    "allowImportingTsExtensions": true,
+    // The stories import the preview of the Storybook that shows them.
+    "paths": { "#.storybook/*": ["./.storybook/*"] }
   },
-  "include": ["src"]
+  "include": ["src", ".storybook", "*.config.ts"]
 }

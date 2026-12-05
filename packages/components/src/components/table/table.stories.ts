@@ -1,20 +1,21 @@
 import preview from "#.storybook/preview";
-import { html, render, type TemplateResult } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
+import { sortRows } from "@unicorne/components";
+import { render, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { TableSortEvent } from "../../events/table-sort";
-import { sortRows } from "../../state/table";
 import type { Checkbox } from "../checkbox/checkbox";
 import type { TableRow } from "../table-row/table-row";
 import type { Table } from "./table";
 
 const meta = preview.meta({
   title: "Components/Table",
-  component: "u-table",
+  component: tag("table"),
   subcomponents: {
-    TableRow: "u-table-row",
-    TableCell: "u-table-cell",
-    TableHeaderCell: "u-table-header-cell",
+    TableRow: tag("table-row"),
+    TableCell: tag("table-cell"),
+    TableHeaderCell: tag("table-header-cell"),
   },
   tags: ["autodocs"],
   parameters: {
@@ -105,8 +106,8 @@ function row(request: Request, extra: TemplateResult | string = "") {
 
 /** The table of the story, once rendered, and what it shows. */
 async function tableIn(canvasElement: HTMLElement) {
-  const table = canvasElement.querySelector<Table>("u-table")!;
-  const rows = () => [...table.querySelectorAll<TableRow>("u-table-row:not([slot])")];
+  const table = canvasElement.querySelector<Table>(css("u-table"))!;
+  const rows = () => [...table.querySelectorAll<TableRow>(css("u-table-row:not([slot])"))];
   await table.updateComplete;
   await Promise.all(rows().map((element) => element.updateComplete));
   await table.updateComplete;
@@ -114,7 +115,7 @@ async function tableIn(canvasElement: HTMLElement) {
     table,
     rows,
     header: (label: string) =>
-      [...table.querySelectorAll<HTMLElement>("u-table-header-cell")].find((cell) =>
+      [...table.querySelectorAll<HTMLElement>(css("u-table-header-cell"))].find((cell) =>
         cell.textContent!.includes(label),
       )!,
     ids: () => rows().map((element) => element.querySelector('[scope="row"]')!.textContent!.trim()),
@@ -170,7 +171,7 @@ export const Default = meta.story({
     await waitFor(() => expect(th().getAttribute("aria-sort")).toBe("descending"));
     expect(ids()).toEqual(["R-087", "R-104", "R-099", "R-112"]);
     // A single column has aria-sort.
-    const sorted = [...table.querySelectorAll("u-table-header-cell")].filter((element) =>
+    const sorted = [...table.querySelectorAll(css("u-table-header-cell"))].filter((element) =>
       element.shadowRoot!.querySelector("[aria-sort]"),
     );
     expect(sorted).toHaveLength(1);
@@ -236,12 +237,12 @@ export const CustomRows = meta.story({
     const { table } = await tableIn(canvasElement);
     const details = table.querySelector<TableRow>("#details-R-104")!;
     expect(details.hidden).toBe(true);
-    const button = [...table.querySelectorAll("u-button")][0]!;
+    const button = [...table.querySelectorAll(css("u-button"))][0]!;
     await userEvent.click(button);
     await waitFor(() => expect(details.hidden).toBe(false));
     expect(button.getAttribute("aria-expanded")).toBe("true");
     // The details span the width of the table.
-    const cell = details.querySelector("u-table-cell")!.shadowRoot!.querySelector("td")!;
+    const cell = details.querySelector(css("u-table-cell"))!.shadowRoot!.querySelector("td")!;
     const width = table.shadowRoot!.querySelector('[part~="table"]')!.getBoundingClientRect().width;
     expect(cell.getBoundingClientRect().width).toBeGreaterThan(width * 0.95);
     expect(cell.getAttribute("aria-colspan")).toBe("6");
@@ -268,12 +269,13 @@ export const Selectable = meta.story({
     table.addEventListener("change", onChange);
     const boxOf = (element: TableRow) =>
       element.shadowRoot!.querySelector<Checkbox>('[part~="select"]')!;
-    const all = boxOf(table.querySelector<TableRow>('u-table-row[slot="head"]')!);
+    const all = boxOf(table.querySelector<TableRow>(css('u-table-row[slot="head"]'))!);
     const second = boxOf(rows()[1]!);
     await second.updateComplete;
-    expect(second.label).toBe("Select R-087");
+    // In the language of the design system: `selectMessage`, `selectAllLabel`.
+    expect(second.label).toBe(table.selectMessage("R-087"));
     expect(second.labelHidden).toBe(true);
-    expect(all.label).toBe("Select all rows");
+    expect(all.label).toBe(table.selectAllLabel);
 
     await userEvent.click(second.shadowRoot!.querySelector("input")!);
     await waitFor(() => expect(table.values).toEqual(["R-087"]));
@@ -328,7 +330,7 @@ export const Loading = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const [withRows, empty] = [...canvasElement.querySelectorAll<Table>("u-table")];
+    const [withRows, empty] = [...canvasElement.querySelectorAll<Table>(css("u-table"))];
     await withRows!.updateComplete;
     await empty!.updateComplete;
     const part = (table: Table, name: string) =>
@@ -336,7 +338,7 @@ export const Loading = meta.story({
     expect(part(withRows!, "table").getAttribute("aria-busy")).toBe("true");
     await expect(
       part(withRows!, "spinner").shadowRoot!.querySelector("[role=progressbar]"),
-    ).toHaveAccessibleName("Loading…");
+    ).toHaveAccessibleName(withRows!.loadingLabel);
     // Without rows: the spinner in place of the empty message.
     expect(part(empty!, "empty").hidden).toBe(true);
     expect(part(empty!, "loading").hidden).toBe(false);
@@ -375,7 +377,7 @@ export const Scrolling = meta.story({
     expect(scroller.getAttribute("role")).toBe("region");
     scroller.scrollTop = 200;
     const th = table
-      .querySelector("u-table-header-cell")!
+      .querySelector(css("u-table-header-cell"))!
       .shadowRoot!.querySelector("th")!
       .getBoundingClientRect();
     expect(Math.abs(th.top - scroller.getBoundingClientRect().top)).toBeLessThan(2);

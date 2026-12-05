@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { OptionsRequest } from "../../bases/editable-combobox/editable-combobox.type";
 import type { ListboxOption } from "../../controllers/listbox.type";
@@ -25,7 +25,7 @@ const towns = [
 
 /** The field of the story, once rendered, and its inner elements. */
 async function fieldIn(canvasElement: HTMLElement) {
-  const field = canvasElement.querySelector<Combobox>("u-combobox")!;
+  const field = canvasElement.querySelector<Combobox>(css("u-combobox"))!;
   await field.updateComplete;
   const shadow = field.shadowRoot!;
   return {
@@ -63,7 +63,7 @@ async function transitionsEnd(popup: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Combobox",
-  component: "u-combobox",
+  component: tag("combobox"),
   tags: ["autodocs"],
   argTypes: {
     filter: { control: { type: "select" }, options: ["contains", "starts-with", "none"] },
@@ -217,7 +217,8 @@ export const LongList = meta.story({
     await waitFor(() => expect(isOpen(popup)).toBe(true));
     expect(shown()).toHaveLength(100);
     const line = shadow.querySelector<HTMLElement>('[part~="status"]')!;
-    expect(line.textContent!.trim()).toBe("1000 suggestions, 100 shown");
+    // In the language of the design system: `resultsMessage`.
+    expect(line.textContent!.trim()).toBe(field.resultsMessage(1000, 100));
     // In view at the bottom of the list, which hasn't scrolled.
     const list = shadow.querySelector<HTMLElement>('[part~="listbox"]')!;
     expect(list.scrollTop).toBe(0);
@@ -261,7 +262,9 @@ export const FromServer = meta.story({
     await userEvent.type(input, "saint");
     await waitFor(() => expect(field.loading).toBe(true));
     await waitFor(() =>
-      expect(shadow.querySelector('[part~="status"]')?.textContent?.trim()).toBe("Loading…"),
+      expect(shadow.querySelector('[part~="status"]')?.textContent?.trim()).toBe(
+        field.loadingLabel,
+      ),
     );
     expect(isOpen(popup)).toBe(true);
     await waitFor(() => expect(shown()).toEqual(["Saint-Étienne", "Saint-Denis"]));

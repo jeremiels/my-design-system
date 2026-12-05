@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent } from "storybook/test";
 import type { Calendar } from "./calendar";
 
 const meta = preview.meta({
   title: "Components/Calendar",
-  component: "u-calendar",
+  component: tag("calendar"),
   tags: ["autodocs"],
   args: {
     value: "2026-11-21",
@@ -41,7 +41,7 @@ export const Default = meta.story({
     ></u-calendar>
   `,
   play: async ({ canvasElement }) => {
-    const calendar = canvasElement.querySelector<Calendar>("u-calendar")!;
+    const calendar = canvasElement.querySelector<Calendar>(css("u-calendar"))!;
     await calendar.updateComplete;
     const onChange = fn();
     calendar.addEventListener("change", onChange);
@@ -72,7 +72,7 @@ export const Bounds = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const calendar = canvasElement.querySelector<Calendar>("u-calendar")!;
+    const calendar = canvasElement.querySelector<Calendar>(css("u-calendar"))!;
     await calendar.updateComplete;
     const root = calendar.shadowRoot!;
     expect(root.querySelector("th")!.getAttribute("abbr")).toBe("lundi");
@@ -93,7 +93,7 @@ export const Range = meta.story({
   },
   render: () => html`<u-calendar lang="en-GB" range value="2026-11-02/2026-11-06"></u-calendar>`,
   play: async ({ canvasElement }) => {
-    const calendar = canvasElement.querySelector<Calendar>("u-calendar")!;
+    const calendar = canvasElement.querySelector<Calendar>(css("u-calendar"))!;
     await calendar.updateComplete;
     const day = (date: string) =>
       calendar.shadowRoot!.querySelector<HTMLElement>(`[data-date="${date}"]`)!;

@@ -1,0 +1,169 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Documentation/ADR/0054 Outils partagés avec les marques" />
+
+# ADR 0054 — Outils partagés avec les marques
+
+**Statut :** accepté · **Date :** 29 novembre 2026
+
+## Contexte
+
+Une marque reçoit les briques de build du socle :
+
+- `cssImportAttributes()` (`@unicorne/components/vite-plugin`) ;
+- `tokensManifest()` (`@unicorne/components/cem-plugin`) ;
+- `tokensCss()` et `brandResolver()` (`@unicorne/tokens/terrazzo-plugin`) ;
+- `createCli()` et `createMcpServer()` ([ADR 0039](?path=/docs/documentation-adr-0039-outils-de-documentation--docs)).
+
+Les autres outils du socle restent à sa racine : TypeScript, oxlint, oxfmt, browserslist, Vite, Vitest, Storybook, la validation DSDS, `compat` et la CI. Une marque les recopie, ou s'en passe. ACME recopie son `tsconfig.json` et son `vite.config.ts`. Elle n'a ni lint, ni format, ni Vitest, ni Storybook.
+
+Le besoin : une marque hérite de chaque outil du socle, l'étend, et en remplace une partie.
+
+Chaque design system de la DSI a son propre dépôt. Une autre équipe que celle du socle peut le maintenir.
+
+L'[ADR 0003](?path=/docs/documentation-adr-0003-packages-tokens-et-composants--docs) (option C) et l'[ADR 0001](?path=/docs/documentation-adr-0001-architecture-multi-marque--docs) (D6) réservent un package d'outillage au cas où d'autres projets en ont besoin. Ce cas existe.
+
+### Critères de décision
+
+1. La marque étend un outil par le mécanisme de cet outil. Elle n'apprend pas un format du socle.
+2. La marque remplace ou retire n'importe quelle partie.
+3. Le socle consomme ce qu'il publie : il n'a aucune config qu'une marque ne peut pas obtenir.
+4. Les stories du socle testent les composants de la marque, sous son préfixe.
+
+## D1 — Emplacement des configs
+
+- **Option A — Un package par outil**, comme `@company/eslint-config`. Sept packages pour un socle qui n'est pas publié.
+- **Option B — Un package `@unicorne/config`**, avec une entrée par outil.
+- **Option C — Un modèle de dépôt** que la marque copie. Une copie diverge, et rien ne la met à jour.
+
+**Décision : B.**
+
+- Les plugins restent dans le package de ce qu'ils traitent : `components/plugins`, `tokens/plugins`. `@unicorne/config` les importe par leur nom.
+- browserslist accepte le nom `@unicorne/config/browserslist-config` (`@scope/pkg/browserslist-config`) : aucun package de plus.
+
+## D2 — Mécanisme d'extension
+
+- **Option A — Le mécanisme de chaque outil.**
+- **Option B — Un fichier unique, `unicorne.config.ts`,** dont le socle déduit chaque config. La marque apprend un format de plus, et chaque option d'un outil doit y passer.
+
+**Décision : A,** avec `unicorne.config.ts` pour ce qu'aucun outil ne configure.
+
+<table>
+  <thead>
+    <tr>
+      <th>Outil</th>
+      <th>Mécanisme</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>TypeScript, oxlint, browserslist</td>
+      <td>`extends`</td>
+    </tr>
+    <tr>
+      <td>oxfmt</td>
+      <td>Un objet que la marque étale : oxfmt 0.78 n'a pas d'`extends`</td>
+    </tr>
+    <tr>
+      <td>Vite, Vitest</td>
+      <td>Des fonctions qui rendent une config, puis `mergeConfig()`</td>
+    </tr>
+    <tr>
+      <td>Storybook</td>
+      <td>
+        `unicorneMain()` et `unicornePreview()`, étalées dans `defineMain()` et `definePreview()`
+      </td>
+    </tr>
+    <tr>
+      <td>CI</td>
+      <td>Un workflow réutilisable (`workflow_call`)</td>
+    </tr>
+    <tr>
+      <td>DSDS, compatibilité CSS, fichiers sans `extends`</td>
+      <td>La commande `unicorne-config`, réglée par `unicorne.config.ts`</td>
+    </tr>
+  </tbody>
+</table>
+
+- Une liste sans fusion propre à l'outil s'étend par nom, comme `createCli({ commands })` : un nouveau nom ajoute, un nom connu remplace, `null` retire. Ce sont les projets Vitest, les fichiers de stories, les addons, les documents DSDS et les constats de `compat`.
+- `defineMain()` et `definePreview()` reçoivent un objet littéral : Storybook lit aussi ces fichiers sans les exécuter.
+
+## D3 — Fichiers qu'aucun outil n'étend
+
+`.editorconfig`, `.nvmrc` et l'appel du workflow de CI n'ont pas d'`extends`.
+
+- **Option A — La marque les écrit.**
+- **Option B — `unicorne-config sync` les écrit**, avec un verrou de hash. Un fichier que la marque modifie est son override, et `sync --check` signale un fichier en retard.
+
+**Décision : A.** La revue du 29 novembre 2026 retire l'option B, d'abord implémentée.
+
+- Ces fichiers font quelques lignes. Un verrou, un format de modèle et une notion d'override coûtent plus qu'ils ne rapportent.
+- La CI d'une marque appelle le workflow réutilisable du socle par `uses:` : elle n'a rien à copier.
+- Le guide [Créer un design system de marque](?path=/docs/documentation-guides-créer-un-design-system-de-marque--docs) donne ces fichiers.
+
+## D4 — Stories du socle dans le Storybook d'une marque
+
+L'[ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs) (D2) réserve Storybook aux développeurs du socle.
+
+- **Option A — La marque écrit toutes ses stories.** Elle recopie celles du socle.
+- **Option B — La composition par `refs`.** Le Storybook du socle s'affiche dans celui de la marque, en `u-` et avec le thème du socle : rien n'y teste la marque.
+- **Option C — Les stories du socle sont rejouées sous le préfixe de la marque.**
+
+**Décision : C.** Cette décision amende l'ADR 0041 (D2) : le Storybook d'une marque rejoue celui du socle. Le site de documentation reste `@unicorne/site`.
+
+- Les stories écrivent `<u-button>`. `html` de `@unicorne/config/storybook/stories` réécrit les seules positions de balise : `(<\/?)u-` devient le préfixe de la marque.
+- Les tokens `--u-*`, les événements `u-close` et les classes `u-text-*` ne changent pas : chaque design system les partage.
+- La réécriture garde un tableau par template, dans une `WeakMap` : Lit met un template en cache par ses chaînes. Le tableau porte `raw`, comme ceux de `lit/static-html.js`.
+- `tag()` donne la balise d'un composant, pour `meta.component`. `css()` réécrit un sélecteur, pour les play functions. `has()` dit si la marque a un composant.
+- Une story compare un texte à la propriété du composant (`loadingLabel`, `removeMessage()`), jamais à un texte anglais. Les textes de la marque passent donc ses tests.
+- Le preview fusionne les manifests : les déclarations du socle sous le préfixe de la marque, puis celles de la marque, qui les remplacent par balise.
+- `unicorneMain({ dsds })` sert les documents DSDS du socle et de la marque par le module `virtual:unicorne/dsds`. Un document de la marque remplace celui du socle par `id`.
+- Les stories du socle sont publiées en TypeScript (`src/components/*/*.stories.ts`). Vite les compile dans le Storybook de la marque.
+- Les stories d'un composant hors du catalogue de la marque sont exclues. `stories: { "toggle-button": null }` en retire d'autres.
+
+## D5 — Outils d'une marque dans son dépôt
+
+- **Option A — `@unicorne/config` dépend des outils.** Une marque installe un seul package. Mais npm ne relie pas les commandes d'une dépendance indirecte : `oxlint` ou `storybook` manquent dans `node_modules/.bin`.
+- **Option B — Les outils sont des peer dependencies optionnelles de `@unicorne/config`.** La marque déclare ceux qu'elle utilise. npm signale une version incompatible.
+
+**Décision : B.**
+
+- Les peer dependencies donnent les versions des outils du socle : oxlint, oxfmt, TypeScript, Vite, Vitest, Playwright, Storybook et ses addons, React, les outils DSDS.
+- `npm run example` copie ACME hors du dépôt, puis l'installe, le construit et le vérifie. ACME n'y trouve que les outils qu'il déclare, comme dans son propre dépôt.
+
+## D6 — Chargement des configs dans le monorepo
+
+Les configs de la racine importent `@unicorne/config` sans `dist/` : la CI de `check` ne construit pas les packages.
+
+- Le chargeur par défaut de Vite résout les imports de `vite.config.ts` sans la condition `@unicorne/source`. Il lit le `dist/` d'un package s'il existe, même ancien.
+- `.npmrc` passe `--conditions=@unicorne/source` à Node pour chaque script npm.
+- Les commandes du monorepo chargent `vite.config.ts` avec Node : `--configLoader native`, et `configLoader: "native"` pour Storybook.
+- Une marque installe des archives construites : le chargeur par défaut lui suffit.
+
+## Conséquences
+
+- **Code :**
+  - le package `packages/config/`, et ses tests ;
+  - les configs de la racine sur ce package ;
+  - `.storybook/actions.ts`, `dsds.ts` et `DocumentationTemplate.mdx` dans `packages/config/src/storybook/` ;
+  - `scripts/check-css-compat.mjs` dans `unicorne-config compat` ;
+  - les 44 stories sur les helpers ;
+  - `readDsdsEntries()` dans `@unicorne/catalog` ;
+  - la condition `@unicorne/source` sur `./vite-plugin` et `./cem-plugin`.
+- **Garde-fous :**
+  - `packages/config/src/coverage.test.ts` échoue pour une config de la racine qui ne passe pas par le package ;
+  - `packages/config/src/stories.test.ts` échoue pour une balise de story écrite hors des helpers.
+- **ACME :** chaque outil. Ses outils sont dans ses `devDependencies`. `npm run example` le copie hors du dépôt, lance son `check`, construit son Storybook et le teste (`test/storybook.mjs`).
+- **Coût :** environ 1 500 lignes d'outillage deviennent une API pour les marques. Une story, un addon ou une règle de lint du socle change la CI de chaque marque. Les marques suivent les versions de Storybook et de Vitest du socle.
+- **Limites :**
+  - la prose des stories nomme les balises du socle (`u-button`) dans le Storybook d'une marque ;
+  - le workflow d'une marque cite le dépôt du socle : la DSI choisit son adresse sur GitHub Enterprise.
+
+Le détail des entrées est dans la référence [Outils partagés](?path=/docs/documentation-référence-outils-partagés--docs).
+
+## Sources
+
+- [browserslist, configs partagées](https://github.com/browserslist/browserslist#shareable-configs) : le motif `@scope/pkg/browserslist-config`.
+- [oxlint, `extends`](https://oxc.rs/docs/guide/usage/linter/config.html) : `oxlint.config.ts` et `defineConfig()`.
+- [Vite, `--configLoader`](https://vite.dev/guide/cli.html) : `bundle`, `runner` et `native`.
+- [GitHub Actions, workflows réutilisables](https://docs.github.com/en/actions/sharing-automations/reusing-workflows).

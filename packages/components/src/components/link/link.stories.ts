@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Link } from "./link";
 
 const meta = preview.meta({
   title: "Components/Link",
-  component: "u-link",
+  component: tag("link"),
   tags: ["autodocs"],
   parameters: {
     a11y: { disable: false },
@@ -23,7 +23,7 @@ export const Default = meta.story({
     <p>Read the <u-link href="#help">help of the service</u-link> before you send a request.</p>
   `,
   play: async ({ canvasElement }) => {
-    const link = canvasElement.querySelector<Link>("u-link")!;
+    const link = canvasElement.querySelector<Link>(css("u-link"))!;
     await link.updateComplete;
     const anchor = link.shadowRoot!.querySelector("a")!;
     await expect(anchor).toHaveAccessibleName("help of the service");
@@ -54,7 +54,7 @@ export const NewWindow = meta.story({
     </p>
   `,
   play: async ({ canvasElement }) => {
-    const link = canvasElement.querySelector<Link>("u-link")!;
+    const link = canvasElement.querySelector<Link>(css("u-link"))!;
     await link.updateComplete;
     const anchor = link.shadowRoot!.querySelector("a")!;
     await expect(anchor).toHaveAccessibleName("fiche du service public (nouvelle fenêtre)");
@@ -80,7 +80,7 @@ export const Current = meta.story({
     </ul>
   `,
   play: async ({ canvasElement }) => {
-    const [current, other] = [...canvasElement.querySelectorAll<Link>("u-link")];
+    const [current, other] = [...canvasElement.querySelectorAll<Link>(css("u-link"))];
     await current!.updateComplete;
     expect(current!.shadowRoot!.querySelector("a")!.getAttribute("aria-current")).toBe("page");
     expect(other!.shadowRoot!.querySelector("a")!.hasAttribute("aria-current")).toBe(false);

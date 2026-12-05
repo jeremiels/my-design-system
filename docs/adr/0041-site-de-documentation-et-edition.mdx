@@ -20,7 +20,7 @@ Le besoin a deux parties, qui se décident séparément :
 - `@unicorne/catalog` fusionne le manifest et les documents DSDS en un modèle : `DesignSystemDocs` ([ADR 0039](?path=/docs/documentation-adr-0039-outils-de-documentation--docs)).
 - `extendDocs()` donne la vue d'une marque. Elle ne nomme ni le socle, ni ses ADR, ni ses classes.
 - Deux outils lisent ce modèle : la commande (`unicorne`, `acme`) et le serveur MCP (`unicorne-mcp`, `acme-mcp`). `check` vérifie les règles d'usage que le markup montre ([ADR 0040](?path=/docs/documentation-adr-0040-règles-d-usage-vérifiées--docs)).
-- Storybook affiche les règles DSDS dans la page de chaque composant (`.storybook/dsds.ts`). Il montre les balises `u-` et les ADR du socle, et il s'adresse aux développeurs.
+- Storybook affiche les règles DSDS dans la page de chaque composant (`@unicorne/config/storybook`). Il montre les balises `u-` et les ADR du socle, et il s'adresse aux développeurs.
 - Storybook génère ses contrôles depuis le manifest (`setCustomElementsManifest`).
 - `@unicorne/tokens/dtcg-sources` lit un resolver et ses sources DTCG : chaque token, son niveau et son alias. Aucune source ne porte de `$description`.
 - `unicorne-icons` optimise les SVG du socle et ceux d'une marque. Le jeu d'une marque reprend celui du socle.

@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Button } from "../button/button";
 import type { TagGroup } from "../tag-group/tag-group";
@@ -7,8 +7,8 @@ import type { Tag } from "./tag";
 
 const meta = preview.meta({
   title: "Components/Tag",
-  component: "u-tag",
-  subcomponents: { TagGroup: "u-tag-group" },
+  component: tag("tag"),
+  subcomponents: { TagGroup: tag("tag-group") },
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -29,11 +29,11 @@ export const Default = meta.story({
     </u-tag-group>
   `,
   play: async ({ canvasElement }) => {
-    const group = canvasElement.querySelector<TagGroup>("u-tag-group")!;
+    const group = canvasElement.querySelector<TagGroup>(css("u-tag-group"))!;
     await group.updateComplete;
     expect(group.getAttribute("role")).toBe("list");
     expect(group.getAttribute("aria-label")).toBe("Topics");
-    for (const tag of group.querySelectorAll("u-tag")) {
+    for (const tag of group.querySelectorAll(css("u-tag"))) {
       expect(tag.getAttribute("role")).toBe("listitem");
     }
   },
@@ -59,14 +59,14 @@ export const Removable = meta.story({
     </u-tag-group>
   `,
   play: async ({ canvasElement }) => {
-    const group = canvasElement.querySelector<TagGroup>("u-tag-group")!;
-    const tags = [...group.querySelectorAll<Tag>("u-tag")];
+    const group = canvasElement.querySelector<TagGroup>(css("u-tag-group"))!;
+    const tags = [...group.querySelectorAll<Tag>(css("u-tag"))];
     await Promise.all(tags.map((tag) => tag.updateComplete));
     const button = (tag: Tag) => tag.shadowRoot!.querySelector<Button>('[part~="remove-button"]')!;
     await button(tags[0]!).updateComplete;
     // The remove button is a `u-button`, named by `label` on its native control.
     await expect(button(tags[0]!).shadowRoot!.querySelector("button")!).toHaveAccessibleName(
-      "Remove Paris",
+      tags[0]!.removeMessage("Paris"),
     );
 
     // The focus moves to the tag that takes its place.

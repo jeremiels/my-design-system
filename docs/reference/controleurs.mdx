@@ -819,4 +819,4 @@ dialog[open]:where(:not([data-closing])) {
 
 - Le contexte donne ce que la fonction ne peut pas lire : `disabled`, `hasContent`, `items`, `hasText` et `focused`.
 - La fonction renvoie le même objet quand rien ne change. Le composant compare les références.
-- Les tests de ces fonctions tournent dans Node : `npx vitest run --project unit packages/components/src/state`.
+- Les tests de ces fonctions tournent dans Node : `npx vitest run --configLoader native --project unit packages/components/src/state`.

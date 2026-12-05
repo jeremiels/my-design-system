@@ -14,29 +14,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The workflow of every design system built on the base (ADR 0054):
+  # oxlint, oxfmt --check, tsc, the generated files up to date, the DSDS
+  # documents, the files of sync, and Vitest: unit, browser (registry,
+  # tokens), SSR, and the stories with axe in the three engines.
   check:
-    name: Lint, types, API, tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Vitest runs the stories in all three engines.
-      - run: npx playwright install --with-deps chromium firefox webkit
-      # oxlint, oxfmt --check, tsc, api:check (committed manifest up to
-      # date), Vitest: unit, browser (registry, tokens), and stories with axe.
-      - run: npm run check
-      - name: Upload Vitest failure screenshots
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: vitest-attachments
-          path: .vitest/
-          if-no-files-found: ignore
+    uses: ./.github/workflows/design-system.yml
 
   package:
     name: Package, examples, browser support

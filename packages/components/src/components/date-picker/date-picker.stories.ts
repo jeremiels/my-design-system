@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Calendar } from "../calendar/calendar";
@@ -20,7 +20,7 @@ async function popupSettled(popup: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Date picker",
-  component: "u-date-picker",
+  component: tag("date-picker"),
   tags: ["autodocs"],
   argTypes: {
     required: { control: "boolean" },
@@ -68,7 +68,7 @@ export const Default = meta.story({
     ></u-date-picker>
   `,
   play: async ({ canvasElement }) => {
-    const picker = canvasElement.querySelector<DatePicker>("u-date-picker")!;
+    const picker = canvasElement.querySelector<DatePicker>(css("u-date-picker"))!;
     await picker.updateComplete;
     const root = picker.shadowRoot!;
     const control = root.querySelector<HTMLElement>('[part~="button"]')!;
@@ -105,7 +105,7 @@ export const Open = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const picker = canvasElement.querySelector<DatePicker>("u-date-picker")!;
+    const picker = canvasElement.querySelector<DatePicker>(css("u-date-picker"))!;
     await picker.updateComplete;
     const root = picker.shadowRoot!;
     const control = root.querySelector<HTMLElement>('[part~="button"]')!;
@@ -133,7 +133,7 @@ export const Range = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const picker = canvasElement.querySelector<DatePicker>("u-date-picker")!;
+    const picker = canvasElement.querySelector<DatePicker>(css("u-date-picker"))!;
     await picker.updateComplete;
     const root = picker.shadowRoot!;
     const control = root.querySelector<HTMLElement>('[part~="button"]')!;
@@ -151,5 +151,7 @@ export const Range = meta.story({
     await waitFor(() => expect(popup.matches(":popover-open")).toBe(false));
     expect(picker.value).toBe("2026-11-09/2026-11-13");
     expect(text()).toBe("9–13novembre2026");
+    // axe runs after the play function: on the closed popup, not on its fade.
+    await popupSettled(popup);
   },
 });

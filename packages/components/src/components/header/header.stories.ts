@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Header } from "./header";
 
 const meta = preview.meta({
   title: "Components/Header",
-  component: "u-header",
+  component: tag("header"),
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
@@ -31,7 +31,7 @@ export const Default = meta.story({
     </u-header>
   `,
   play: async ({ canvasElement }) => {
-    const header = canvasElement.querySelector<Header>("u-header")!;
+    const header = canvasElement.querySelector<Header>(css("u-header"))!;
     await header.updateComplete;
     expect(header.getAttribute("role")).toBe("banner");
     const name = header.shadowRoot!.querySelector<HTMLAnchorElement>('[part~="service-name"]')!;

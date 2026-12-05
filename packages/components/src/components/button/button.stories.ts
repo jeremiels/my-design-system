@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent } from "storybook/test";
 import type { Button } from "./button";
 
 const meta = preview.meta({
   title: "Components/Button",
-  component: "u-button",
+  component: tag("button"),
   tags: ["autodocs"],
   argTypes: {
     size: {
@@ -64,7 +64,7 @@ export const Default = meta.story({
     >
   `,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<Button>("u-button")!;
+    const button = canvasElement.querySelector<Button>(css("u-button"))!;
     await button.updateComplete;
     const inner = button.shadowRoot!.querySelector("button")!;
     // Focus is delegated to the native <button>: focus() and autofocus work on the host.
@@ -118,12 +118,13 @@ export const Variants = meta.story({
     <u-button variant="information">Information</u-button>
   `,
   play: async ({ canvasElement }) => {
-    const buttons = [...canvasElement.querySelectorAll<Button>("u-button")];
+    const buttons = [...canvasElement.querySelectorAll<Button>(css("u-button"))];
     await Promise.all(buttons.map((button) => button.updateComplete));
     const backgrounds = buttons.map((button) => {
       // Base, disabled-mixin, generated tokens and button sheets (CSS module
-      // scripts), all adopted.
-      expect(button.shadowRoot!.adoptedStyleSheets).toHaveLength(4);
+      // scripts), all adopted, and those a design system's button adds.
+      expect(button.shadowRoot!.adoptedStyleSheets.length).toBeGreaterThanOrEqual(4);
+      expect(button.shadowRoot!.querySelector("style")).toBeNull();
       const inner = button.shadowRoot!.querySelector(".button")!;
       expect(getComputedStyle(inner).display).toBe("inline-grid");
       return getComputedStyle(inner).backgroundColor;
@@ -157,7 +158,7 @@ export const Appearances = meta.story({
     )}
   `,
   play: async ({ canvasElement }) => {
-    const buttons = [...canvasElement.querySelectorAll<Button>("u-button")];
+    const buttons = [...canvasElement.querySelectorAll<Button>(css("u-button"))];
     await Promise.all(buttons.map((button) => button.updateComplete));
     const inner = (button: Button) => button.shadowRoot!.querySelector(".button")!;
     const filled = buttons.filter((button) => button.appearance === "filled");
@@ -200,7 +201,7 @@ export const IconOnly = meta.story({
     ></u-button>
   `,
   play: async ({ canvasElement }) => {
-    const buttons = [...canvasElement.querySelectorAll<Button>("u-button")];
+    const buttons = [...canvasElement.querySelectorAll<Button>(css("u-button"))];
     await Promise.all(buttons.map((button) => button.updateComplete));
     const close = buttons[0]!.shadowRoot!.querySelector("button")!;
     await expect(close).toHaveAccessibleName("Close");
@@ -222,7 +223,7 @@ export const Loading = meta.story({
   },
   render: () => html`<u-button loading>Save</u-button>`,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<Button>("u-button")!;
+    const button = canvasElement.querySelector<Button>(css("u-button"))!;
     await button.updateComplete;
     const inner = button.shadowRoot!.querySelector("button")!;
     expect(button.shadowRoot!.querySelector('[part~="spinner"]')).not.toBeNull();
@@ -252,7 +253,7 @@ export const PopupTrigger = meta.story({
     <u-button tabindex="-1" variant="neutral" appearance="plain">Pointer only</u-button>
   `,
   play: async ({ canvasElement }) => {
-    const buttons = [...canvasElement.querySelectorAll<Button>("u-button")];
+    const buttons = [...canvasElement.querySelectorAll<Button>(css("u-button"))];
     await Promise.all(buttons.map((button) => button.updateComplete));
     const [menu, dialog, pointer] = buttons.map((button) =>
       button.shadowRoot!.querySelector("button")!,
@@ -289,7 +290,7 @@ export const Disclosure = meta.story({
     <p hidden>Status, date and amount.</p>
   `,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<Button>("u-button")!;
+    const button = canvasElement.querySelector<Button>(css("u-button"))!;
     await button.updateComplete;
     const control = button.shadowRoot!.querySelector("button")!;
     const region = canvasElement.querySelector("p")!;
@@ -319,7 +320,7 @@ export const Disabled = meta.story({
     <u-button variant="secondary" disabled>Disabled Secondary</u-button>
   `,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<Button>("u-button")!;
+    const button = canvasElement.querySelector<Button>(css("u-button"))!;
     await button.updateComplete;
     const onClick = fn();
     button.addEventListener("click", onClick);
@@ -345,7 +346,7 @@ export const SubmitsForm = meta.story({
     </form>
   `,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<Button>("u-button")!;
+    const button = canvasElement.querySelector<Button>(css("u-button"))!;
     await button.updateComplete;
     const onSubmit = fn();
     canvasElement.querySelector("form")!.addEventListener("submit", onSubmit);
@@ -372,7 +373,7 @@ export const InDisabledFieldset = meta.story({
     </form>
   `,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<Button>("u-button")!;
+    const button = canvasElement.querySelector<Button>(css("u-button"))!;
     await button.updateComplete;
     const onSubmit = fn();
     canvasElement.querySelector("form")!.addEventListener("submit", onSubmit);

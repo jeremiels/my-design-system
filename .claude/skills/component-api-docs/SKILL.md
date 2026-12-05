@@ -48,7 +48,7 @@ La JSDoc est en anglais, comme le code.
 1. Changez le code et sa JSDoc ensemble. Pour un token de composant, changez sa source DTCG et lancez `npm run tokens`.
 2. Lancez `npm run analyze`.
 3. Relisez le diff de `custom-elements.json` : c'est le diff de l'API. Un élément retiré ou renommé est une rupture pour les marques : propriété, attribut, slot, part, token, événement, membre `protected`.
-4. Lancez `npx vitest run`. `packages/components/src/api-contract.test.ts` échoue dans ces cas :
+4. Lancez `npx vitest run --configLoader native`. `packages/components/src/api-contract.test.ts` échoue dans ces cas :
    - le manifest ne documente pas exactement les composants du catalogue ;
    - une part, un slot ou un attribut documenté n'existe pas au rendu ;
    - les tokens documentés diffèrent des tokens déclarés sur `:host`.

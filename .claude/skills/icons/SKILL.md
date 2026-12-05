@@ -54,7 +54,7 @@ Le guide est `docs/guides/design-system-de-marque.mdx`, étape 6.
 ## Vérifiez
 
 ```sh
-npx vitest run --project unit packages/icons   # le générateur
+npx vitest run --configLoader native --project unit packages/icons   # le générateur
 npm run icons && git add packages/icons && npm run check
 npm run example                                # ACME : remplacement, icônes téléchargées
 ```
