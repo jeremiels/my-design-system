@@ -5,6 +5,7 @@ import { loadSocleDocs } from "@unicorne/catalog/socle";
 import { html } from "lit";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { mergeBlocks, socleBlocks, type SiteBlock } from "./blocks.ts";
 import type { Navigation } from "./navigation.ts";
 import { renderSite } from "./render.ts";
 import { createSite, type SiteOptions } from "./site.ts";
@@ -59,6 +60,12 @@ describe("the site of the base", async () => {
 
   it("publishes the images of an editorial page", () => {
     expect([...assets.values()].some((file) => file.endsWith("champ-en-erreur.svg"))).toBe(true);
+  });
+
+  it("draws a block outside DSDS by its kind: a callout is a notice", () => {
+    expect(pages.get("principes-de-la-couleur/")).toMatch(
+      /<u-notice class="site-callout" variant="information"[^>]*>[\s\S]*<p>Information : un token/,
+    );
   });
 
   it("serves its pages under a base path", async () => {
@@ -165,4 +172,43 @@ it("adds, replaces or removes a page by its path", async () => {
   expect(pages.get("a-propos/")).toContain("<h1>À propos</h1>");
   expect(pages.get("")).toContain("<h1>Bienvenue</h1>");
   expect(pages.has("icones/")).toBe(false);
+});
+
+describe("the blocks of a design system (ADR 0041, D9)", () => {
+  const highlight: SiteBlock = {
+    kind: "acme.highlight",
+    label: "Mise en avant",
+    fields: [{ name: "heading", label: "Titre", type: "text", required: true }],
+    render: (values, { html, tag }) =>
+      html`<${tag("card")} heading=${values.heading}></${tag("card")}>`,
+  };
+
+  it("adds a block, replaces one, or removes one, by its name", () => {
+    expect([...mergeBlocks().keys()]).toEqual(["dev.unicorne.callout"]);
+    expect([...mergeBlocks({ highlight }, { callout: null }).keys()]).toEqual(["acme.highlight"]);
+    const callout = { ...socleBlocks.callout, label: "Encart" };
+    expect(mergeBlocks({ callout }).get("dev.unicorne.callout")!.label).toBe("Encart");
+  });
+
+  it("draws a page's block with the design system's tags; a kind no block draws shows nothing", async () => {
+    const page = {
+      id: "presenter-une-offre",
+      name: "Présenter une offre",
+      description: "Une offre se présente dans une carte.",
+      sections: [
+        { kind: "block", type: "acme.highlight", items: [{ heading: "Trois mois offerts" }] },
+        { kind: "block", type: "acme.unknown", items: [{ text: "Un bloc inconnu" }] },
+      ],
+      file: "/pages/presenter-une-offre.dsds.yaml",
+    } as const;
+    const { pages } = await renderSite(
+      site({ docs: { ...socle, pages: [...socle.pages, page] } }),
+      {
+        blocks: mergeBlocks({ highlight }),
+      },
+    );
+    const html = pages.get("presenter-une-offre/")!;
+    expect(html).toMatch(/<u-card[^>]* heading="Trois mois offerts"/);
+    expect(html).not.toContain("Un bloc inconnu");
+  });
 });

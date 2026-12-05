@@ -20,6 +20,12 @@ sections:
               kind: html
               url: media/carte-d-offre.html
               alt: Une carte titrée Abonnement annuel, avec son texte et un bouton Choisir cette offre.
+  # Un bloc d'ACME, hors de DSDS : son site le dessine par sa carte.
+  - kind: acme.highlight
+    for: all
+    items:
+      - heading: Une offre, un choix
+        body: Une carte mène à un seul choix. Deux choix demandent deux cartes.
   - kind: guidelines
     for: all
     title: À faire, à éviter

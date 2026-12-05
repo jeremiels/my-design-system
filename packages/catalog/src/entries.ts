@@ -106,6 +106,9 @@ const plain = (statement: string) => statement.replace(/<dsds:([\w-]+)>/g, "`$1`
 export const forContributors = (extensions: DsdsExtensions | undefined) =>
   extensions?.[EXTENSIONS_NAMESPACE]?.audience === "contributors";
 
+/** Whether a kind is a namespaced one, outside DSDS: `dev.unicorne.callout`. */
+export const isNamespaced = (kind: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(kind);
+
 /** Whether a section is for people: not for agents only, nor for the base's contributors. */
 const forPeople = (section: DsdsSection) =>
   section.for !== "agent" && !forContributors(section.$extensions);
@@ -235,6 +238,10 @@ export function pageOf(
     const title = section.title ? { title: section.title } : {};
     if (section.kind === "guidelines") {
       return [{ kind: "guidelines", ...title, guidelines: rulesOf(section, files) }];
+    }
+    if (section.kind && isNamespaced(section.kind)) {
+      const items = (section.items ?? []) as unknown as Record<string, unknown>[];
+      return [{ kind: "block", type: section.kind, ...title, items }];
     }
     return section.freeform
       ? [{ kind: "freeform", ...title, items: section.freeform.map((b) => freeformOf(b, files)) }]

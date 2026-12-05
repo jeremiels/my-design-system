@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FakeGitHub } from "../testing.ts";
-import { ConflictError, Draft, type EditableDocument } from "./drafts.ts";
+import { ConflictError, Draft, draftBranch, type EditableDocument } from "./drafts.ts";
 import { GitHub, graphqlOf } from "./github.ts";
 
 const PATH = "pages/offre.dsds.yaml";
@@ -49,6 +49,28 @@ describe("a draft", () => {
     expect(reopened.ref).toBe("docs/offre");
     expect(reopened.source).toContain("en hiver");
     expect(reopened.pullRequest).toEqual(first);
+  });
+
+  it("corrects a published version on its maintenance branch: its draft and its pull request go back to it (D12)", async () => {
+    const { fake, github } = setup();
+    fake.branch("release/2.3");
+    fake.write("main", PATH, SOURCE.replace("Une offre.", "Une offre, dans la prochaine version."));
+    const maintenance = github.onBranch("release/2.3");
+    expect(draftBranch("offre", github)).toBe("docs/offre");
+    expect(draftBranch("offre", maintenance)).toBe("docs/offre--release-2.3");
+
+    const draft = await Draft.open(maintenance, document);
+    expect(draft.ref).toBe("release/2.3");
+    expect(draft.source).toBe(SOURCE);
+    await draft.save(
+      [{ path: PATH, text: SOURCE.replace("Une offre.", "Une offre corrigée.") }],
+      "docs: Offre",
+      pullRequest,
+    );
+    expect(fake.file("docs/offre--release-2.3", PATH)).toContain("Une offre corrigée.");
+    expect(fake.pulls).toMatchObject([{ head: "docs/offre--release-2.3", base: "release/2.3" }]);
+    // The draft of the next version is another one.
+    expect((await Draft.open(github, document)).ref).toBe("main");
   });
 
   it("refuses to save over a change it did not read", async () => {

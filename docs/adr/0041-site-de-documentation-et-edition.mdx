@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, puis les deux premiers jalons de l'éditeur
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, puis les trois jalons de l'éditeur
 
 ## Contexte
 
@@ -852,6 +852,28 @@ Ce que l'éditeur ne fait pas encore :
 - la validation par le schéma DSDS dans le navigateur : la CI de la PR la fait ;
 - l'alignement des colonnes d'un tableau : l'éditeur garde celui du document ;
 - les blocs d'une marque, et les branches de maintenance (troisième jalon).
+
+## Mise en œuvre du 5 décembre 2026 : le troisième jalon de l'éditeur
+
+L'éditeur a son troisième jalon de la D9. La [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs) le décrit.
+
+- **Blocs hors de DSDS :** une section d'un `kind` à espace de noms, que le site dessine et que l'éditeur édite par ses champs. Ses valeurs sont le premier élément de ses `items`. Le modèle de `@unicorne/catalog` la garde telle quelle (`kind: "block"`) : la commande et le serveur MCP l'ignorent.
+- **Bloc du socle :** l'encadré, `dev.unicorne.callout`, dessiné par `notice`. Une `alert` est une live region : un encadré présent au chargement se lit comme du contenu. La fondation « Principes de la couleur » en a un.
+- **Blocs d'une marque :** un module de l'option `blocks` de `createSite()` exporte `blocks`. Une marque ajoute un bloc, remplace un bloc du socle par son nom, ou le retire avec `null`. Le site charge ce module dans Node, l'éditeur dans le navigateur. Les blocs de DSDS, titres, règles, tableaux, restent ceux du socle.
+- **Champs :** un bloc déclare ses champs, `text`, `markdown` ou `choice`, comme un composant d'éditeur de Decap CMS. L'éditeur les dessine par `text-field`, `textarea` et `select`. Une marque n'écrit ni vue ProseMirror ni CSS de l'éditeur.
+- **Rendu :** le template d'un bloc reçoit le `html` statique de Lit, la balise de chaque composant et le rendu du Markdown. Le module d'une marque n'importe que des types.
+- **Pages seulement :** un bloc s'écrit dans une page. La page d'un composant suit son API, et l'éditeur n'offre aucun bloc dans son document.
+- **ACME :** `acme.highlight`, une mise en avant dessinée par `acme-card`, dans sa page « Présenter une offre ».
+- **Branches de maintenance (D12) :** l'option `editor.maintenance`, ou `--maintenance release/`, donne le préfixe des branches. Le champ « Version » liste la prochaine version et ces branches. Une correction part de sa branche, sur `docs/<id>--<branche>`, et sa PR la vise. Un `id` DSDS n'a pas de `--` : les deux brouillons d'un document ne se mêlent pas.
+- **Nouvelle page :** dans la prochaine version seulement. Une branche de maintenance n'en crée pas.
+- **Tests :** 17 tests dans Chromium, dont l'encadré, les blocs d'une marque et la correction d'une version. Le test du site d'ACME vérifie sa carte et le menu `/`.
+
+Ce que l'éditeur ne fait pas encore :
+
+- un bloc de plusieurs éléments, comme des onglets : un bloc a un seul élément ;
+- l'aperçu d'une branche de maintenance avec les composants de sa version : il prend ceux du site construit ;
+- la construction du site par version publiée et son sélecteur de version (D12) ;
+- les points restés ouverts au deuxième jalon : les traits et les tokens, les règles de `check` d'une marque, la liste des brouillons, le schéma DSDS dans le navigateur, l'alignement des colonnes.
 
 ## Conséquences
 

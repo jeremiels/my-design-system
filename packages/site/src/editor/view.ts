@@ -44,6 +44,7 @@ import {
   type NodeView,
   type ViewMutationRecord,
 } from "prosemirror-view";
+import { blockValues, newBlockItem, type SiteBlock } from "../blocks.ts";
 import { resolvePath, type RepositoryFiles } from "./files.ts";
 import { rebuild, schema, type Fields, type Problem } from "./model.ts";
 import type { BlockChoice, EditorTexts } from "./texts.ts";
@@ -68,6 +69,8 @@ export interface ViewOptions {
   newExample(): Fields;
   /** The errors `check` finds in a fragment, one line each: `Ligne 2 : …`. */
   checkFragment(markup: string): readonly string[];
+  /** The blocks outside DSDS the `/` menu offers, by kind: none in a component's document. */
+  readonly blocks: ReadonlyMap<string, SiteBlock>;
   /** After each change of the document. */
   onChange(doc: Node): void;
 }
@@ -418,7 +421,9 @@ abstract class FixedView implements NodeView {
   stopEvent(event: Event): boolean {
     const target = event.target as Element | null;
     const { prefix } = this.options;
-    return !!target?.closest?.(`${prefix}-text-field, ${prefix}-textarea, details`);
+    return !!target?.closest?.(
+      `${prefix}-text-field, ${prefix}-textarea, ${prefix}-select, details`,
+    );
   }
 
   ignoreMutation(): boolean {
@@ -569,6 +574,86 @@ class ExampleView extends FixedView {
   }
 }
 
+/** A block outside DSDS: its name, then a field of the design system for each of its fields. */
+class CustomBlockView extends FixedView {
+  readonly dom: HTMLElement;
+  private readonly block: SiteBlock;
+  private readonly controls = new Map<string, HTMLElement & { value: string }>();
+
+  constructor(
+    node: Node,
+    view: EditorView,
+    getPos: () => number | undefined,
+    options: ViewOptions,
+    block: SiteBlock,
+  ) {
+    super(node, view, getPos, options);
+    this.block = block;
+    this.dom = fixed("site-editor-custom-block");
+    const title = document.createElement("span");
+    title.className = "site-editor-custom-block-name";
+    title.textContent = block.label;
+    this.dom.append(title);
+    for (const spec of block.fields) {
+      const onInput = (value: string) => this.setValue(spec.name, value);
+      let control: HTMLElement & { value: string; options?: unknown };
+      if (spec.type === "choice") {
+        control = element(options.prefix, "select");
+        control.setAttribute("label", spec.label);
+        control.options = (spec.options ?? []).map(({ value, label }) => ({ value, label }));
+        control.addEventListener("change", () => onInput(control.value));
+      } else {
+        control = field(
+          options,
+          spec.type === "markdown" ? "textarea" : "text-field",
+          spec.label,
+          onInput,
+        );
+        if (spec.type === "markdown") {
+          control.setAttribute("rows", "3");
+        }
+      }
+      if (spec.required) {
+        control.setAttribute("required", "");
+      }
+      if (spec.hint) {
+        control.setAttribute("hint", spec.hint);
+      }
+      this.controls.set(spec.name, control);
+      this.dom.append(control);
+    }
+    this.updated();
+  }
+
+  private get section(): Fields {
+    return this.node.attrs.orig as Fields;
+  }
+
+  /** Changes a field of the block's item: an empty one leaves it. */
+  private setValue(name: string, value: string) {
+    const [item, ...rest] = (this.section.items ?? []) as Fields[];
+    this.setAttrs({
+      orig: rebuild(this.section, {
+        items: [rebuild(item ?? null, { [name]: value || undefined }), ...rest],
+      }),
+    });
+  }
+
+  protected override updated() {
+    const values = blockValues(this.block, ((this.section.items ?? []) as Fields[])[0]);
+    for (const [name, control] of this.controls) {
+      show(control, values[name] ?? "");
+    }
+  }
+}
+
+/** A new block outside DSDS: its section, with the defaults of its fields. */
+export function newCustomBlock(block: SiteBlock): Node {
+  return schema.nodes.custom_block!.create({
+    orig: { kind: block.kind, for: "all", items: [newBlockItem(block)] },
+  });
+}
+
 class TableView implements NodeView {
   readonly dom: HTMLElement;
   readonly contentDOM: HTMLElement;
@@ -675,7 +760,15 @@ function menuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
               !["rules", "image", "example", "table"].includes(id) ||
               state.selection.$from.depth === 1,
           )
-          .map(([id, label]) => ({ id, label }));
+          .map(([id, label]): MenuItem => ({ id, label }))
+          .concat(
+            state.selection.$from.depth === 1
+              ? [...options.blocks.values()].map(({ kind, label }) => ({
+                  id: `block:${kind}`,
+                  label,
+                }))
+              : [],
+          );
 
   const close = (view: EditorView) => {
     list.hidden = true;
@@ -730,6 +823,20 @@ function menuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
       ]);
       const tr = state.tr.replaceWith(pos, pos + state.selection.$from.parent.nodeSize, table);
       view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos + 3)));
+    } else if (id.startsWith("block:")) {
+      const block = options.blocks.get(id.slice("block:".length))!;
+      const node = newCustomBlock(block);
+      const tr = state.tr.replaceWith(pos, pos + state.selection.$from.parent.nodeSize, node);
+      if (!tr.doc.resolve(pos + node.nodeSize).nodeAfter) {
+        tr.insert(pos + node.nodeSize, nodes.paragraph!.create());
+      }
+      view.dispatch(tr);
+      // Its first field is the next thing to fill, once it has rendered.
+      const first = (view.nodeDOM(pos) as HTMLElement | null)?.querySelector<
+        HTMLElement & { updateComplete?: Promise<unknown> }
+      >(`${options.prefix}-select, ${options.prefix}-text-field, ${options.prefix}-textarea`);
+      void (first?.updateComplete ?? Promise.resolve()).then(() => first?.focus());
+      return;
     } else if (id === "example") {
       const example = nodes.example!.create({ orig: options.newExample() });
       view.dispatch(
@@ -998,6 +1105,16 @@ export function createView(options: ViewOptions): EditorView {
       example: (node, view, getPos) => new ExampleView(node, view, getPos, options),
       image_block: (node, view, getPos) => new ImageView(node, view, getPos, options),
       table: (node, view, getPos) => new TableView(node, view, getPos, options),
+      custom_block: (node, view, getPos) => {
+        const block = options.blocks.get(String((node.attrs.orig as Fields).kind));
+        return block
+          ? new CustomBlockView(node, view, getPos, options, block)
+          : rawView(
+              options.texts.rawSection(String((node.attrs.orig as Fields).kind)),
+              undefined,
+              options,
+            );
+      },
       raw_section: (node) =>
         rawView(
           options.texts.rawSection(String((node.attrs.orig as Fields).kind)),

@@ -10,6 +10,7 @@ import {
   type EntryFiles,
 } from "@unicorne/catalog/entries";
 import { html, nothing, type TemplateResult } from "lit";
+import { mergeBlocks, type SiteBlock } from "../blocks.ts";
 import { resolveNavigation, type Navigation } from "../navigation.ts";
 import { createRoutes } from "../routes.ts";
 import { markdownOf } from "../site.ts";
@@ -20,7 +21,11 @@ import { resolvePath, type RepositoryFiles } from "./files.ts";
 import type { Fields } from "./model.ts";
 
 /** The context of the templates, in the browser: images come from the repository. */
-export function previewContext(data: EditorData, files: RepositoryFiles): SiteContext {
+export function previewContext(
+  data: EditorData,
+  files: RepositoryFiles,
+  blocks: ReadonlyMap<string, SiteBlock> = mergeBlocks(),
+): SiteContext {
   const docs: DesignSystemDocs = {
     ...data.docs,
     importCode: (component) => data.docs.imports[component.name] ?? "",
@@ -35,6 +40,7 @@ export function previewContext(data: EditorData, files: RepositoryFiles): SiteCo
     navigation: [],
     asset,
     markdown: (file) => markdownOf(docs, routes, asset, file),
+    blocks,
   };
 }
 

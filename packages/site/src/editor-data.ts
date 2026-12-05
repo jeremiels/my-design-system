@@ -119,6 +119,7 @@ export function editorData(
       ...(options.branch ? { branch: options.branch } : {}),
     },
     ...(options.auth ? { auth: options.auth } : {}),
+    ...(options.maintenance ? { maintenance: options.maintenance } : {}),
     documents,
     ...(pages ? { pages } : {}),
     docs: {

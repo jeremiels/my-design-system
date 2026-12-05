@@ -163,6 +163,13 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
       </td>
     </tr>
     <tr>
+      <td>`blocks`</td>
+      <td>
+        Les modules des blocs du design system hors de DSDS, par chemin ou par nom de package. Chacun
+        exporte `blocks`. Voir plus bas.
+      </td>
+    </tr>
+    <tr>
       <td>`vite`</td>
       <td>Les options de Vite pour la construction, fusionnées par `mergeConfig()`</td>
     </tr>
@@ -172,6 +179,135 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
     </tr>
   </tbody>
 </table>
+
+## Blocs hors de DSDS
+
+Un bloc hors de DSDS est une section d'un `kind` à espace de noms ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D9). Le site le dessine, l'éditeur l'édite par ses champs. La commande et le serveur MCP l'ignorent.
+
+```yaml
+sections:
+  - kind: dev.unicorne.callout
+    for: all
+    items:
+      - tone: information
+        body: "Information : un token de composant lit un token sémantique."
+```
+
+- Les valeurs du bloc sont celles du premier élément de `items`.
+- Un bloc s'écrit dans une page, pas dans le document d'un composant.
+- Le site n'affiche rien pour un `kind` qu'aucun bloc ne dessine. L'éditeur garde cette section telle quelle.
+
+<table>
+  <thead>
+    <tr>
+      <th>Bloc du socle</th>
+      <th>`kind`</th>
+      <th>Champs</th>
+      <th>Rendu</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`callout`, « Encadré »</td>
+      <td>`dev.unicorne.callout`</td>
+      <td>`tone` : `information`, `warning` ou `danger` ; `body`, en Markdown</td>
+      <td>`notice` : un contenu de la page, que les lecteurs d'écran n'annoncent pas</td>
+    </tr>
+  </tbody>
+</table>
+
+### Blocs d'un design system
+
+Un module de l'option `blocks` exporte `blocks`, un `SiteBlocks` : des blocs par nom. Un nom nouveau ajoute un bloc, un nom du socle le remplace, et `null` le retire.
+
+```ts
+import type { SiteBlocks } from "@unicorne/site/blocks";
+
+export const blocks: SiteBlocks = {
+  highlight: {
+    kind: "acme.highlight",
+    label: "Mise en avant",
+    fields: [
+      { name: "heading", label: "Titre de la carte", type: "text", required: true },
+      { name: "body", label: "Texte de la carte", type: "markdown", required: true },
+    ],
+    render: (values, { html, tag, markdown }) =>
+      html`<${tag("card")} heading=${values.heading}>${markdown(values.body)}</${tag("card")}>`,
+  },
+};
+```
+
+<table>
+  <thead>
+    <tr>
+      <th>Clé d'un bloc</th>
+      <th>Valeur</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`kind`</td>
+      <td>Le `kind` de sa section, à espace de noms : `acme.highlight`</td>
+    </tr>
+    <tr>
+      <td>`label`</td>
+      <td>Son nom dans le menu `/` de l'éditeur</td>
+    </tr>
+    <tr>
+      <td>`fields`</td>
+      <td>Ses champs, dans l'ordre de l'éditeur</td>
+    </tr>
+    <tr>
+      <td>`render(values, tools)`</td>
+      <td>
+        Son template Lit, depuis les valeurs de ses champs. `tools` donne `html`, le `html` statique
+        de Lit du site, `tag(nom)`, la balise d'un composant du design system, `markdown(texte)` et
+        `context`.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th>Clé d'un champ</th>
+      <th>Valeur</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`name`</td>
+      <td>Sa clé dans l'élément de `items` : `body`</td>
+    </tr>
+    <tr>
+      <td>`label`, `hint`</td>
+      <td>Son libellé et son aide dans l'éditeur</td>
+    </tr>
+    <tr>
+      <td>`type`</td>
+      <td>
+        `text`, une ligne : un `text-field`. `markdown`, plusieurs : un `textarea`. `choice`, une
+        valeur d'`options` : un `select`.
+      </td>
+    </tr>
+    <tr>
+      <td>`options`</td>
+      <td>Les valeurs d'un `choice` et leurs libellés : `{ value, label }`</td>
+    </tr>
+    <tr>
+      <td>`required`</td>
+      <td>L'enregistrement attend ce champ.</td>
+    </tr>
+    <tr>
+      <td>`default`</td>
+      <td>Sa valeur dans un nouveau bloc. Par défaut : la première option d'un `choice`.</td>
+    </tr>
+  </tbody>
+</table>
+
+- Le module n'importe que des types : `tools` donne `html`, les balises et le Markdown.
+- Le site charge le module dans Node pour rendre les pages, et l'éditeur dans le navigateur.
 
 ## Éditeur
 
@@ -223,6 +359,13 @@ L'éditeur ouvre une page, le document d'un composant ou la navigation. Il montr
         dossier parent des pages, sinon celui de `root`.
       </td>
     </tr>
+    <tr>
+      <td>`maintenance`</td>
+      <td>
+        Le préfixe des branches de maintenance des versions publiées : `release/`. Sans lui,
+        l'éditeur modifie la seule branche `branch`.
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -242,6 +385,16 @@ Le document « Navigation » ouvre `navigation.yaml` quand l'option `navigation`
 - « Monter » et « Descendre » changent sa place. « Imbriquer » la place sous l'entrée précédente, une page ou un groupe. « Désimbriquer » la remonte d'un niveau.
 - L'éditeur refuse ce que la construction refuse : une page absente, un groupe sans titre, un lien sans adresse, un quatrième niveau.
 - L'aperçu montre chaque entrée de l'en-tête et sa navigation latérale.
+
+### Versions
+
+Avec l'option `maintenance`, le champ « Version » liste la prochaine version, sur `branch`, et chaque branche de maintenance ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D12).
+
+- Une modification de la prochaine version part de `branch`, sur `docs/<id>`.
+- Une correction d'une version publiée part de sa branche de maintenance, sur `docs/<id>--<branche>` : `docs/presenter-une-offre--release-2.3`. Sa PR vise cette branche.
+- Le document ouvert se rouvre depuis la version choisie. Un document absent de cette version ne s'ouvre pas.
+- Une nouvelle page va dans la prochaine version seulement : « Nouvelle page » n'apparaît pas sur une branche de maintenance.
+- L'aperçu dessine la page avec les composants du site construit, ceux de la prochaine version.
 
 ### Enregistrement
 
@@ -265,7 +418,8 @@ Le document « Navigation » ouvre `navigation.yaml` quand l'option `navigation`
       <td>`/` au début d'un bloc</td>
       <td>
         Le menu des blocs : titre 2, 3 ou 4, texte, liste, citation, code, tableau, image, exemple
-        de composant, groupe de règles. Dans une règle : son niveau.
+        de composant, groupe de règles, et les blocs hors de DSDS dans une page. Dans une règle :
+        son niveau.
       </td>
     </tr>
     <tr>
@@ -336,6 +490,12 @@ Le document « Navigation » ouvre `navigation.yaml` quand l'option `navigation`
         un composant, dans `media/` pour une page. `check` vérifie le code pendant la saisie.
       </td>
     </tr>
+    <tr>
+      <td>Bloc hors de DSDS</td>
+      <td>
+        Un champ du design system par champ du bloc. Un champ `required` vide attend sa valeur.
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -351,7 +511,7 @@ Le document « Navigation » ouvre `navigation.yaml` quand l'option `navigation`
 
 ## Composants du site
 
-Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon` et `text-field`. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `modal` et `file-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
+Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon`, `text-field`, et `notice` pour un encadré. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `modal` et `file-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
 
 `site-editor` est l'élément du site lui-même, sur la page de l'éditeur : il ne porte pas le préfixe de la marque.
 
@@ -399,6 +559,11 @@ Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `b
       <td>`--auth`</td>
       <td>Aucun</td>
       <td>Le service d'échange OAuth. Sans lui, un jeton d'accès connecte.</td>
+    </tr>
+    <tr>
+      <td>`--maintenance`</td>
+      <td>Aucun</td>
+      <td>Le préfixe des branches de maintenance : `release/`. L'éditeur corrige ces versions.</td>
     </tr>
   </tbody>
 </table>

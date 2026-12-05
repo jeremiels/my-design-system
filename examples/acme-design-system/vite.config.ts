@@ -14,6 +14,8 @@ export default mergeConfig(
       // ACME's catalog and texts, and its documentation, in Node (ADR 0039 of the base).
       brand: "src/brand.ts",
       docs: "src/docs.ts",
+      // ACME's blocks outside DSDS, for its site and its editor (ADR 0041 of the base).
+      "site-blocks": "src/site-blocks.ts",
       // ACME's components in an A2UI surface, for the page of an agent (ADR 0052 of the base).
       a2ui: "src/a2ui.ts",
       // Also loaded on demand by src/design-system.ts: its own chunk.

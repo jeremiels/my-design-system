@@ -13,6 +13,7 @@ process.exitCode = await runSite(
     navigation: new URL("../navigation.yaml", import.meta.url),
     define: [file("../dist/define.js")],
     styles: [file("../dist/styles.css")],
+    blocks: [file("../dist/site-blocks.js")],
     brand: "acme",
   }),
   process.argv.slice(2),

@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 // First: it installs the DOM the components need in Node.
 import { renderSite } from "./render.ts";
+import { mergeBlocks, type SiteBlocks } from "./blocks.ts";
 import { editorData } from "./editor-data.ts";
 import type { Site } from "./site.ts";
 import type { Rollup } from "vite";
@@ -57,9 +58,14 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
   // The editor's script, for its page only (ADR 0041, D9). It imports the
   // hydration support first too: the chunk the two scripts share then
   // evaluates it before Lit, which reads it once.
-  const editor = [HYDRATE_SUPPORT, ownModule("@unicorne/site/editor/define")]
-    .map((module) => `import ${JSON.stringify(module)};`)
-    .join("\n");
+  // Then the editor's blocks: the design system's over the base's.
+  const blocks = site.options.blocks ?? [];
+  const editor = [
+    `import ${JSON.stringify(HYDRATE_SUPPORT)};`,
+    `import { defineEditor } from ${JSON.stringify(ownModule("@unicorne/site/editor/define"))};`,
+    ...blocks.map((module, i) => `import { blocks as b${i} } from ${JSON.stringify(module)};`),
+    `defineEditor([${blocks.map((_, i) => `b${i}`).join(", ")}]);`,
+  ].join("\n");
   const output = await vite.build(
     vite.mergeConfig(
       {
@@ -128,7 +134,12 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
     for (const module of define) {
       await server.ssrLoadModule(module);
     }
+    const layers: SiteBlocks[] = [];
+    for (const module of blocks) {
+      layers.push(((await server.ssrLoadModule(module)) as { blocks: SiteBlocks }).blocks);
+    }
     const rendered = await renderSite(site, {
+      blocks: mergeBlocks(...layers),
       base,
       stylesheets: stylesheets.map(({ fileName }) => url(fileName)),
       scripts: [url(script.fileName)],

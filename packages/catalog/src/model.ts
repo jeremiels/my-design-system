@@ -72,13 +72,25 @@ export interface FreeformDoc {
   readonly items: readonly FreeformDoc[];
 }
 
-/** A section of a page: free content, or usage rules. */
+/**
+ * A section of a page: free content, usage rules, or a block outside DSDS
+ * (ADR 0041, D9): a section of a namespaced kind, as `dev.unicorne.callout`.
+ * The site draws a block by its kind; the other tools leave it out.
+ */
 export type PageSection =
   | { readonly kind: "freeform"; readonly title?: string; readonly items: readonly FreeformDoc[] }
   | {
       readonly kind: "guidelines";
       readonly title?: string;
       readonly guidelines: readonly Guideline[];
+    }
+  | {
+      readonly kind: "block";
+      /** The kind of its DSDS section: `dev.unicorne.callout`. */
+      readonly type: string;
+      readonly title?: string;
+      /** The `items` of its DSDS section, as written. */
+      readonly items: readonly Readonly<Record<string, unknown>>[];
     };
 
 /**

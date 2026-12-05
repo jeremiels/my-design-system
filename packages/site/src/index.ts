@@ -1,5 +1,16 @@
 // The documentation site of a design system (ADR 0041): its pages, from its
 // documentation, rendered by Lit SSR with its own components.
+export {
+  blockValues,
+  mergeBlocks,
+  newBlockItem,
+  renderBlock,
+  socleBlocks,
+  type BlockField,
+  type BlockTools,
+  type SiteBlock,
+  type SiteBlocks,
+} from "./blocks.ts";
 export { createSite, type Site, type SiteOptions, type SitePage } from "./site.ts";
 export { buildSite, type BuildOptions, type BuildResult } from "./build.ts";
 export { renderSite, readNavigation, type RenderOptions, type RenderedSite } from "./render.ts";

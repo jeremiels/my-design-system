@@ -41,6 +41,8 @@ export interface EditorTexts {
   readonly exampleCode: string;
   readonly emptyExample: string;
   readonly exampleErrors: (count: number) => string;
+  /** A required field of a block outside DSDS, empty: « Encadré : le champ Texte est vide. » */
+  readonly emptyBlockField: (block: string, field: string) => string;
   readonly diagnostic: (line: number, message: string) => string;
   readonly imageAlt: string;
   readonly imageAltHint: string;
@@ -55,6 +57,12 @@ export interface EditorTexts {
   readonly deleteRow: string;
   readonly deleteColumn: string;
   readonly newPage: string;
+  /** The choice of the version to edit (D12). */
+  readonly version: string;
+  /** The main branch: « Prochaine version (main) ». */
+  readonly nextVersion: (branch: string) => string;
+  readonly nextVersionHint: string;
+  readonly maintenanceHint: string;
   readonly newPageTitle: string;
   readonly createPage: string;
   readonly cancel: string;
@@ -143,6 +151,7 @@ export const frenchEditorTexts: EditorTexts = {
   exampleAlt: "Ce que montre l'exemple",
   exampleCode: "Code HTML",
   emptyExample: "Cet exemple n'a pas de code : écrivez son HTML.",
+  emptyBlockField: (block, field) => `${block} : le champ ${field} est vide.`,
   exampleErrors: (count) =>
     count === 1
       ? "Le code de cet exemple a une erreur."
@@ -161,6 +170,10 @@ export const frenchEditorTexts: EditorTexts = {
   deleteRow: "Retirer la ligne",
   deleteColumn: "Retirer la colonne",
   newPage: "Nouvelle page",
+  version: "Version",
+  nextVersion: (branch) => `Prochaine version (${branch})`,
+  nextVersionHint: "Une modification paraît dans la prochaine version.",
+  maintenanceHint: "Une correction de cette version : la PR vise sa branche.",
   newPageTitle: "Titre de la page",
   createPage: "Créer la page",
   cancel: "Annuler",

@@ -3,6 +3,9 @@
  * `docs/<id>` and its pull request; each save adds a commit to it. The
  * editor keeps the SHA of the file it read: when someone else changed the
  * file since, it says so and reloads, and merges nothing on its own.
+ *
+ * A correction of a published version starts from its maintenance branch,
+ * and its pull request goes back to it (D12): `docs/<id>--release-2.3`.
  */
 import type { FileChange, GitHub, PullRequest } from "./github.ts";
 
@@ -18,6 +21,16 @@ export interface EditableDocument {
 
 /** The folder of a file, from the root: `pages` for `pages/a.dsds.yaml`. */
 const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+
+/**
+ * The branch of a document's draft: `docs/<id>` from the main branch,
+ * `docs/<id>--<branch>` from a maintenance branch, its `/` as `-`. A DSDS
+ * `id` holds no `--`: the two never meet.
+ */
+export const draftBranch = (id: string, github: Pick<GitHub, "branch" | "main">) =>
+  github.branch === github.main
+    ? `docs/${id}`
+    : `docs/${id}--${github.branch.replaceAll("/", "-")}`;
 
 /** The file changed since the editor read it. */
 export class ConflictError extends Error {}
@@ -51,7 +64,7 @@ export class Draft {
   ) {
     this.github = github;
     this.document = document;
-    this.branch = `docs/${document.id}`;
+    this.branch = draftBranch(document.id, github);
     this.ref = ref;
     this.source = "";
     this.pullRequest = pullRequest;
@@ -59,7 +72,7 @@ export class Draft {
 
   /** The document, from its draft when one is open, else from the base branch. */
   static async open(github: GitHub, document: EditableDocument): Promise<Draft> {
-    const branch = `docs/${document.id}`;
+    const branch = draftBranch(document.id, github);
     const head = await github.head(branch);
     const ref = head ? branch : github.branch;
     const pullRequest = head ? await github.pullRequest(branch) : undefined;

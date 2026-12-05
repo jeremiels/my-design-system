@@ -22,6 +22,11 @@ export interface EditorData {
   readonly repository: RepositoryOptions;
   readonly auth?: AuthOptions;
   readonly documents: readonly EditableDocument[];
+  /**
+   * The prefix of the maintenance branches of the published versions:
+   * `release/`. Without it, the editor edits the main branch only (D12).
+   */
+  readonly maintenance?: string;
   /** Where a new page goes; without it, the editor creates none. */
   readonly pages?: PageFiles;
   readonly docs: PreviewDocs;
