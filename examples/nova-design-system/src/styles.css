@@ -1,0 +1,6 @@
+/* The stylesheet of an app of Nova: the base's layers, the base's tokens, then
+   Nova's values. A page of another design system loads theme.css alone, for
+   its Nova zone (ADR 0013 of the base). */
+@import "@unicorne/components/styles.css";
+@import "@unicorne/tokens/tokens.css";
+@import "./theme.css";

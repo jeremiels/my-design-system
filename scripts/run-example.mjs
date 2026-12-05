@@ -6,7 +6,9 @@
 // it declares, never those of the repository's node_modules. Then packs ACME
 // the same way, and installs, builds and tests the Vue app against ACME's
 // tarball and the base's. Playwright and the tools the Vue app doesn't
-// declare are resolved from the repository's node_modules.
+// declare are resolved from the repository's node_modules. Last, a page shows
+// ACME and a second brand, Nova, each on its own version of the base
+// (examples/multi-brand-page, scripts/later-base.mjs).
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -20,6 +22,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { laterBase, retarget } from "./later-base.mjs";
 
 const root = join(import.meta.dirname, "..");
 const example = join(root, "examples/acme-design-system");
@@ -123,4 +126,38 @@ for (const tarball of readdirSync(exampleBase)) {
 }
 installBuildTest(app, ["@acme", "@unicorne"]);
 
-rmSync(outside, { recursive: true, force: true });
+// A later version of the base → Nova, outside the repository. Then ACME and
+// Nova → one page: npm installs each brand's own copy of the base.
+const later = mkdtempSync(join(tmpdir(), "unicorne-later-"));
+laterBase(exampleBase, later);
+const nova = mkdtempSync(join(tmpdir(), "unicorne-nova-"));
+const novaSources = join(root, "examples/nova-design-system");
+cpSync(novaSources, nova, {
+  recursive: true,
+  filter: (source) => !GENERATED.test(relative(novaSources, source)),
+});
+const novaBase = emptyBase(nova);
+for (const tarball of readdirSync(later)) {
+  copyFileSync(join(later, tarball), join(novaBase, tarball));
+}
+run(["install", "--no-package-lock", "--no-audit", "--no-fund"], nova);
+run(["run", "build"], nova);
+
+const page = join(root, "examples/multi-brand-page");
+const pageBase = emptyBase(page);
+run(["pack", "--pack-destination", pageBase], nova);
+copyFileSync(
+  join(appBase, "acme-design-system-0.0.0.tgz"),
+  join(pageBase, "acme-design-system-0.0.0.tgz"),
+);
+retarget(join(pageBase, "acme-design-system-0.0.0.tgz"), exampleBase);
+retarget(join(pageBase, "nova-design-system-0.0.0.tgz"), later);
+for (const scope of ["@acme", "@nova", "@unicorne"]) {
+  rmSync(join(page, "node_modules", scope), { recursive: true, force: true });
+}
+run(["install", "--no-package-lock", "--no-audit", "--no-fund"], page);
+run(["test"], page);
+
+for (const dir of [outside, later, nova]) {
+  rmSync(dir, { recursive: true, force: true });
+}

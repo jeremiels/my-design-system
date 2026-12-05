@@ -1,0 +1,72 @@
+{
+  "palette": {
+    "$type": "color",
+    "$description": "Nova's palettes, lightness steps from 100 (lightest) to 900, with the lightness the semantic tokens expect.",
+    "brand": {
+      "100": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.8, 0.9843, 0.9451],
+          "hex": "#ccfbf1"
+        }
+      },
+      "200": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.6, 0.9647, 0.8941],
+          "hex": "#99f6e4"
+        }
+      },
+      "300": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.3686, 0.9176, 0.8314],
+          "hex": "#5eead4"
+        }
+      },
+      "400": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1765, 0.8314, 0.749],
+          "hex": "#2dd4bf"
+        }
+      },
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.051, 0.5804, 0.5333],
+          "hex": "#0d9488"
+        }
+      },
+      "600": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.0588, 0.4627, 0.4314],
+          "hex": "#0f766e"
+        }
+      },
+      "700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.0667, 0.3686, 0.349],
+          "hex": "#115e59"
+        }
+      },
+      "800": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.0745, 0.3059, 0.2902],
+          "hex": "#134e4a"
+        }
+      },
+      "900": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.0157, 0.1843, 0.1804],
+          "hex": "#042f2e"
+        }
+      },
+      "$description": "Nova teal: actions."
+    }
+  }
+}
