@@ -1,13 +1,25 @@
 // Builds the base's packages, packs them exactly as they would be published,
 // then installs, builds and tests the example brand design system against
-// those tarballs (ADR 0001, D6; ADR 0003). Then packs ACME the same way, and
-// installs, builds and tests the Vue app against ACME's tarball and the
-// base's. Tooling the examples don't declare (Vite, TypeScript and the
-// manifest analyzer for ACME, Playwright for both) is resolved from the
-// repository's node_modules.
+// those tarballs (ADR 0001, D6; ADR 0003), and runs its check and its
+// Storybook with the base's tools (ADR 0054). ACME is copied outside the
+// repository first, as in a repository of its own: it finds only the tools
+// it declares, never those of the repository's node_modules. Then packs ACME
+// the same way, and installs, builds and tests the Vue app against ACME's
+// tarball and the base's. Playwright and the tools the Vue app doesn't
+// declare are resolved from the repository's node_modules.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const example = join(root, "examples/acme-design-system");
@@ -20,6 +32,7 @@ const packages = [
   "@unicorne/cli",
   "@unicorne/mcp",
   "@unicorne/a2ui",
+  "@unicorne/config",
 ];
 const run = (args, cwd = root) => execFileSync("npm", args, { cwd, stdio: "inherit" });
 
@@ -45,7 +58,7 @@ function checkManifests(dir) {
       throw new Error(`${tarball}: its package.json keeps the @unicorne/source condition.`);
     }
   }
-  for (const name of ["tokens", "icons", "components", "catalog", "cli", "mcp", "a2ui"]) {
+  for (const name of ["tokens", "icons", "components", "catalog", "cli", "mcp", "a2ui", "config"]) {
     const dir = join(root, "packages", name);
     if (existsSync(join(dir, ".package.json.packing"))) {
       throw new Error(`packages/${name}: package.json wasn't put back after npm pack.`);
@@ -60,28 +73,54 @@ function checkManifests(dir) {
   }
 }
 
-/** Installs from the tarballs in .base, then builds and tests. */
-function installBuildTest(dir, scopes) {
+/**
+ * Installs from the tarballs in .base, then builds and tests, then runs
+ * the project's other `scripts`. A project that declares Playwright gets
+ * the browser of its own version, as its CI does.
+ */
+function installBuildTest(dir, scopes, scripts = [], { browsers = false } = {}) {
   // npm would keep a previously installed copy of the same version.
   for (const scope of scopes) {
     rmSync(join(dir, "node_modules", scope), { recursive: true, force: true });
   }
   run(["install", "--no-package-lock", "--no-audit", "--no-fund"], dir);
+  if (browsers) {
+    run(["exec", "--", "playwright", "install", "chromium"], dir);
+  }
   run(["run", "build"], dir);
   run(["test"], dir);
+  for (const script of scripts) {
+    run(["run", script], dir);
+  }
 }
 
-// The base → ACME.
+// What a copy of ACME leaves out: what its install and its build write.
+const GENERATED = /^(node_modules|dist|storybook-static|\.base)(\/|$)/;
+
+// The base → ACME, outside the repository.
 run(["run", "build"]);
-const exampleBase = emptyBase(example);
+const outside = mkdtempSync(join(tmpdir(), "unicorne-acme-"));
+cpSync(example, outside, {
+  recursive: true,
+  filter: (source) => !GENERATED.test(relative(example, source)),
+});
+console.log(`ACME, outside the repository: ${outside}`);
+const exampleBase = emptyBase(outside);
 run(["pack", ...packages.flatMap((name) => ["-w", name]), "--pack-destination", exampleBase]);
 checkManifests(exampleBase);
-installBuildTest(example, ["@unicorne"]);
+// ACME's check runs the base's tools as ACME extends them (ADR 0054): lint,
+// format, types, DSDS, compat, its tests and the base's stories replayed as
+// acme-*. Its Storybook builds, and renders ACME's components.
+installBuildTest(outside, ["@unicorne"], ["check", "build-storybook", "test:storybook"], {
+  browsers: true,
+});
 
 // ACME and the base → the Vue app.
 const appBase = emptyBase(app);
-run(["pack", "--pack-destination", appBase], example);
+run(["pack", "--pack-destination", appBase], outside);
 for (const tarball of readdirSync(exampleBase)) {
   copyFileSync(join(exampleBase, tarball), join(appBase, tarball));
 }
 installBuildTest(app, ["@acme", "@unicorne"]);
+
+rmSync(outside, { recursive: true, force: true });

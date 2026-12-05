@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ToggleButton } from "./toggle-button";
 
 const meta = preview.meta({
   title: "Components/Toggle button",
-  component: "u-toggle-button",
+  component: tag("toggle-button"),
   tags: ["autodocs"],
   argTypes: {
     size: { control: { type: "select" }, options: ["small", "medium", "large"] },
@@ -50,7 +50,7 @@ export const Default = meta.story({
     >
   `,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<ToggleButton>("u-toggle-button")!;
+    const button = canvasElement.querySelector<ToggleButton>(css("u-toggle-button"))!;
     await button.updateComplete;
     const control = button.shadowRoot!.querySelector("button")!;
     expect(control.getAttribute("aria-pressed")).toBe("false");
@@ -101,7 +101,7 @@ export const InAToolbar = meta.story({
   `,
   play: async ({ canvasElement }) => {
     const [bold, italic, underline] = [
-      ...canvasElement.querySelectorAll<ToggleButton>("u-toggle-button"),
+      ...canvasElement.querySelectorAll<ToggleButton>(css("u-toggle-button")),
     ];
     await Promise.all([bold, italic, underline].map((button) => button!.updateComplete));
     bold!.focus();
@@ -127,7 +127,7 @@ export const InAToolbar = meta.story({
 export const Disabled = meta.story({
   render: () => html`<u-toggle-button disabled pressed>Bold</u-toggle-button>`,
   play: async ({ canvasElement }) => {
-    const button = canvasElement.querySelector<ToggleButton>("u-toggle-button")!;
+    const button = canvasElement.querySelector<ToggleButton>(css("u-toggle-button"))!;
     await button.updateComplete;
     const onChange = fn();
     button.addEventListener("change", onChange);

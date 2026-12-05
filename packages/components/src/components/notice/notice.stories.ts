@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent } from "storybook/test";
 import type { Notice } from "./notice";
 
 const meta = preview.meta({
   title: "Components/Notice",
-  component: "u-notice",
+  component: tag("notice"),
   tags: ["autodocs"],
   argTypes: {
     variant: { control: { type: "select" }, options: ["information", "warning", "danger"] },
@@ -30,7 +30,7 @@ export const Default = meta.story({
     </u-notice>
   `,
   play: async ({ canvasElement }) => {
-    const notice = canvasElement.querySelector<Notice>("u-notice")!;
+    const notice = canvasElement.querySelector<Notice>(css("u-notice"))!;
     await notice.updateComplete;
     // Content, not a live region.
     expect(notice.shadowRoot!.querySelector("[role]")).toBeNull();
@@ -62,7 +62,7 @@ export const Dismissible = meta.story({
     >
   `,
   play: async ({ canvasElement }) => {
-    const notice = canvasElement.querySelector<Notice>("u-notice")!;
+    const notice = canvasElement.querySelector<Notice>(css("u-notice"))!;
     await notice.updateComplete;
     const onClose = fn();
     notice.addEventListener("u-close", onClose);

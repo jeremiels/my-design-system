@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn } from "storybook/test";
 import type { ButtonLink } from "./button-link";
 
 const meta = preview.meta({
   title: "Components/Button link",
-  component: "u-button-link",
+  component: tag("button-link"),
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -22,7 +22,7 @@ export default meta;
 export const Default = meta.story({
   render: () => html`<u-button-link href="#section">Go to the section</u-button-link>`,
   play: async ({ canvasElement }) => {
-    const link = canvasElement.querySelector<ButtonLink>("u-button-link")!;
+    const link = canvasElement.querySelector<ButtonLink>(css("u-button-link"))!;
     await link.updateComplete;
     const anchor = link.shadowRoot!.querySelector("a")!;
     expect(anchor.getAttribute("href")).toBe("#section");
@@ -42,7 +42,7 @@ export const Disabled = meta.story({
   },
   render: () => html`<u-button-link href="#section" disabled>Go to the section</u-button-link>`,
   play: async ({ canvasElement }) => {
-    const link = canvasElement.querySelector<ButtonLink>("u-button-link")!;
+    const link = canvasElement.querySelector<ButtonLink>(css("u-button-link"))!;
     await link.updateComplete;
     const anchor = link.shadowRoot!.querySelector("a")!;
     expect(anchor.hasAttribute("href")).toBe(false);

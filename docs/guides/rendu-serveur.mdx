@@ -104,7 +104,7 @@ await acme.define(Alert, TextField);
 
 ## 5. Vérifiez
 
-Dans le dépôt du socle, lancez `npx vitest run --project ssr`. La commande rend chaque composant du catalogue dans Node, puis l'hydrate dans Chromium, Firefox et WebKit. Le test vérifie que :
+Dans le dépôt du socle, lancez `npx vitest run --configLoader native --project ssr`. La commande rend chaque composant du catalogue dans Node, puis l'hydrate dans Chromium, Firefox et WebKit. Le test vérifie que :
 
 - le socle s'importe dans Node ;
 - chaque composant a son shadow root et ses styles avant tout script ;

@@ -2,7 +2,7 @@
   "name": "@acme/design-system",
   "version": "0.0.0",
   "private": true,
-  "description": "Example brand design system built on @unicorne/tokens, @unicorne/icons and @unicorne/components (ADR 0001, ADR 0003, ADR 0005), with its own documentation tools, `acme` and `acme-mcp` (ADR 0039), and its A2UI catalog (ADR 0052): run `npm run example` from the repository root.",
+  "description": "Example brand design system built on @unicorne/tokens, @unicorne/icons and @unicorne/components (ADR 0001, ADR 0003, ADR 0005), with its own documentation tools, `acme` and `acme-mcp` (ADR 0039), and its A2UI catalog (ADR 0052). It declares its own tools and extends the base's configs (ADR 0054): run `npm run example` from the repository root, which builds it outside the repository, as in a repository of its own.",
   "bin": {
     "acme": "./bin/acme.js",
     "acme-mcp": "./bin/acme-mcp.js"
@@ -20,7 +20,8 @@
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "./dist/define.js"
+    "./dist/define.js",
+    "./src/define.ts"
   ],
   "exports": {
     ".": {
@@ -54,7 +55,13 @@
   },
   "scripts": {
     "build": "tz build && unicorne-icons icons --out src/icons --export acmeIcons --manifest icon-manifest.json && vite build && tsc -p tsconfig.build.json && cem analyze && node bin/acme.js a2ui > a2ui-catalog.json",
-    "test": "node test/smoke.mjs"
+    "test": "node test/smoke.mjs",
+    "check": "oxlint src .storybook && oxfmt --check && tsc -p tsconfig.json --noEmit && unicorne-config dsds && unicorne-config compat && vitest run",
+    "lint": "oxlint src .storybook --fix",
+    "fmt": "oxfmt",
+    "storybook": "storybook dev -p 6007",
+    "build-storybook": "storybook build",
+    "test:storybook": "node test/storybook.mjs"
   },
   "dependencies": {
     "@unicorne/a2ui": "file:.base/unicorne-a2ui-0.0.0.tgz",
@@ -67,7 +74,29 @@
   },
   "devDependencies": {
     "@a2ui/web_core": "0.15.0",
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@storybook/addon-a11y": "^10.6.7",
+    "@storybook/addon-docs": "^10.6.7",
+    "@storybook/addon-vitest": "^10.6.7",
+    "@storybook/web-components": "^10.6.7",
+    "@storybook/web-components-vite": "^10.6.7",
+    "@terrazzo/cli": "^2.10.0",
+    "@terrazzo/token-tools": "^2.10.0",
     "@types/node": "^26.6.6",
+    "@unicorne/config": "file:.base/unicorne-config-0.0.0.tgz",
+    "@vitest/browser": "^5.1.0",
+    "@vitest/browser-playwright": "^5.1.0",
+    "design-system-documentation-schema": "github:somerandomdude/design-system-documentation-schema#v0.23.1",
+    "lit": "^3.3.3",
+    "oxfmt": "^0.78.0",
+    "oxlint": "^1.93.0",
+    "playwright": "^1.65.0",
+    "storybook": "^10.6.7",
+    "svgo": "^4.1.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0",
     "vue": "^3.5.45"
   },
   "peerDependencies": {
@@ -83,5 +112,8 @@
       "optional": true
     }
   },
+  "browserslist": [
+    "extends @unicorne/config/browserslist-config"
+  ],
   "customElements": "custom-elements.json"
 }

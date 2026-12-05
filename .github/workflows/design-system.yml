@@ -1,0 +1,48 @@
+# The CI of a design system, reusable (ADR 0054): the base calls it for its
+# own packages, and a design system calls it from its ci.yml, which
+# `unicorne-config sync` writes. Its inputs change what it runs.
+name: Design system
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: The folder of the design system, from the root of the repository.
+        type: string
+        default: .
+      browsers:
+        description: The engines of Playwright the tests run in.
+        type: string
+        default: chromium firefox webkit
+      check:
+        description: The npm script that checks everything.
+        type: string
+        default: check
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, types, API, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: ${{ inputs.working-directory }}/.nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ inputs.browsers }}
+      - run: npm run ${{ inputs.check }}
+      - name: Upload Vitest failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-attachments
+          path: ${{ inputs.working-directory }}/.vitest/
+          if-no-files-found: ignore

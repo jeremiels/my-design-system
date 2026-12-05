@@ -193,9 +193,10 @@ function guidelinesOf(document: DsdsEntry): Guideline[] {
 
 /**
  * Every entry of a DSDS document and of the documents its `refs` with
- * `rel: file` point at, relative to it.
+ * `rel: file` point at, relative to it. The Storybook of a design system
+ * shows those of its components (`@unicorne/config/storybook`, ADR 0054).
  */
-async function readEntries(file: string): Promise<DsdsEntry[]> {
+export async function readEntries(file: string): Promise<DsdsEntry[]> {
   const entries: DsdsEntry[] = [];
   const visited = new Set<string>();
   const visit = async (path: string) => {

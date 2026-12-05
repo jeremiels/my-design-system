@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, waitFor } from "storybook/test";
 import type { NumberField } from "./number-field";
 
 const meta = preview.meta({
   title: "Components/Number field",
-  component: "u-number-field",
+  component: tag("number-field"),
   tags: ["autodocs"],
   argTypes: {
     required: { control: "boolean" },
@@ -51,7 +51,7 @@ export const Default = meta.story({
     ></u-number-field>
   `,
   play: async ({ canvasElement }) => {
-    const field = canvasElement.querySelector<NumberField>("u-number-field")!;
+    const field = canvasElement.querySelector<NumberField>(css("u-number-field"))!;
     await field.updateComplete;
     const input = field.shadowRoot!.querySelector("input")!;
     expect(input).toHaveRole("spinbutton");
@@ -79,7 +79,7 @@ export const OutOfBounds = meta.story({
     </form>
   `,
   play: async ({ canvasElement }) => {
-    const field = canvasElement.querySelector<NumberField>("u-number-field")!;
+    const field = canvasElement.querySelector<NumberField>(css("u-number-field"))!;
     await field.updateComplete;
     expect(canvasElement.querySelector("form")!.checkValidity()).toBe(false);
     await waitFor(() =>
@@ -119,7 +119,7 @@ export const Formatted = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const [amount] = [...canvasElement.querySelectorAll<NumberField>("u-number-field")];
+    const [amount] = [...canvasElement.querySelectorAll<NumberField>(css("u-number-field"))];
     await amount!.updateComplete;
     const input = amount!.shadowRoot!.querySelector<HTMLInputElement>('[part~="input"]')!;
     expect(input.value.replace(/[\u00a0\u202f]/g, " ")).toBe("1 250,50 €");

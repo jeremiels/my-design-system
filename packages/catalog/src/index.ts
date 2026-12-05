@@ -4,6 +4,7 @@
 export type * from "./model.ts";
 export { createDocs, extendDocs, type DocsLayer, type DocsSource } from "./docs.ts";
 export {
+  readEntries as readDsdsEntries,
   readTokenUsage,
   readUsage,
   EXTENSIONS_NAMESPACE,

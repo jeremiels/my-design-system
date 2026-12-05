@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Page } from "./page";
 
 const meta = preview.meta({
   title: "Components/Page",
-  component: "u-page",
-  subcomponents: { Header: "u-header", Footer: "u-footer", Notice: "u-notice" },
+  component: tag("page"),
+  subcomponents: { Header: tag("header"), Footer: tag("footer"), Notice: tag("notice") },
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
@@ -51,11 +51,11 @@ export const Default = meta.story({
     </u-page>
   `,
   play: async ({ canvasElement }) => {
-    const page = canvasElement.querySelector<Page>("u-page")!;
+    const page = canvasElement.querySelector<Page>(css("u-page"))!;
     await page.updateComplete;
     // The landmarks: banner, navigation, main, contentinfo.
-    expect(canvasElement.querySelector("u-header")!.getAttribute("role")).toBe("banner");
-    expect(canvasElement.querySelector("u-footer")!.getAttribute("role")).toBe("contentinfo");
+    expect(canvasElement.querySelector(css("u-header"))!.getAttribute("role")).toBe("banner");
+    expect(canvasElement.querySelector(css("u-footer"))!.getAttribute("role")).toBe("contentinfo");
     const main = page.shadowRoot!.querySelector("main")!;
     // The skip link comes first, hidden until it has the focus.
     const skip = page.shadowRoot!.querySelector<HTMLAnchorElement>('[part~="skip-link"]')!;
@@ -91,9 +91,9 @@ export const Narrow = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const page = canvasElement.querySelector<Page>("u-page")!;
+    const page = canvasElement.querySelector<Page>(css("u-page"))!;
     await page.updateComplete;
-    const nav = canvasElement.querySelector("u-side-nav")!.getBoundingClientRect();
+    const nav = canvasElement.querySelector(css("u-side-nav"))!.getBoundingClientRect();
     const main = page.shadowRoot!.querySelector("main")!.getBoundingClientRect();
     expect(main.top).toBeGreaterThanOrEqual(nav.bottom);
     // Right under it: the gap of the page, not the rest of its height.

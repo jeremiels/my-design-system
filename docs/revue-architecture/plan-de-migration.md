@@ -8,18 +8,18 @@ Ce plan applique les ADR 0010 à 0015. Les constats et leurs preuves sont dans [
 
 Les ADR 0010, 0012, 0013 et 0014 sont acceptés et appliqués. Les ADR 0011 et 0015 sont reportés à la version finale du socle : la matrice ne change pas, et Changesets n'est pas ajouté.
 
-| Étape                               | État                                                                                          | Vérification                                                                    |
-| ----------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1 — Mesurer                         | Faite en partie : `npm run coverage`. Le job `compat-runtime` est reporté avec l'ADR 0011     | `npm run coverage` : 93,0 % des lignes, 85,0 % des branches, dans Chromium      |
-| 2 — Versions et porte de rupture    | Reportée avec l'ADR 0015                                                                      | —                                                                               |
-| 3 — Importer le socle dans Node     | Faite                                                                                         | `examples/acme-vue-app/vite.config.ts` importe ACME dans Node                   |
-| 4 — Portées de marque et de thème   | Faite                                                                                         | `npm run example` : une zone ACME et une zone sombre dans une page du socle     |
-| 5 — Pilote `autocomplete`           | Faite                                                                                         | `npx vitest run --project unit packages/components/src/state`                   |
-| 6 — Contrôleurs et rendu serveur    | Faite                                                                                         | `npx vitest run --project ssr` : 8 composants rendus et hydratés dans 3 moteurs |
-| 7 — Types pour Vue                  | Faite                                                                                         | `npm run example` : `vue-tsc` refuse 3 fautes de `src/TypeCheck.vue`            |
-| 8 — Coexistence des enregistrements | Faite                                                                                         | `npx vitest run packages/components/src/registry`                               |
-| 9 — Accessibilité des formulaires   | Faite en partie : soumission par Entrée, libellés par enregistrement, annonce des suggestions | `npx vitest run packages/components/src/components/field`                       |
-| 10 — Révision de la matrice         | Reportée avec l'ADR 0011                                                                      | —                                                                               |
+| Étape                               | État                                                                                          | Vérification                                                                                          |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1 — Mesurer                         | Faite en partie : `npm run coverage`. Le job `compat-runtime` est reporté avec l'ADR 0011     | `npm run coverage` : 93,0 % des lignes, 85,0 % des branches, dans Chromium                            |
+| 2 — Versions et porte de rupture    | Reportée avec l'ADR 0015                                                                      | —                                                                                                     |
+| 3 — Importer le socle dans Node     | Faite                                                                                         | `examples/acme-vue-app/vite.config.ts` importe ACME dans Node                                         |
+| 4 — Portées de marque et de thème   | Faite                                                                                         | `npm run example` : une zone ACME et une zone sombre dans une page du socle                           |
+| 5 — Pilote `autocomplete`           | Faite                                                                                         | `npx vitest run --configLoader native --project unit packages/components/src/state`                   |
+| 6 — Contrôleurs et rendu serveur    | Faite                                                                                         | `npx vitest run --configLoader native --project ssr` : 8 composants rendus et hydratés dans 3 moteurs |
+| 7 — Types pour Vue                  | Faite                                                                                         | `npm run example` : `vue-tsc` refuse 3 fautes de `src/TypeCheck.vue`                                  |
+| 8 — Coexistence des enregistrements | Faite                                                                                         | `npx vitest run --configLoader native packages/components/src/registry`                               |
+| 9 — Accessibilité des formulaires   | Faite en partie : soumission par Entrée, libellés par enregistrement, annonce des suggestions | `npx vitest run --configLoader native packages/components/src/components/field`                       |
+| 10 — Révision de la matrice         | Reportée avec l'ADR 0011                                                                      | —                                                                                                     |
 
 Écarts avec le plan :
 
@@ -32,14 +32,14 @@ Les ADR 0010, 0012, 0013 et 0014 sont acceptés et appliqués. Les ADR 0011 et 0
 
 Constats mineurs traités le 17 novembre 2026 :
 
-| Id  | Correction                                                                                                                  | Vérification                                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| A1  | `FieldBase` active `:state(user-invalid)` par `customStates`, pendant qu'une erreur s'affiche, comme `:user-invalid`        | `packages/components/src/components/field/field-base.test.ts`   |
-| A2  | `scripts/pack-manifest.mjs` retire la condition `@unicorne/source` au `prepack`, et rend le `package.json` au `postpack`    | `npm run example` refuse une archive qui la garde               |
-| A3  | `designSystem()` appelle `forDesignSystem()` sur chaque classe. `Icon` la surcharge : le registre ne nomme aucun composant  | `packages/components/src/registry/design-system.test.ts`        |
-| A4  | `button` soumet par un `<button>` natif masqué, qui porte son `name` et sa `value`. `click()` sur l'hôte agit comme un clic | `packages/components/src/components/button/button.test.ts`      |
-| A6  | Chaque story est comparée à sa capture de référence, dans Chromium sous Linux. `npm run screenshots` les régénère           | `npx vitest run --project "storybook (chromium)"` : 45 captures |
-| A7  | Un champ obligatoire affiche `required-indicator` (`*`) après son libellé, masqué aux technologies d'assistance             | Story `Required` de `text-field`, et `field-base.test.ts`       |
+| Id  | Correction                                                                                                                  | Vérification                                                                          |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A1  | `FieldBase` active `:state(user-invalid)` par `customStates`, pendant qu'une erreur s'affiche, comme `:user-invalid`        | `packages/components/src/components/field/field-base.test.ts`                         |
+| A2  | `scripts/pack-manifest.mjs` retire la condition `@unicorne/source` au `prepack`, et rend le `package.json` au `postpack`    | `npm run example` refuse une archive qui la garde                                     |
+| A3  | `designSystem()` appelle `forDesignSystem()` sur chaque classe. `Icon` la surcharge : le registre ne nomme aucun composant  | `packages/components/src/registry/design-system.test.ts`                              |
+| A4  | `button` soumet par un `<button>` natif masqué, qui porte son `name` et sa `value`. `click()` sur l'hôte agit comme un clic | `packages/components/src/components/button/button.test.ts`                            |
+| A6  | Chaque story est comparée à sa capture de référence, dans Chromium sous Linux. `npm run screenshots` les régénère           | `npx vitest run --configLoader native --project "storybook (chromium)"` : 45 captures |
+| A7  | Un champ obligatoire affiche `required-indicator` (`*`) après son libellé, masqué aux technologies d'assistance             | Story `Required` de `text-field`, et `field-base.test.ts`                             |
 
 - **A6 :** les captures dépendent des polices du système. Elles sont faites sous WSL, avec Liberation Sans à la place de Helvetica Neue. Le premier passage de la CI sur `ubuntu-latest` les confirme ou les remplace.
 - **A4 :** le `submitter` de l'événement `submit` est le bouton natif masqué, pas `u-button`. Il quitte le formulaire après l'événement.
@@ -180,7 +180,7 @@ Les efforts sont S (moins de 2 jours), M (une semaine) et L (deux à trois semai
 - **Ruptures pour les marques :** les membres `protected` de `withListbox` et de `withAnchoredPopover` changent. ACME n'en surcharge aucun.
 - **Effort :** L.
 - **Risque :** moyen. Les 7 stories et les tests d'ACME et de l'application Vue doivent passer sans changement.
-- **Critère de fin :** `npx vitest run --project unit packages/components/src/state` passe dans Node, `npm run check` et `npm run example` passent, et `autocomplete` pèse au plus 7,5 kB en gzip sans Lit.
+- **Critère de fin :** `npx vitest run --configLoader native --project unit packages/components/src/state` passe dans Node, `npm run check` et `npm run example` passent, et `autocomplete` pèse au plus 7,5 kB en gzip sans Lit.
 
 ### Étape 6 — Généraliser les contrôleurs et le contrat de rendu serveur
 
@@ -190,7 +190,7 @@ Les efforts sont S (moins de 2 jours), M (une semaine) et L (deux à trois semai
 - **Ruptures pour les marques :** `withCommands`, `withExitTransition`, `withAnchoredPopover` et `withListbox` sortent des exports. Un composant de marque crée un contrôleur.
 - **Effort :** M.
 - **Risque :** moyen. `modal` a 12 stories, dont la sortie animée dans Firefox et WebKit.
-- **Critère de fin :** `npx vitest run --project ssr` rend et hydrate les 8 composants sans erreur, dans les trois moteurs.
+- **Critère de fin :** `npx vitest run --configLoader native --project ssr` rend et hydrate les 8 composants sans erreur, dans les trois moteurs.
 
 ### Étape 7 — Types pour Vue
 
@@ -210,7 +210,7 @@ Les efforts sont S (moins de 2 jours), M (une semaine) et L (deux à trois semai
 - **Ruptures pour les marques :** aucune. `version` est une option de plus.
 - **Effort :** S.
 - **Risque :** faible.
-- **Critère de fin :** `npx vitest run packages/components/src/registry` passe avec un test qui enregistre ACME sous `acme` et `acme2`.
+- **Critère de fin :** `npx vitest run --configLoader native packages/components/src/registry` passe avec un test qui enregistre ACME sous `acme` et `acme2`.
 
 ### Étape 9 — Accessibilité des formulaires
 

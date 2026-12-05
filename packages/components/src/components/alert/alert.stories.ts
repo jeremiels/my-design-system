@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect } from "storybook/test";
 import type { Icon } from "../icon/icon";
@@ -7,7 +7,7 @@ import type { Alert } from "./alert";
 
 const meta = preview.meta({
   title: "Components/Alert",
-  component: "u-alert",
+  component: tag("alert"),
   tags: ["autodocs"],
   argTypes: {
     variant: {
@@ -58,7 +58,7 @@ export const Variants = meta.story({
     <u-alert variant="danger">This is an error alert.</u-alert>
   `,
   play: async ({ canvasElement }) => {
-    const alerts = [...canvasElement.querySelectorAll<Alert>("u-alert")];
+    const alerts = [...canvasElement.querySelectorAll<Alert>(css("u-alert"))];
     await Promise.all(alerts.map((alert) => alert.updateComplete));
     const inner = alerts.map((alert) => alert.shadowRoot!.querySelector(".alert")!);
     // warning/danger interrupt (role="alert"); information/success are polite.

@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, waitFor } from "storybook/test";
 import type { DateField } from "./date-field";
 
 const meta = preview.meta({
   title: "Components/Date field",
-  component: "u-date-field",
+  component: tag("date-field"),
   tags: ["autodocs"],
   argTypes: {
     required: { control: "boolean" },
@@ -49,7 +49,7 @@ export const Default = meta.story({
     ></u-date-field>
   `,
   play: async ({ canvasElement }) => {
-    const field = canvasElement.querySelector<DateField>("u-date-field")!;
+    const field = canvasElement.querySelector<DateField>(css("u-date-field"))!;
     await field.updateComplete;
     const input = field.shadowRoot!.querySelector("input")!;
     expect(input.type).toBe("date");
@@ -77,7 +77,7 @@ export const Bounds = meta.story({
     </form>
   `,
   play: async ({ canvasElement }) => {
-    const field = canvasElement.querySelector<DateField>("u-date-field")!;
+    const field = canvasElement.querySelector<DateField>(css("u-date-field"))!;
     await field.updateComplete;
     expect(canvasElement.querySelector("form")!.checkValidity()).toBe(false);
     await waitFor(() =>

@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ListboxSelectEvent } from "../../events/listbox-select";
 import type { Modal } from "../modal/modal";
@@ -28,7 +28,7 @@ const cities = [
 ].map((city) => ({ value: city }));
 
 /** The field of the story, once rendered, and its inner elements. */
-async function fieldIn(canvasElement: HTMLElement, selector = "u-autocomplete") {
+async function fieldIn(canvasElement: HTMLElement, selector = css("u-autocomplete")) {
   const field = canvasElement.querySelector<Autocomplete>(selector)!;
   await field.updateComplete;
   const shadow = field.shadowRoot!;
@@ -80,7 +80,7 @@ async function transitionsEnd(popup: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Autocomplete",
-  component: "u-autocomplete",
+  component: tag("autocomplete"),
   tags: ["autodocs"],
   argTypes: {
     filter: { control: { type: "select" }, options: ["contains", "starts-with", "none"] },
@@ -394,7 +394,7 @@ export const InModal = meta.story({
     </u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const { field, input, popup } = await fieldIn(canvasElement);
     const dialog = modal.shadowRoot!.querySelector("dialog")!;

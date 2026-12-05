@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Details } from "./details";
 
 const meta = preview.meta({
   title: "Components/Details",
-  component: "u-details",
+  component: tag("details"),
   tags: ["autodocs"],
   argTypes: {
     open: { control: "boolean" },
@@ -38,7 +38,7 @@ export const Default = meta.story({
     </u-details>
   `,
   play: async ({ canvasElement }) => {
-    const details = canvasElement.querySelector<Details>("u-details")!;
+    const details = canvasElement.querySelector<Details>(css("u-details"))!;
     await details.updateComplete;
     const summary = details.shadowRoot!.querySelector("summary")!;
     expect(summary).toHaveAccessibleName("Shipping");
@@ -68,7 +68,7 @@ export const Accordion = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const all = [...canvasElement.querySelectorAll<Details>("u-details")];
+    const all = [...canvasElement.querySelectorAll<Details>(css("u-details"))];
     await Promise.all(all.map((details) => details.updateComplete));
     all[1]!.open = true;
     await waitFor(() => expect(all.map((details) => details.open)).toEqual([false, true, false]));

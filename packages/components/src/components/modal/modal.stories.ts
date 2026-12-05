@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Button } from "../button/button";
 import type { Icon } from "../icon/icon";
@@ -7,7 +7,7 @@ import type { Modal } from "./modal";
 
 const meta = preview.meta({
   title: "Components/Modal",
-  component: "u-modal",
+  component: tag("modal"),
   tags: ["autodocs"],
   argTypes: {
     open: { control: "boolean" },
@@ -61,7 +61,7 @@ function closeButton(modal: Modal): HTMLButtonElement {
  * after the play function, would measure the contrast of a fading modal.
  */
 async function transitionsEnd(root: Element) {
-  const animations = [...root.querySelectorAll<Modal>("u-modal")].flatMap(
+  const animations = [...root.querySelectorAll<Modal>(css("u-modal"))].flatMap(
     (modal) => modal.shadowRoot?.querySelector("dialog")?.getAnimations({ subtree: true }) ?? [],
   );
   await Promise.allSettled(animations.map((animation) => animation.finished));
@@ -86,7 +86,7 @@ export const Default = meta.story({
     </u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector("u-modal");
+    const modal = canvasElement.querySelector(css("u-modal"));
     expect(modal).toBeTruthy();
     expect(modal?.getAttribute("open")).toBeNull();
   },
@@ -109,7 +109,7 @@ export const Opened = meta.story({
     <u-modal id="modal" open label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     expect(modal.getAttribute("open")).toBe("");
     const dialog = modal.shadowRoot!.querySelector("dialog")!;
@@ -143,7 +143,7 @@ export const CloseButton = meta.story({
     <u-modal id="fermer" open label="Exemple" close-label="Fermer">Contenu de la modale</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const icon = modal.shadowRoot!.querySelector<Icon>('[part~="close-icon"]')!;
     await icon.updateComplete;
@@ -176,7 +176,7 @@ export const HiddenTitle = meta.story({
     </u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const dialog = modal.shadowRoot!.querySelector("dialog")!;
     const heading = modal.shadowRoot!.querySelector<HTMLElement>('[part~="heading"]')!;
@@ -202,8 +202,8 @@ export const OpeningModal = meta.story({
     <u-modal id="modal" label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
-    const trigger = canvasElement.querySelector<Button>("u-button")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
+    const trigger = canvasElement.querySelector<Button>(css("u-button"))!;
     await trigger.updateComplete;
     expect(modal.open).toBe(false);
 
@@ -234,7 +234,7 @@ export const NativeInvoker = meta.story({
     <u-modal id="modal" label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
 
     await userEvent.click(canvasElement.querySelector("button")!);
@@ -262,7 +262,7 @@ export const ProgrammaticApi = meta.story({
     <u-modal id="modal" label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const dialog = modal.shadowRoot!.querySelector("dialog")!;
     const onClose = fn();
@@ -303,7 +303,7 @@ export const ClosingModal = meta.story({
     <u-modal id="modal" open label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const dialog = modal.shadowRoot!.querySelector("dialog")!;
     const onCancel = fn();
@@ -377,9 +377,9 @@ export const CloseCommands = meta.story({
     </u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
-    const [cancel, remove] = canvasElement.querySelectorAll<Button>("u-modal > u-button");
+    const [cancel, remove] = canvasElement.querySelectorAll<Button>(css("u-modal > u-button"));
     await remove.updateComplete;
     const onCancel = fn();
     const onClose = fn();
@@ -471,7 +471,7 @@ export const Autofocus = meta.story({
     </u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
 
     modal.showModal();
@@ -498,7 +498,7 @@ export const ExitTransition = meta.story({
     <u-modal id="modal" open label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const dialog = modal.shadowRoot!.querySelector("dialog")!;
     const onClose = fn();
@@ -541,7 +541,7 @@ export const MovedWhileOpen = meta.story({
     <u-modal id="modal" open label=${args.label}>${args.slot}</u-modal>
   `,
   play: async ({ canvasElement }) => {
-    const modal = canvasElement.querySelector<Modal>("u-modal")!;
+    const modal = canvasElement.querySelector<Modal>(css("u-modal"))!;
     await modal.updateComplete;
     const dialog = modal.shadowRoot!.querySelector("dialog")!;
     const onClose = fn();

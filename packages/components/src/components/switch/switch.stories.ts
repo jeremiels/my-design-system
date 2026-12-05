@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent } from "storybook/test";
 import type { Switch } from "./switch";
 
 const meta = preview.meta({
   title: "Components/Switch",
-  component: "u-switch",
+  component: tag("switch"),
   tags: ["autodocs"],
   argTypes: {
     checked: { control: "boolean" },
@@ -46,7 +46,7 @@ export const Default = meta.story({
     ></u-switch>
   `,
   play: async ({ canvasElement }) => {
-    const control = canvasElement.querySelector<Switch>("u-switch")!;
+    const control = canvasElement.querySelector<Switch>(css("u-switch"))!;
     await control.updateComplete;
     const input = control.shadowRoot!.querySelector<HTMLInputElement>('[part~="input"]')!;
     expect(input).toHaveRole("switch");
@@ -77,7 +77,7 @@ export const States = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const switches = [...canvasElement.querySelectorAll<Switch>("u-switch")];
+    const switches = [...canvasElement.querySelectorAll<Switch>(css("u-switch"))];
     await Promise.all(switches.map((control) => control.updateComplete));
     const thumbs = switches.map(
       (control) =>

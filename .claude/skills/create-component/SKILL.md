@@ -44,8 +44,10 @@ Lancez `npm run tokens`, puis `npm run analyze`. Relisez le diff de `custom-elem
 
 Écrivez `<nom>.stories.ts` à côté de la classe, sur le modèle de `button.stories.ts` :
 
-- `component: "u-<nom>"` : les autodocs et les controls viennent du manifest.
-- Le panneau Actions affiche les événements `@fires` du composant de la story (`.storybook/actions.ts`). N'écrivez aucun écouteur pour lui.
+- Les stories sont rejouées sous le préfixe de chaque marque ([ADR 0054](docs/adr/0054-outils-partages-avec-les-marques.mdx)). Importez `html`, `tag` et `css` de `@unicorne/config/storybook/stories`, jamais `html` de `lit`.
+- `component: tag("<nom>")` : les autodocs et les controls viennent du manifest.
+- Une play function cherche un élément avec `css("u-<nom>")`, et compare un texte à la propriété du composant (`loadingLabel`), jamais à un texte anglais.
+- Le panneau Actions affiche les événements `@fires` du composant de la story (`packages/config/src/storybook/actions.ts`). N'écrivez aucun écouteur pour lui.
 - Une story par état utile.
 - Des fonctions `play` qui vérifient le comportement et le rendu : feuilles adoptées, rôles, événements. Elles tournent dans Chromium, Firefox et WebKit.
 

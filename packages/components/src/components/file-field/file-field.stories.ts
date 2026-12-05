@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Tag } from "../tag/tag";
 import type { FileField } from "./file-field";
 
 const meta = preview.meta({
   title: "Components/File field",
-  component: "u-file-field",
+  component: tag("file-field"),
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -40,7 +40,7 @@ function choose(input: HTMLInputElement, files: File[]) {
 
 /** The field of the story, once rendered, and its inner elements. */
 async function fieldIn(canvasElement: HTMLElement) {
-  const field = canvasElement.querySelector<FileField>("u-file-field")!;
+  const field = canvasElement.querySelector<FileField>(css("u-file-field"))!;
   await field.updateComplete;
   return {
     field,

@@ -1,21 +1,22 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect } from "storybook/test";
-import { Icon } from "./icon";
+import type { Icon } from "./icon";
 
-const names = Object.keys(Icon.icons);
+// The icons of the design system the stories play in: its icon class is registered.
+const names = Object.keys((customElements.get(tag("icon")) as typeof Icon).icons);
 
 /** Renders every icon of the canvas, loads included. */
 async function rendered(canvasElement: HTMLElement): Promise<Icon[]> {
-  const icons = [...canvasElement.querySelectorAll<Icon>("u-icon")];
+  const icons = [...canvasElement.querySelectorAll<Icon>(css("u-icon"))];
   await Promise.all(icons.map((icon) => icon.updateComplete));
   return icons;
 }
 
 const meta = preview.meta({
   title: "Components/Icon",
-  component: "u-icon",
+  component: tag("icon"),
   tags: ["autodocs"],
   argTypes: {
     name: { control: { type: "select" }, options: names },

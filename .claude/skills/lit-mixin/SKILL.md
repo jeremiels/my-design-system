@@ -134,7 +134,7 @@ export function withDisabled<T extends Constructor<LitElement>>(Base: T) {
 
 ```sh
 npx tsc -p tsconfig.json --noEmit
-npx vitest run --project unit packages/components/src/state   # les fonctions d'état, dans Node
+npx vitest run --configLoader native --project unit packages/components/src/state   # les fonctions d'état, dans Node
 npm run analyze   # les membres d'un mixin apparaissent sur les composants qui l'appliquent
-npx vitest run    # les contrôleurs dans Chromium, le rendu serveur et les stories dans 3 moteurs
+npx vitest run --configLoader native    # les contrôleurs dans Chromium, le rendu serveur et les stories dans 3 moteurs
 ```

@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Progress } from "./progress";
 
 const meta = preview.meta({
   title: "Components/Progress",
-  component: "u-progress",
+  component: tag("progress"),
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -19,7 +19,7 @@ const meta = preview.meta({
 
 /** The bar of the story's progress, once rendered. */
 async function trackOf(canvasElement: HTMLElement) {
-  const progress = canvasElement.querySelector<Progress>("u-progress")!;
+  const progress = canvasElement.querySelector<Progress>(css("u-progress"))!;
   await progress.updateComplete;
   return {
     progress,

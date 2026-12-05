@@ -1,14 +1,14 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Checkbox } from "../checkbox/checkbox";
 import type { CheckboxGroup } from "./checkbox-group";
 
 /** The group of the story and its checkboxes, once rendered. */
-async function groupIn(canvasElement: HTMLElement, selector = "u-checkbox-group") {
+async function groupIn(canvasElement: HTMLElement, selector = css("u-checkbox-group")) {
   const group = canvasElement.querySelector<CheckboxGroup>(selector)!;
-  const boxes = [...group.querySelectorAll<Checkbox>("u-checkbox")];
+  const boxes = [...group.querySelectorAll<Checkbox>(css("u-checkbox"))];
   await Promise.all([group, ...boxes].map((element) => element.updateComplete));
   await group.updateComplete;
   return { group, boxes };
@@ -16,7 +16,7 @@ async function groupIn(canvasElement: HTMLElement, selector = "u-checkbox-group"
 
 const meta = preview.meta({
   title: "Components/Checkbox group",
-  component: "u-checkbox-group",
+  component: tag("checkbox-group"),
   tags: ["autodocs"],
   argTypes: {
     orientation: { control: { type: "select" }, options: ["vertical", "horizontal"] },

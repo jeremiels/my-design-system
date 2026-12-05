@@ -1,0 +1,18 @@
+# What ACME's install and build write: neither committed, nor linted, nor formatted.
+node_modules
+dist
+storybook-static
+.base
+*.tgz
+.vitest
+coverage
+
+# Generated before the build: the manifests, the token sheets, the icons.
+custom-elements.json
+token-manifest.json
+icon-manifest.json
+a2ui-catalog.json
+src/theme.css
+src/**/*.tokens.css
+src/icons/
+tokens/.*.resolver.json

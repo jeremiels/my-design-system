@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { TabPanel } from "../tab-panel/tab-panel";
@@ -8,9 +8,9 @@ import type { Tabs } from "./tabs";
 
 /** The tabs of the story, once rendered. */
 async function tabsIn(canvasElement: HTMLElement) {
-  const tabs = canvasElement.querySelector<Tabs>("u-tabs")!;
-  const tabList = [...tabs.querySelectorAll<Tab>("u-tab")];
-  const panels = [...tabs.querySelectorAll<TabPanel>("u-tab-panel")];
+  const tabs = canvasElement.querySelector<Tabs>(css("u-tabs"))!;
+  const tabList = [...tabs.querySelectorAll<Tab>(css("u-tab"))];
+  const panels = [...tabs.querySelectorAll<TabPanel>(css("u-tab-panel"))];
   await Promise.all([tabs, ...tabList, ...panels].map((element) => element.updateComplete));
   await tabs.updateComplete;
   return { tabs, tabList, panels };
@@ -18,8 +18,8 @@ async function tabsIn(canvasElement: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Tabs",
-  component: "u-tabs",
-  subcomponents: { Tab: "u-tab", TabPanel: "u-tab-panel" },
+  component: tag("tabs"),
+  subcomponents: { Tab: tag("tab"), TabPanel: tag("tab-panel") },
   tags: ["autodocs"],
   argTypes: {
     orientation: { control: { type: "select" }, options: ["horizontal", "vertical"] },

@@ -1,0 +1,33 @@
+{
+  // The TypeScript of a design system built on the base (ADR 0054): Lit's
+  // legacy decorators, strict, and erasable syntax only, so that Node runs a
+  // config or a plugin as-is. A design system extends it:
+  // `"extends": "@unicorne/config/tsconfig.json"`, then adds its `include`,
+  // and overrides any option.
+  "compilerOptions": {
+    "target": "ES2022",
+    // Lit's legacy decorators (`@property()`), as the base's classes use them.
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    // Plugins and configs import each other as .ts: Node runs them as-is.
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  }
+}

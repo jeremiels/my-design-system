@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect } from "storybook/test";
 import type { Button } from "../button/button";
@@ -7,7 +7,7 @@ import type { Toolbar } from "./toolbar";
 
 const meta = preview.meta({
   title: "Components/Toolbar",
-  component: "u-toolbar",
+  component: tag("toolbar"),
   tags: ["autodocs"],
   argTypes: {
     orientation: { control: { type: "select" }, options: ["horizontal", "vertical"] },
@@ -41,8 +41,8 @@ export const Default = meta.story({
     </u-toolbar>
   `,
   play: async ({ canvasElement }) => {
-    const toolbar = canvasElement.querySelector<Toolbar>("u-toolbar")!;
-    const buttons = [...toolbar.querySelectorAll<Button>("u-button")];
+    const toolbar = canvasElement.querySelector<Toolbar>(css("u-toolbar"))!;
+    const buttons = [...toolbar.querySelectorAll<Button>(css("u-button"))];
     await Promise.all([toolbar, ...buttons].map((element) => element.updateComplete));
     await toolbar.updateComplete;
     expect(toolbar.shadowRoot!.querySelector('[part~="toolbar"]')).toHaveAccessibleName("Format");

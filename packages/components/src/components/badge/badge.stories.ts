@@ -1,11 +1,11 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect } from "storybook/test";
 import type { Badge } from "./badge";
 
 const meta = preview.meta({
   title: "Components/Badge",
-  component: "u-badge",
+  component: tag("badge"),
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -27,7 +27,7 @@ export const Variants = meta.story({
     </ul>
   `,
   play: async ({ canvasElement }) => {
-    const badges = [...canvasElement.querySelectorAll<Badge>("u-badge")];
+    const badges = [...canvasElement.querySelectorAll<Badge>(css("u-badge"))];
     await Promise.all(badges.map((badge) => badge.updateComplete));
     const backgrounds = badges.map(
       (badge) =>

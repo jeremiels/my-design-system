@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { Drawer } from "./drawer";
 
@@ -19,7 +19,7 @@ async function settled(drawer: Drawer) {
 
 const meta = preview.meta({
   title: "Components/Drawer",
-  component: "u-drawer",
+  component: tag("drawer"),
   tags: ["autodocs"],
   argTypes: {
     placement: { control: { type: "select" }, options: ["start", "end"] },
@@ -54,10 +54,10 @@ export const Default = meta.story({
     </u-drawer>
   `,
   play: async ({ canvasElement }) => {
-    const drawer = canvasElement.querySelector<Drawer>("u-drawer")!;
+    const drawer = canvasElement.querySelector<Drawer>(css("u-drawer"))!;
     await drawer.updateComplete;
     await userEvent.click(
-      canvasElement.querySelector("u-button")!.shadowRoot!.querySelector("button")!,
+      canvasElement.querySelector(css("u-button"))!.shadowRoot!.querySelector("button")!,
     );
     await waitFor(() => expect(drawer.open).toBe(true));
     await settled(drawer);
@@ -79,7 +79,7 @@ export const End = meta.story({
     </u-drawer>
   `,
   play: async ({ canvasElement }) => {
-    const drawer = canvasElement.querySelector<Drawer>("u-drawer")!;
+    const drawer = canvasElement.querySelector<Drawer>(css("u-drawer"))!;
     await drawer.updateComplete;
     await settled(drawer);
     const box = drawer.shadowRoot!.querySelector("dialog")!.getBoundingClientRect();

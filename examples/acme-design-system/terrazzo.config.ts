@@ -8,7 +8,8 @@ import { defineConfig } from "@terrazzo/cli";
 // tokens/.
 import { brandResolver, tokenManifest, tokensCss } from "@unicorne/tokens/terrazzo-plugin";
 
-const components = {
+// Typed: the sheets and the manifest read the prefix of a component's tokens.
+const components: Record<string, { file: string; prefix?: string }> = {
   button: { file: "components/acme-button/acme-button.tokens.css" },
   card: { file: "components/acme-card/acme-card.tokens.css", prefix: "acme" },
 };

@@ -1,24 +1,25 @@
 // The Actions panel shows the events the story's component documents
-// (`@fires`, custom-elements.json), and nothing else: its public events.
+// (`@fires`, in the Custom Elements Manifest), and nothing else: its public
+// events. The manifest is the design system's (`unicornePreview()`).
 import type { Decorator } from "@storybook/web-components-vite";
 import { action } from "storybook/actions";
-import manifest from "../packages/components/custom-elements.json";
+import type { Manifest } from "./manifest.ts";
 
-interface Declaration {
-  tagName?: string;
-  events?: { name: string }[];
+/** The documented events of each component, by tag (`acme-button`). */
+let events = new Map<string, string[]>();
+
+/** Sets the manifest whose events the panel logs. Called by `unicornePreview()`. */
+export function setEventsManifest(manifest: Manifest): void {
+  events = new Map(
+    manifest.modules
+      .flatMap((module) => module.declarations ?? [])
+      .filter((declaration) => declaration.tagName)
+      .map((declaration) => [
+        declaration.tagName!,
+        (declaration.events ?? []).map((event) => event.name),
+      ]),
+  );
 }
-
-/** The documented events of each component, by tag (`u-button`). */
-const events = new Map(
-  (manifest.modules as { declarations?: Declaration[] }[])
-    .flatMap((module) => module.declarations ?? [])
-    .filter((declaration) => declaration.tagName)
-    .map((declaration) => [
-      declaration.tagName!,
-      (declaration.events ?? []).map((event) => event.name),
-    ]),
-);
 
 /** Removes the listeners of the story last rendered in each root. */
 const detach = new WeakMap<HTMLElement, () => void>();

@@ -7,3 +7,12 @@ declare module "@storybook/web-components/entry-preview-argtypes" {
   export const parameters: Parameters;
   export const argTypesEnhancers: ArgTypesEnhancer<WebComponentsRenderer>[];
 }
+
+// The DSDS entries of the design system's components, written by the Vite
+// plugin of `unicorneMain({ dsds })` (src/storybook/main.ts).
+declare module "virtual:unicorne/dsds" {
+  import type { ComponentEntry } from "@unicorne/config/storybook/guidelines";
+
+  const entries: ComponentEntry[];
+  export default entries;
+}

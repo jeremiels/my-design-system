@@ -1,12 +1,12 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { expect, fn, userEvent } from "storybook/test";
 import type { Button } from "../button/button";
 import type { Pagination } from "./pagination";
 
 const meta = preview.meta({
   title: "Components/Pagination",
-  component: "u-pagination",
+  component: tag("pagination"),
   tags: ["autodocs"],
   args: {
     page: 6,
@@ -31,14 +31,16 @@ export const Default = meta.story({
   },
   render: (args) => html`<u-pagination page=${args.page} pages=${args.pages}></u-pagination>`,
   play: async ({ canvasElement }) => {
-    const pagination = canvasElement.querySelector<Pagination>("u-pagination")!;
+    const pagination = canvasElement.querySelector<Pagination>(css("u-pagination"))!;
     await pagination.updateComplete;
     const onChange = fn();
     pagination.addEventListener("change", onChange);
     // Its buttons are `u-button` elements; the native control carries the name.
     const next = pagination.shadowRoot!.querySelector<Button>(".button--next")!;
     await next.updateComplete;
-    await expect(next.shadowRoot!.querySelector("button")!).toHaveAccessibleName("Next page");
+    await expect(next.shadowRoot!.querySelector("button")!).toHaveAccessibleName(
+      pagination.nextPageLabel,
+    );
     await userEvent.click(next);
     expect(pagination.page).toBe(7);
     expect(onChange).toHaveBeenCalledOnce();
@@ -62,7 +64,7 @@ export const Ends = meta.story({
     </div>
   `,
   play: async ({ canvasElement }) => {
-    const [first] = [...canvasElement.querySelectorAll<Pagination>("u-pagination")];
+    const [first] = [...canvasElement.querySelectorAll<Pagination>(css("u-pagination"))];
     await first!.updateComplete;
     expect(first!.shadowRoot!.querySelector<HTMLButtonElement>(".button--previous")!.disabled).toBe(
       true,

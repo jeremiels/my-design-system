@@ -1,5 +1,5 @@
 import preview from "#.storybook/preview";
-import { html } from "lit";
+import { css, html, tag } from "@unicorne/config/storybook/stories";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Button } from "../button/button";
@@ -8,8 +8,8 @@ import type { Menu } from "./menu";
 
 /** The menu of the story and its items, once rendered. */
 async function menuIn(canvasElement: HTMLElement) {
-  const menu = canvasElement.querySelector<Menu>("u-menu")!;
-  const items = [...menu.querySelectorAll<MenuItem>("u-menu-item")];
+  const menu = canvasElement.querySelector<Menu>(css("u-menu"))!;
+  const items = [...menu.querySelectorAll<MenuItem>(css("u-menu-item"))];
   await Promise.all([menu, ...items].map((element) => element.updateComplete));
   // The trigger is a `u-button`; its native control carries the name and the ARIA.
   const trigger = menu.shadowRoot!.querySelector<Button>('[part~="trigger"]')!;
@@ -38,8 +38,8 @@ async function popupSettled(popup: HTMLElement) {
 
 const meta = preview.meta({
   title: "Components/Menu",
-  component: "u-menu",
-  subcomponents: { MenuItem: "u-menu-item" },
+  component: tag("menu"),
+  subcomponents: { MenuItem: tag("menu-item") },
   tags: ["autodocs"],
   argTypes: {
     disabled: { control: "boolean" },
@@ -133,9 +133,9 @@ export const Choices = meta.story({
     </u-menu>
   `,
   play: async ({ canvasElement }) => {
-    const menu = canvasElement.querySelector<Menu>("u-menu")!;
+    const menu = canvasElement.querySelector<Menu>(css("u-menu"))!;
     await menu.updateComplete;
-    const items = [...menu.querySelectorAll<MenuItem>("u-menu-item")];
+    const items = [...menu.querySelectorAll<MenuItem>(css("u-menu-item"))];
     await Promise.all(items.map((item) => item.updateComplete));
     expect(items.map((item) => item.getAttribute("role"))).toEqual([
       "menuitemcheckbox",
