@@ -63,6 +63,11 @@ export interface EditorOptions extends RepositoryOptions {
   readonly root: string | URL;
   /** The OAuth exchange service of GitHub, as Sveltia CMS's: without it, a token signs in. */
   readonly auth?: AuthOptions;
+  /**
+   * The root DSDS document, which lists the pages: a new page goes in
+   * `pages/` beside it. Found beside the folder of the pages by default.
+   */
+  readonly document?: string | URL;
 }
 
 /** A site, ready to render or build. */

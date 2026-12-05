@@ -95,7 +95,7 @@ export function layout(
   </${page}>`;
 }
 
-function sideNavigation(context: SiteContext, section: NavigationItem, path: string) {
+export function sideNavigation(context: SiteContext, section: NavigationItem, path: string) {
   const nav = tagOf(context, "side-nav");
   const navItem = tagOf(context, "side-nav-item");
   const item = (child: NavigationItem): TemplateResult =>

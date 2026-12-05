@@ -135,7 +135,13 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
       pageScripts: new Map(editorScript ? [["editeur/", [url(editorScript.fileName)]]] : []),
     });
     if (site.options.editor) {
-      const data = editorData(await site.docs(), site.options.editor, base, site.texts);
+      const data = editorData(
+        await site.docs(),
+        site.options.editor,
+        site.options.navigation,
+        base,
+        site.texts,
+      );
       await mkdir(join(options.outDir, "editeur"), { recursive: true });
       await writeFile(join(options.outDir, "editeur", "editor.json"), JSON.stringify(data));
     }

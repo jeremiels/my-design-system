@@ -187,14 +187,20 @@ try {
 
     // The editor: ACME's page, edited beside its preview, then proposed.
     const files = Object.fromEntries(
-      globSync(["pages/**/*", "src/components/*/*.dsds.yaml", "src/components/*/examples/*"], {
-        cwd: repository,
-        withFileTypes: true,
-      })
+      globSync(
+        [
+          "design-system.dsds.yaml",
+          "navigation.yaml",
+          "pages/**/*",
+          "src/components/*/*.dsds.yaml",
+          "src/components/*/examples/*",
+        ],
+        { cwd: repository, withFileTypes: true },
+      )
         .filter((entry) => entry.isFile())
         .map((entry) => {
           const path = relative(repository, join(entry.parentPath, entry.name));
-          return [path, readFileSync(join(repository, path), "utf8")];
+          return [path, readFileSync(join(repository, path))];
         }),
     );
     const github = new FakeGitHub({ repository: "acme/acme-design-system", files });
@@ -212,7 +218,7 @@ try {
       await route.fulfill({
         status: answer.status,
         contentType: answer.contentType,
-        body: answer.body,
+        body: typeof answer.body === "string" ? answer.body : Buffer.from(answer.body),
       });
     });
     await editor.goto(`${origin}/editeur/`);
@@ -223,8 +229,9 @@ try {
     const options = await editor.getByRole("option").allTextContents();
     record(
       `${engine}: the editor opens ACME's documents only`,
-      options.length > 0 && options.every((option) => /Présenter une offre|Card/.test(option)),
-      options.join(", "),
+      options.length > 0 &&
+        options.every((option) => /^Navigation$|Présenter une offre|Card/.test(option.trim())),
+      options.map((option) => option.trim()).join(", "),
     );
     await editor.getByRole("option", { name: /Présenter une offre/ }).click();
     const preview = editor.getByRole("region", { name: "Aperçu" });
@@ -236,12 +243,36 @@ try {
     await editor.getByRole("button", { name: "Enregistrer et proposer" }).click();
     await editor.getByText(/Enregistré dans la proposition n° 1/).waitFor();
     const saved = github.file("docs/presenter-une-offre", "pages/presenter-une-offre.dsds.yaml");
-    const before = files["pages/presenter-une-offre.dsds.yaml"].split("\n");
+    const before = files["pages/presenter-une-offre.dsds.yaml"].toString().split("\n");
     const changed = saved.split("\n").filter((line, index) => line !== before[index]);
     record(
       `${engine}: the editor proposes one changed line, in a pull request`,
       changed.length === 1 && changed[0].endsWith("Toujours.") && github.pulls.length === 1,
       `${changed.join(" | ")} · ${github.pulls.map(({ head }) => head).join(", ")}`,
+    );
+
+    // A new page of ACME: its file, its ref in the root document, its place in the navigation.
+    await editor.getByRole("button", { name: "Nouvelle page" }).click();
+    await editor.getByRole("textbox", { name: "Titre de la page" }).fill("Écrire un prix");
+    await editor.getByRole("combobox", { name: "Place dans la navigation" }).click();
+    await editor.getByRole("option", { name: "Patterns" }).click();
+    await editor.getByRole("button", { name: "Créer la page" }).click();
+    await editor.getByRole("textbox", { name: "Contenu de la page" }).click();
+    await editor.keyboard.type("Un prix s'écrit toutes taxes comprises.");
+    await preview.getByText("Un prix s'écrit toutes taxes comprises.").waitFor();
+    await editor.getByRole("button", { name: "Enregistrer et proposer" }).click();
+    await editor.getByText(/Enregistré dans la proposition n° 2/).waitFor();
+    const branch = "docs/ecrire-un-prix";
+    const created = github.file(branch, "pages/ecrire-un-prix.dsds.yaml") ?? "";
+    const rootDocument = github.file(branch, "design-system.dsds.yaml") ?? "";
+    const navigationFile = github.file(branch, "navigation.yaml") ?? "";
+    record(
+      `${engine}: the editor creates a page, listed and placed in the navigation, in one commit`,
+      created.includes("description: Un prix s'écrit toutes taxes comprises.") &&
+        rootDocument.includes("  - href: ./pages/ecrire-un-prix.dsds.yaml") &&
+        navigationFile.includes("    - page: ecrire-un-prix") &&
+        github.commits.length === 2,
+      `${branch} · ${github.commits.join(", ")}`,
     );
     record(
       `${engine}: the editor runs without error`,

@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, puis le premier jalon de l'éditeur
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, puis les deux premiers jalons de l'éditeur
 
 ## Contexte
 
@@ -826,6 +826,31 @@ Ce que l'éditeur ne fait pas encore :
 - les bascules de thème et de direction de l'aperçu, et `check` sur un fragment pendant la saisie ;
 - la liste des brouillons de toutes les PR, leur relecture et leur CI ;
 - la validation par le schéma DSDS dans le navigateur : la CI de la PR la fait ;
+- les blocs d'une marque, et les branches de maintenance (troisième jalon).
+
+## Mise en œuvre du 5 décembre 2026 : le deuxième jalon de l'éditeur
+
+L'éditeur a son deuxième jalon de la D9. La [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs) le décrit.
+
+- **Nouvelle page :** un titre et une place dans la navigation. Son `id` vient du titre. Le premier enregistrement écrit la page dans `pages/`, sa ligne dans les `refs` du document racine et son entrée dans `navigation.yaml`, en un commit (D3).
+- **Brouillons de pages :** une page qui n'existe que sur sa branche `docs/<id>` figure dans la liste des documents.
+- **Navigation :** un document de l'éditeur. Chaque entrée change de type, de page, de libellé ou d'adresse, monte, descend, s'imbrique ou se retire. L'éditeur refuse ce que la construction du site refuse. L'aperçu montre l'en-tête et la navigation latérale.
+- **Tableaux :** un tableau GFM, édité par `prosemirror-tables` : une ligne d'en-tête, des cellules d'une ligne, Tab et Entrée pour passer d'une cellule à l'autre, des boutons pour les lignes et les colonnes. Un tableau aux colonnes alignées par des espaces reste un bloc gardé tel quel.
+- **Images :** une image de `media/`, ou une image ajoutée depuis le disque, de 1 Mo au plus. Son texte alternatif s'écrit dans le bloc. Le commit du document contient l'image.
+- **Exemples :** le titre, ce que montre l'exemple, et le code HTML de son fragment. Un nouvel exemple crée son fragment : `examples/` pour un composant, `media/` pour une page.
+- **`check` dans le navigateur :** `@unicorne/catalog/check` vérifie un fragment pendant la saisie. La lecture des manifests, dans Node, est dans `manifests.ts`. Un exemple sans code, ou que `check` refuse, attend sa correction. Le CSS n'est pas vérifié : l'éditeur n'a pas les tokens.
+- **Aperçu :** il bascule entre clair et sombre, et entre LTR et RTL.
+- **Enregistrement :** un commit contient tous les fichiers changés. L'éditeur vérifie le SHA de chacun avant d'écrire.
+- **YAML :** le commentaire de tête de `navigation.yaml` reste en tête quand sa première entrée change de place.
+- **Tests :** 14 tests dans Chromium, dont le tableau, l'image, l'exemple, la nouvelle page, le brouillon d'une page, la navigation et l'aperçu. Le test du site d'ACME crée une page.
+
+Ce que l'éditeur ne fait pas encore :
+
+- la description des traits d'un composant, et les entrées des tokens ;
+- les règles de `check` d'une marque sur un fragment : celles du socle seulement ;
+- la liste des brouillons de toutes les PR, leur relecture et leur CI ;
+- la validation par le schéma DSDS dans le navigateur : la CI de la PR la fait ;
+- l'alignement des colonnes d'un tableau : l'éditeur garde celui du document ;
 - les blocs d'une marque, et les branches de maintenance (troisième jalon).
 
 ## Conséquences

@@ -8,6 +8,7 @@ import type { SiteTexts } from "../texts.ts";
 import type { AuthOptions } from "./auth.ts";
 import type { EditableDocument } from "./drafts.ts";
 import type { RepositoryOptions } from "./github.ts";
+import type { PageFiles } from "./new-page.ts";
 
 /** The documentation of the preview: its components and its pages, without functions. */
 export type PreviewDocs = Omit<DesignSystemDocs, "importCode"> & {
@@ -21,6 +22,8 @@ export interface EditorData {
   readonly repository: RepositoryOptions;
   readonly auth?: AuthOptions;
   readonly documents: readonly EditableDocument[];
+  /** Where a new page goes; without it, the editor creates none. */
+  readonly pages?: PageFiles;
   readonly docs: PreviewDocs;
   readonly texts: SiteTexts;
 }

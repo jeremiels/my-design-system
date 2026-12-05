@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import type { DesignSystemDocs, IconDoc } from "./model.ts";
 import { normalize } from "./query.ts";
 
@@ -15,18 +14,7 @@ export interface IconManifest {
 }
 
 /** The version of the manifest this catalog reads. */
-const SCHEMA_VERSION = 1;
-
-/** Reads an icon manifest. Throws on a version this catalog doesn't read. */
-export async function readIconManifest(file: string): Promise<IconManifest> {
-  const manifest = JSON.parse(await readFile(file, "utf8")) as IconManifest;
-  if (manifest.schemaVersion !== SCHEMA_VERSION) {
-    throw new Error(
-      `${file}: icon manifest version ${manifest.schemaVersion}; this catalog reads version ${SCHEMA_VERSION}.`,
-    );
-  }
-  return manifest;
-}
+export const ICON_MANIFEST_VERSION = 1;
 
 /** The icons of a manifest, each description through `rename`. */
 export function iconsOfManifest(

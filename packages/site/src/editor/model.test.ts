@@ -201,7 +201,7 @@ describe("the editor's model", () => {
     ]);
   });
 
-  it("keeps a body it cannot edit yet, like a table, as is", () => {
+  it("keeps a body it would not write back as is, like a padded table, as is", () => {
     const source = `kind: entry
 id: tableau
 name: Tableau
@@ -226,6 +226,44 @@ sections:
     expect(changedLines(source, written)).toEqual({
       removed: ["description: Une page avec un tableau."],
       added: ["description: Toujours Une page avec un tableau."],
+    });
+  });
+
+  it("opens a table as cells, and writes back the one cell changed", () => {
+    const source = `kind: entry
+id: tableau
+name: Tableau
+description: Une page avec un tableau.
+sections:
+  - kind: section
+    for: all
+    freeform:
+      - title: Valeurs
+        body: |-
+          | Nom | Valeur |
+          | :--- | ---: |
+          | \`a\` | 1 \\| 2 |
+          | b | <dsds:button> |
+`;
+    const entry = readEntry(source);
+    const doc = toDoc(entry);
+    const table = doc.child(2);
+    expect(table.type.name).toBe("table");
+    expect(table.child(0).child(1).type.name).toBe("table_header");
+    expect(table.child(0).child(1).attrs.align).toBe("right");
+    expect(table.child(1).child(1).textContent).toBe("1 | 2");
+    let cell = -1;
+    doc.descendants((node, pos) => {
+      if (cell < 0 && node.textContent === "b" && node.type.name === "table_cell") {
+        cell = pos;
+      }
+    });
+    const state = EditorState.create({ doc });
+    const tr = state.tr.insertText("2", cell + 2);
+    const { entry: out } = fromDoc(state.apply(tr).doc, entry);
+    expect(changedLines(source, writeEntry(source, out))).toEqual({
+      removed: ["          | b | <dsds:button> |"],
+      added: ["          | b2 | <dsds:button> |"],
     });
   });
 });
