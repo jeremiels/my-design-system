@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12)
 
 ## Contexte
 
@@ -103,15 +103,44 @@ Faits vérifiés dans le schéma DSDS 0.23.1 :
         ou un authenticator sur Cloudflare Workers.
       </td>
       <td>
-        En bêta : la 1.0 est prévue fin 2026. Son mode local passe par l'API File System Access de
-        Chromium, sans proxy.
+        La branche est fixée dans la configuration. L'interface accepte un logo et un titre : ses
+        thèmes sont sur sa feuille de route. L'aperçu est un composant React.
       </td>
     </tr>
     <tr>
       <td>Keystatic</td>
       <td>Dans le dépôt : YAML ou JSON</td>
-      <td>Des branches, par une GitHub App</td>
+      <td>
+        Des branches, par une GitHub App. Un éditeur à blocs, avec un menu `/`, stockable dans le
+        YAML (`fields.mdx.inline`).
+      </td>
       <td>Sa documentation ne cite ni GitHub Enterprise, ni les PR.</td>
+    </tr>
+    <tr>
+      <td>Pages CMS 3</td>
+      <td>Dans le dépôt : Markdown, YAML, JSON ou TOML</td>
+      <td>Un commit par enregistrement. Un menu de branches.</td>
+      <td>
+        Sa documentation ne cite pas GitHub Enterprise. Il retire les clés non déclarées, sauf avec
+        `settings.content.merge`. Aucun aperçu.
+      </td>
+    </tr>
+    <tr>
+      <td>TinaCMS</td>
+      <td>Dans le dépôt : Markdown, MDX ou JSON</td>
+      <td>Des PR, par TinaCloud. Un backend auto-hébergé existe.</td>
+      <td>
+        GitHub Enterprise passe par TinaCloud Enterprise, qui doit joindre le serveur. L'édition
+        visuelle demande un site React.
+      </td>
+    </tr>
+    <tr>
+      <td>CloudCannon</td>
+      <td>Dans le dépôt</td>
+      <td>Des branches et des PR. GitHub Enterprise Server dans son offre Enterprise.</td>
+      <td>
+        Un service hébergé hors de la DSI. Son édition visuelle des composants vise Astro et React.
+      </td>
     </tr>
   </tbody>
 </table>
@@ -217,6 +246,205 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 - **Le format `dsds` :** 40 lignes de JavaScript sur la bibliothèque `yaml`. Il range les clés dans l'ordre de `dsds-format`, ne replie aucune ligne et garde le commentaire d'en-tête.
 - **Non mesurés :** l'editorial workflow en local, qui demande `decap-server` en mode `git`. Sveltia, dont le mode local ne s'automatise pas sans sélecteur de dossier.
 
+### Essai du 5 décembre 2026
+
+Sveltia CMS tourne à la DSI, sur GitHub Enterprise. Une designer y publie une modification. La connexion passe par le SSO de GitHub Enterprise : Sveltia affiche le compte de la personne connectée. L'essai fixe aussi ce que les designers attendent de l'outil d'édition.
+
+<table>
+  <thead>
+    <tr>
+      <th>Attente</th>
+      <th>Sveltia</th>
+      <th>Les autres CMS git</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Éditer les documents DSDS</td>
+      <td>Oui, par des formulaires générés</td>
+      <td>Oui. Pages CMS retire les clés non déclarées par défaut.</td>
+    </tr>
+    <tr>
+      <td>Composer un document par blocs, comme dans Notion</td>
+      <td>
+        Une liste à types pour les sections. Du texte riche (Lexical) avec des composants insérés.
+      </td>
+      <td>
+        Keystatic a un éditeur à blocs et un menu `/`, sans GitHub Enterprise. Aucun ne connaît les
+        sections et les règles de DSDS.
+      </td>
+    </tr>
+    <tr>
+      <td>Une interface d'édition aux couleurs de la marque</td>
+      <td>Un logo et un titre</td>
+      <td>Un logo et un nom, au mieux</td>
+    </tr>
+    <tr>
+      <td>L'aperçu d'une entrée avant publication</td>
+      <td>Un composant React, écrit à côté du site</td>
+      <td>L'édition visuelle de TinaCMS et de CloudCannon demande un site React ou Astro.</td>
+    </tr>
+    <tr>
+      <td>La documentation d'une version publiée</td>
+      <td>Une branche par configuration</td>
+      <td>Un menu de branches dans Keystatic et Pages CMS</td>
+    </tr>
+  </tbody>
+</table>
+
+- **Constat :** GitHub Enterprise écarte Keystatic, Pages CMS, Outstatic et, hors offre Enterprise, TinaCMS et CloudCannon.
+- **Limite commune :** un CMS git édite des champs. Il ne connaît ni les règles de DSDS, ni `check`, ni les composants de la marque.
+
+### Spike du 5 décembre 2026 : l'éditeur
+
+Deux éditeurs du document `button` comparent ProseMirror 1.44 et Lexical 0.54. Chacun est un élément Lit, avec l'éditeur dans son shadow root.
+
+- **Modèle :** le document entier est une surface d'édition. Un groupe de règles est un bloc, une règle aussi, et `<dsds:id>` est une pastille.
+- **Interface :** les deux partagent le même CSS, le même menu `/` et le même sélecteur de niveau. La bibliothèque ne dessine rien.
+- **Mesure :** un script lit les 62 documents DSDS du dépôt (56 composants, 6 familles de tokens) et les réécrit. Un scénario Playwright édite le document dans Chromium, Firefox et WebKit.
+
+<table>
+  <thead>
+    <tr>
+      <th>Mesure</th>
+      <th>ProseMirror</th>
+      <th>Lexical</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Lecture puis écriture, sans édition</td>
+      <td>62 documents et 317 énoncés identiques</td>
+      <td>62 documents et 317 énoncés identiques</td>
+    </tr>
+    <tr>
+      <td>Saisie, gras par raccourci, annuler, rétablir, dans le shadow DOM</td>
+      <td>3 moteurs</td>
+      <td>3 moteurs</td>
+    </tr>
+    <tr>
+      <td>Entrée : une règle du même niveau, sans `checks`</td>
+      <td>3 moteurs, par `splitBlockAs`</td>
+      <td>3 moteurs, par une commande `KEY_ENTER_COMMAND`</td>
+    </tr>
+    <tr>
+      <td>Menu `/` : changer le niveau, insérer un groupe</td>
+      <td>3 moteurs</td>
+      <td>3 moteurs</td>
+    </tr>
+    <tr>
+      <td>Alt+Flèche : déplacer une règle, d'un groupe à l'autre</td>
+      <td>3 moteurs</td>
+      <td>3 moteurs</td>
+    </tr>
+    <tr>
+      <td>Glisser une règle par sa poignée</td>
+      <td>
+        3 moteurs, par le glisser natif de ProseMirror. WebKit lève une erreur de sélection, sans
+        effet sur le résultat.
+      </td>
+      <td>3 moteurs, par un `DROP_COMMAND` écrit pour le spike</td>
+    </tr>
+    <tr>
+      <td>Retour arrière après une pastille</td>
+      <td>La pastille part entière</td>
+      <td>La pastille part entière</td>
+    </tr>
+    <tr>
+      <td>Coller un titre, un paragraphe, une image et une liste</td>
+      <td>
+        Le schéma range chaque bloc dans une règle. L'image et les styles disparaissent, le gras
+        reste.
+      </td>
+      <td>
+        Tout entre dans une seule règle, mots collés : « rougeundeux ». L'image et les styles
+        disparaissent.
+      </td>
+    </tr>
+    <tr>
+      <td>axe, dans les 3 moteurs</td>
+      <td>Aucune violation</td>
+      <td>Aucune violation</td>
+    </tr>
+    <tr>
+      <td>Build, Lit et menu compris</td>
+      <td>119 ko gzip, `markdown-it` compris</td>
+      <td>110 ko gzip</td>
+    </tr>
+    <tr>
+      <td>Code du spike, modèle et éditeur</td>
+      <td>349 lignes</td>
+      <td>441 lignes</td>
+    </tr>
+  </tbody>
+</table>
+
+- **Structure :** le schéma de ProseMirror déclare le contenu de chaque bloc (`section_title? rule+`). Un collage ou une commande ne produit pas de document invalide. Lexical n'a pas de schéma : nos commandes gardent seules la structure.
+- **Markdown :** `prosemirror-markdown` et `@lexical/markdown` lisent tous deux `<dsds:id>`, par une règle de `markdown-it` ou un transformer.
+- **Non mesurés :** le collage dans Firefox, qui ignore les données d'un événement de collage synthétique ; un lecteur d'écran ; la saisie par une méthode d'entrée (IME).
+
+### Spike du 5 décembre 2026 : les pages
+
+Un troisième éditeur, sur ProseMirror, ouvre toute entrée DSDS comme une page. Deux pages de test l'exercent : « Écrire un message d'erreur » et « Principes de la couleur ». Elles ont trois niveaux de titres, des listes, une citation, du code, une image, un exemple, un groupe de règles et des liens `dsds:`.
+
+- **Aller-retour :** les 2 pages et les 56 documents de composant reviennent identiques, sans édition.
+- **Scénario :** 13 tests, dans Chromium, Firefox et WebKit. 38 passent sur 39. Le collage dans Firefox reste non mesuré, pour la raison donnée plus haut.
+
+<table>
+  <thead>
+    <tr>
+      <th>Test</th>
+      <th>Ce que le document DSDS reçoit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`## ` puis du texte, avec `**gras**` tapé</td>
+      <td>Un élément `freeform` dans une section `kind: section`, son `body` en Markdown</td>
+    </tr>
+    <tr>
+      <td>Menu `/` : liste à puces, titre 2, image, exemple, groupe de règles</td>
+      <td>La liste, le titre, l'image Markdown, l'`example`, la section `guidelines`</td>
+    </tr>
+    <tr>
+      <td>Image sans texte alternatif, puis avec</td>
+      <td>Un bloc à corriger, puis l'image Markdown avec son texte</td>
+    </tr>
+    <tr>
+      <td>Alt+Flèche sur un titre 3</td>
+      <td>Le titre change de place, seul. Le texte en dessous passe au titre précédent.</td>
+    </tr>
+    <tr>
+      <td>Alt+Flèche d'un paragraphe sous un groupe de règles</td>
+      <td>Un bloc à corriger, surligné et listé</td>
+    </tr>
+    <tr>
+      <td>Poignée d'un titre 2 glissée en haut de page</td>
+      <td>Le titre ouvre la première section. La page signale qu'elle n'a plus d'introduction.</td>
+    </tr>
+    <tr>
+      <td>Retour arrière au début d'un titre 2</td>
+      <td>Le titre devient du texte. Ses titres 3 sont signalés.</td>
+    </tr>
+    <tr>
+      <td>Tab dans une liste</td>
+      <td>Une liste imbriquée, indentée de deux espaces</td>
+    </tr>
+    <tr>
+      <td>Collage d'un titre, d'un paragraphe, d'une liste et d'une image</td>
+      <td>Le titre, le paragraphe et la liste. L'image et les styles disparaissent.</td>
+    </tr>
+    <tr>
+      <td>axe</td>
+      <td>Aucune violation</td>
+    </tr>
+  </tbody>
+</table>
+
+- **Normalisations :** un titre Markdown écrit dans un `body` devient un titre de bloc à l'enregistrement. Le caractère d'une liste à puces, `-` ou `*`, reste celui du document.
+- **Build :** 125 ko gzip, Lit et `markdown-it` compris. Le modèle et l'éditeur font 584 lignes.
+- **Non mesurés :** les tableaux GFM (`prosemirror-tables`), un lecteur d'écran, la saisie par IME.
+
 ### Critères de décision
 
 1. Chaque fait a une seule source, dans git, relue par PR.
@@ -227,6 +455,9 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 6. Une marque étend le site du socle comme elle étend la commande et le serveur MCP.
 7. Le code d'un exemple ne quitte pas la DSI.
 8. Le dépôt est sur GitHub Enterprise, avec SSO.
+9. Un designer compose un document par blocs : il insère, déplace et retire une section ou une règle.
+10. L'outil d'édition montre les composants et le thème de la marque. Son aperçu est la page publiée.
+11. La documentation d'une version publiée de la marque reste en ligne et se corrige.
 
 ## D1 — Source du contenu éditorial
 
@@ -250,7 +481,7 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 
 - Le site a deux sortes de pages :
   - les pages générées : chaque composant, chaque groupe de tokens, les icônes ;
-  - les pages éditoriales, écrites dans le CMS.
+  - les pages éditoriales, écrites dans l'éditeur (D9).
 - Une page de composant montre son usage, ses règles, ses exemples, son API (attributs, événements, slots, parts, tokens) et son code d'import.
 - `createSite()` ajoute une page, en remplace une par son nom, ou en retire une avec `null`, comme `createCli({ commands })`.
 - La commande du socle est `unicorne-site`. ACME publie `acme-site`.
@@ -261,14 +492,14 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 
 - **Option A — La navigation suit les dossiers des pages.** Déplacer une page change son fichier et son URL.
 - **Option B — Chaque page nomme sa page parente et son rang.** L'ordre d'une rubrique se lit alors dans plusieurs fichiers.
-- **Option C — Un fichier de navigation**, un arbre que le CMS édite.
+- **Option C — Un fichier de navigation**, un arbre que l'éditeur modifie.
 
 **Décision : C.**
 
 - `navigation.yaml`, à côté du document racine, a trois niveaux : les entrées de l'en-tête, leurs pages et leurs sous-pages.
 - Une entrée nomme une page par son `id`, une rubrique générée (`components`, `tokens`, `icons`) ou un lien.
-- Le designer crée une page dans le CMS : une collection de dossier, avec `create: true`. Chaque page est un document `entry`.
-- Il ajoute ensuite une entrée à la navigation, choisit la page dans une liste (widget `relation` de Decap) et la déplace dans l'arbre.
+- Le designer crée une page dans l'éditeur. Chaque page est un document `entry`.
+- Il ajoute ensuite une entrée à la navigation, choisit la page dans une liste et la déplace dans l'arbre.
 - Une page éditoriale a des sections : du texte riche, des images et des exemples de composants.
 - L'URL d'une page vient de son `id`. Déplacer une page dans la navigation ne casse aucun lien.
 - La rubrique des composants les range par le `metadata.group` de leur document DSDS : « Actions », « Formulaires ».
@@ -294,7 +525,7 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 - **Aperçu :** il bascule entre clair et sombre (`data-theme`), et entre LTR et RTL, comme Web Awesome.
 - **Pas de CodePen :** les packages d'une marque sont privés, et le code d'un exemple ne quitte pas la DSI.
 - **Isolation :** l'aperçu d'un code modifié s'exécute dans une `iframe` `sandbox`, sans `allow-same-origin`.
-  - Le code saisi n'atteint ni la page, ni le token du CMS.
+  - Le code saisi n'atteint ni la page, ni le jeton GitHub de l'éditeur.
   - Le site sert les modules de la marque avec un en-tête CORS.
 - **HTML seul :** un fragment n'a pas de script. Une modale ou un tiroir s'ouvre par `commandfor` ([ADR 0008](?path=/docs/documentation-adr-0008-commandes-et-modale--docs)).
 
@@ -308,7 +539,7 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 - Un exemple de composant est un fragment HTML (`showcase.kind: html`). Le site le rend avec les composants et le thème de la marque, sous son préfixe. `check` vérifie son markup.
 - Une image illustre ce qui n'est pas un composant : une fondation, un pattern d'écran, un contenu de la marque.
 - L'image vit à côté de son document, dans `media/`. La CI limite son poids.
-- Un designer choisit une image dans le CMS. Un fragment HTML s'écrit par un développeur ou un agent.
+- Un designer choisit une image dans l'éditeur. Un fragment HTML s'écrit par un développeur ou un agent.
 
 ## D6 — Tokens
 
@@ -353,37 +584,116 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
 - Le package écrit lui-même les routes, la mise en page et le rendu du Markdown.
 - Seuls les blocs d'exemple chargent un script de plus : CodeMirror et `check`, à la demande.
 
-## D9 — Édition par un CMS git
+## D9 — Édition
 
-- **Option A — Un éditeur dans le site.** Un outil de plus à maintenir : formulaires, authentification, PR.
+- **Option A — Un éditeur dans le site**, écrit par le socle sur les documents DSDS.
 - **Option B — L'éditeur web de GitHub.** Le designer édite le YAML.
-- **Option C — Un CMS git**, configuré sur les documents DSDS.
+- **Option C — Un CMS git**, configuré sur les documents DSDS : Decap ou Sveltia.
 
-**Décision : C, avec Decap CMS.**
+**Décision : A.**
 
-- `@unicorne/site` génère la configuration du CMS depuis le document racine du design system : une collection par type d'entrée, un fichier par document.
-- Le package fournit le format `dsds` : chaque enregistrement touche les seules lignes modifiées.
-- L'editorial workflow ouvre une PR par document. `CODEOWNERS` demande la relecture d'un développeur et d'un designer, comme le prévoit l'[ADR 0016](?path=/docs/documentation-adr-0016-api-partagée-entre-le-code-et-figma--docs).
-- La CI lance un job de documentation sur ces PR : `npm run dsds`, les tests de `@unicorne/catalog` et la construction du site. Elle publie un aperçu du site.
-- Un agent est un second chemin : il écrit le document à la demande du designer, et ouvre la PR.
-- Sveltia CMS se réévalue à sa version 1.0 : son format de sortie est réglable, et il ne demande aucun proxy en local.
+- C édite des champs. Il ne couvre pas les critères 9 et 10 : les blocs de DSDS, les composants de la marque et un aperçu exact (essai du 5 décembre 2026).
+- Le socle a déjà les pièces de A :
+  - le modèle de `@unicorne/catalog` ;
+  - `check` et le schéma DSDS, pour vérifier pendant la saisie ;
+  - les composants de chaque marque, pour l'interface ;
+  - le rendu du site (D8), pour l'aperçu.
+- Le coût de A est la maintenance d'un éditeur : clavier, presse-papiers, annulation, accessibilité. Le périmètre ci-dessous le borne.
+- Sveltia CMS reste l'outil des designers jusqu'au premier jalon de l'éditeur.
 
-### Ce que le CMS montre
+### Blocs
+
+- Le document entier est une seule surface d'édition, comme une page de Notion ou de zeroheight. Les flèches passent d'un bloc à l'autre.
+- L'éditeur ouvre tout document DSDS : une page libre, le document d'un composant, celui d'un groupe de tokens. Une page libre est une entrée `entry`, créée dans l'éditeur (D3).
+- ProseMirror porte l'édition (spike du 5 décembre 2026). Son schéma déclare la structure de DSDS : aucune édition ne produit un document invalide.
 
 <table>
   <thead>
     <tr>
-      <th>Collection</th>
-      <th>Modifiable</th>
-      <th>Non déclaré : le CMS le garde tel quel</th>
+      <th>Bloc</th>
+      <th>Dans le document DSDS</th>
+      <th>Raccourci</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>Composants</td>
+      <td>Titre 2, 3, 4</td>
       <td>
-        `name`, `description`, `metadata.group`, sections, `title`, `level`, `statement`, `example`,
-        description de chaque trait et de chaque valeur
+        Le `title` d'un élément `freeform`. Un titre 3 est un sous-élément (`items`) du titre 2 qui
+        le précède.
+      </td>
+      <td>`## `, `### `, `#### `</td>
+    </tr>
+    <tr>
+      <td>Texte, liste à puces, liste numérotée, citation, code, séparateur</td>
+      <td>Le Markdown du `body` de l'élément `freeform` au-dessus</td>
+      <td>`- `, `1. `, `> `, trois accents graves</td>
+    </tr>
+    <tr>
+      <td>Gras, italique, code, lien, pastille</td>
+      <td>Le Markdown du texte. Une pastille est un lien `<dsds:id>`.</td>
+      <td>`**gras**`, `*italique*`, du code entre accents graves</td>
+    </tr>
+    <tr>
+      <td>Image</td>
+      <td>Une image Markdown du `body`. Son fichier est dans `media/`.</td>
+      <td>Menu `/`</td>
+    </tr>
+    <tr>
+      <td>Exemple de composant</td>
+      <td>Un `example` de l'élément `freeform`, et son `showcase` en fragment HTML</td>
+      <td>Menu `/`</td>
+    </tr>
+    <tr>
+      <td>Groupe de règles</td>
+      <td>Une section `guidelines`, et son `title`</td>
+      <td>Menu `/`</td>
+    </tr>
+    <tr>
+      <td>Règle</td>
+      <td>Un élément de `items` : son `level` et son `statement`</td>
+      <td>Entrée, dans un groupe. Menu `/` pour le niveau.</td>
+    </tr>
+    <tr>
+      <td>Section `steps` ou `definitions`</td>
+      <td>Gardée telle quelle. Elle ne s'édite pas au premier jalon.</td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
+
+- **Sections :** les titres et le texte qui se suivent forment une section `kind: section`. Un groupe de règles ferme cette section, et le titre suivant en ouvre une autre. L'ordre de la page est celui des sections.
+- **Introduction :** le texte placé avant le premier titre est la `description` de l'entrée.
+- **Blocs à corriger :** DSDS demande un titre au-dessus de tout texte libre. L'éditeur surligne et liste chaque bloc que DSDS ne peut pas ranger :
+  - un texte sous un groupe de règles, sans titre au-dessus ;
+  - un titre 3 sans titre 2 au-dessus ;
+  - une page sans introduction ;
+  - une image sans texte alternatif.
+
+  L'enregistrement attend leur correction.
+
+- **Gestes :** la touche `/` ouvre le menu des blocs. Une poignée apparaît à côté du bloc survolé et le déplace. Alt+Flèche déplace le bloc au clavier. Tab et Maj+Tab imbriquent un élément de liste. Retour arrière au début d'un titre le rend texte.
+- **Collage :** le schéma range chaque bloc collé. Une image collée disparaît : une image vient de la médiathèque, dans `media/`.
+- **Blocs hors de DSDS :** onglets, colonnes, encadrés de couleur, aperçu Figma. Un tel bloc est un type de section à espace de noms, comme `dev.unicorne.callout`. Le site l'affiche. La commande, le serveur MCP et les autres outils DSDS l'ignorent. Chacun se décide à part.
+- **Mise en page :** la page est une colonne de blocs. Aucun bloc ne se place à côté d'un autre.
+- **Marques :** une marque ajoute, remplace ou retire un type de bloc par son nom, comme une commande de `createCli()`.
+
+### Ce que l'éditeur montre
+
+<table>
+  <thead>
+    <tr>
+      <th>Document</th>
+      <th>Modifiable</th>
+      <th>Gardé tel quel</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Composant</td>
+      <td>
+        `name`, `description`, `metadata.group`, les blocs, la description de chaque trait et de
+        chaque valeur
       </td>
       <td>
         `checks`, `checkedBy`, `$extensions`, `refs`, `sourceFiles`, `specs`, l'`id` d'un trait et
@@ -391,13 +701,13 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
       </td>
     </tr>
     <tr>
-      <td>Pages</td>
-      <td>Tout : titre, sections, texte riche, images, exemples</td>
+      <td>Page</td>
+      <td>Tout : titre, blocs, images, exemples</td>
       <td>`$extensions`</td>
     </tr>
     <tr>
-      <td>Tokens</td>
-      <td>`description`, `metadata.group`, sections, `combos`</td>
+      <td>Token</td>
+      <td>`description`, `metadata.group`, les blocs, `combos`</td>
       <td>`id`, `source`, `tokenType` : les sources DTCG les donnent</td>
     </tr>
     <tr>
@@ -408,11 +718,38 @@ Decap CMS 3.18, en mode local (`decap-server`), édite des copies de `button.dsd
   </tbody>
 </table>
 
-Un champ dans un objet facultatif est facultatif : Decap le valide même quand l'objet est vide.
+- Une règle que `check` vérifie porte un badge. Son énoncé se modifie, ses `checks` non.
+
+### Interface et aperçu
+
+- L'éditeur est construit avec les composants du design system, sous son préfixe et son thème. L'éditeur d'ACME montre des balises `acme-`.
+- L'aperçu est à côté des blocs. Le rendu du site le dessine dans le navigateur : il n'existe aucun second gabarit.
+- L'aperçu bascule entre clair et sombre, et entre LTR et RTL, comme le bloc d'exemple (D4).
+- `check` souligne une erreur dans un fragment HTML pendant la saisie. Le schéma DSDS valide le document avant l'enregistrement.
+- La PR a aussi son aperçu du site, construit par la CI.
+
+### Enregistrement dans git
+
+- Le navigateur appelle l'API de GitHub Enterprise avec le jeton du designer. Ses droits sont ceux du dépôt.
+- Une GitHub App, installée sur GitHub Enterprise, donne ce jeton. Un service de la DSI échange le code OAuth contre le jeton. Il ne stocke aucun contenu.
+- Une modification ouvre une branche `docs/<id du document>` et une PR. Chaque enregistrement ajoute un commit à cette branche.
+- Un commit contient tous les fichiers de l'enregistrement : le document et ses `media/`.
+- Les PR ouvertes par l'éditeur forment la liste des brouillons. L'éditeur affiche leur relecture et leur CI.
+- L'éditeur réécrit le YAML par l'API `Document` de la bibliothèque `yaml`. Il change les seuls nœuds modifiés : l'ordre, les lignes longues et les commentaires restent.
+- `dsds-format --check` passe sur chaque fichier écrit.
+- L'éditeur garde le SHA de chaque fichier lu. Si la branche de base change ce fichier, il le signale et recharge le document. Il ne fusionne rien seul.
+- `CODEOWNERS` demande la relecture d'un développeur et d'un designer, comme le prévoit l'[ADR 0016](?path=/docs/documentation-adr-0016-api-partagée-entre-le-code-et-figma--docs).
+- Un agent est un second chemin : il écrit le document à la demande du designer, et ouvre la PR.
+
+### Jalons
+
+1. **Premier jalon :** ouvrir une page libre ou le document d'un composant ; insérer, modifier, déplacer et retirer un bloc ; voir l'aperçu ; ouvrir la PR. Sur `main`, sans image.
+2. **Deuxième jalon :** créer une page et la placer dans la navigation ; les images et les exemples ; les tableaux.
+3. **Troisième jalon :** les branches de maintenance (D12) et les blocs d'une marque.
 
 ## D10 — Marques
 
-- Le site d'ACME montre les règles du socle sous ses balises, en lecture seule. Son CMS édite les seuls documents d'ACME.
+- Le site d'ACME montre les règles du socle sous ses balises, en lecture seule. Son éditeur modifie les seuls documents d'ACME.
 - Changer une règle du socle demande une PR sur le socle.
 - `DocsLayer` retire ou remplace une règle du socle par son `id` DSDS. Une règle que retire une marque porte un `id` écrit : un `id` dérivé de l'énoncé change avec lui.
 - La navigation d'une marque est la sienne. Elle reprend une page du socle par son `id`, sous les balises de la marque.
@@ -428,9 +765,27 @@ Un champ dans un objet facultatif est facultatif : Decap le valide même quand l
 - `npm run example` construit le site d'ACME depuis les archives du socle. Le test de fuite y vérifie qu'aucune page ne nomme le socle.
 - Le contenu ne change pas de place : les documents DSDS restent dans `@unicorne/components`, ceux d'une marque dans son dépôt.
 
+## D12 — Versions de la documentation
+
+- **Option A — Le site montre la seule dernière version.** Une application sur une version plus ancienne lit des règles qui ne la concernent pas.
+- **Option B — Le CMS ou l'éditeur gère les versions.** Aucun CMS git ne le fait, et les documents se recopieraient par version.
+- **Option C — Une version du site par version publiée de la marque**, construite depuis son tag git.
+
+**Décision : C.**
+
+- Un document DSDS vit à côté de son composant. Le tag d'une version de la marque contient donc sa documentation.
+- Le site se construit pour chaque version publiée, et pour `main` sous le nom `next`. Chaque version a son chemin : `/2.3/`, `/next/`.
+- Un sélecteur de version garde la page ouverte. Une page absente d'une version mène à l'accueil de cette version.
+- L'éditeur modifie `main` : la prochaine version.
+- Une correction d'une version publiée va sur sa branche de maintenance. L'éditeur liste ces branches par un préfixe, et sa PR vise cette branche.
+- Le socle n'a pas de versions ([ADR 0001](?path=/docs/documentation-adr-0001-architecture-multi-marque--docs)). Les versions sont celles de chaque marque.
+
 ## Conséquences
 
-- **Package :** `@unicorne/site` : `createSite()`, `unicorne-site`, le bloc d'exemple, la configuration du CMS et le format `dsds`.
+- **Package :** `@unicorne/site` : `createSite()`, `unicorne-site`, le bloc d'exemple et l'éditeur. Le rendu d'une page tourne dans Node et dans le navigateur.
+- **Authentification :** une GitHub App sur GitHub Enterprise, et le service d'échange OAuth hébergé à la DSI.
+- **`check` dans le navigateur :** `check.ts` dépend de `parse5` et de `postcss`. `icons.ts` lit son manifest par `node:fs` : la lecture des fichiers se sépare de la vérification.
+- **Composants :** une brique de l'éditeur qui manque au catalogue, comme une liste réordonnable ou un champ de texte riche, se décide par son propre ADR.
 - **Catalog :** le modèle porte les pages et les exemples des règles. Les icônes y sont ([ADR 0044](?path=/docs/documentation-adr-0044-icônes-dans-les-outils-de-documentation--docs)), les tokens aussi ([ADR 0042](?path=/docs/documentation-adr-0042-tokens-dans-les-outils-de-documentation--docs)). `DocsLayer` retire ou remplace une règle par son `id`.
 - **Documents DSDS :**
   - un `metadata.group` dans le document de chaque composant ;
@@ -439,20 +794,22 @@ Un champ dans un objet facultatif est facultatif : Decap le valide même quand l
   - un exemple de composant en fragment HTML.
 - **Navigation :** `navigation.yaml` dans le socle et dans ACME.
 - **ACME :** `acme-site`, sa navigation, et une page d'ACME au moins. Ses tokens et ses icônes s'affichent sans document de plus.
-- **CI :** un job de documentation, filtré sur les documents DSDS, la navigation et les `media/`. L'aperçu du site par PR.
+- **CI :** un job de documentation, filtré sur les documents DSDS, la navigation et les `media/`. L'aperçu du site par PR. La construction d'une version du site par tag publié.
 - **Dépôt :** `CODEOWNERS` pour `*.dsds.yaml`, `navigation.yaml` et `media/`.
 - **Limites :**
-  - Le CMS édite des formulaires, pas une page libre : la mise en page vient du site.
+  - L'éditeur compose des blocs typés, pas une page libre : la mise en page vient du site.
+  - Deux designers sur un même document ouvrent deux PR. L'éditeur n'a pas d'édition simultanée.
   - Chaque designer a un compte GitHub Enterprise et le droit d'écrire dans le dépôt.
   - Une modification attend la relecture de sa PR.
-  - Un commentaire à l'intérieur d'un document disparaît au premier enregistrement par le CMS. Seul le commentaire d'en-tête reste.
+  - Le socle maintient l'éditeur : clavier, presse-papiers, annulation et accessibilité.
   - Un exemple qui demande un script reste dans Storybook.
 
 ## Questions ouvertes
 
-- **Authentification :** le serveur OAuth de Decap pour GitHub Enterprise, et son hébergement à la DSI.
-- **Hébergement :** le site de chaque design system, et l'aperçu par PR.
-- **Editorial workflow :** l'essai sur GitHub Enterprise, avec un job de CI qui pousse sur la branche du CMS.
+- **Authentification :** le service d'échange OAuth et son hébergement à la DSI. Celui de Sveltia passe déjà par le SSO de GitHub Enterprise, et sert de modèle.
+- **GitHub Enterprise :** sa version à la DSI, et la mutation GraphQL `createCommitOnBranch` pour un commit de plusieurs fichiers.
+- **Lecteurs d'écran :** l'éditeur avec NVDA et VoiceOver, en particulier l'annonce du niveau d'une règle et du menu `/`.
+- **Hébergement :** le site de chaque design system, ses versions, et l'aperçu par PR.
 - **Images :** Git LFS, ou la seule limite de poids.
 - **Vue :** un onglet du code en syntaxe Vue (`:prop`, `@événement`), pour les applications Vue ([ADR 0014](?path=/docs/documentation-adr-0014-vue-et-rendu-serveur--docs)).
 - **Icônes :** des mots-clés par icône, pour la recherche.
@@ -460,7 +817,7 @@ Un champ dans un objet facultatif est facultatif : Decap le valide même quand l
 
 ## Sources
 
-Consultées le 22 novembre 2026.
+Consultées le 22 novembre 2026, sauf la dernière liste.
 
 **Documentation**
 
@@ -487,3 +844,12 @@ Consultées le 22 novembre 2026.
 - [Upgrade to Astro v7](https://docs.astro.build/en/guides/upgrade-to/v7/), [Lit](https://docs.astro.build/en/guides/integrations-guide/lit/), [Integration API](https://docs.astro.build/en/reference/integrations-reference/) et [Content Loader API](https://docs.astro.build/en/reference/content-loader-reference/) (Astro).
 - [Getting started](https://vitepress.dev/guide/getting-started) (VitePress).
 - [Pagefind](https://pagefind.app/docs/), [Multilingual](https://pagefind.app/docs/multilingual/) et [Releases](https://github.com/Pagefind/pagefind/releases) (Pagefind, version 1.6.0).
+
+**CMS git, consultées le 5 décembre 2026**
+
+- [GitHub backend](https://sveltiacms.app/en/docs/backends/github), [Backends](https://sveltiacms.app/en/docs/backends), [Preview templates](https://sveltiacms.app/en/docs/api/preview-templates), [Preview styles](https://sveltiacms.app/en/docs/api/preview-styles), [Editor components](https://sveltiacms.app/en/docs/api/editor-components), [RichText](https://sveltiacms.app/en/docs/fields/richtext), [Customization](https://sveltiacms.app/en/docs/customization) et [Roadmap](https://sveltiacms.app/en/docs/roadmap) (Sveltia CMS).
+- [Content components](https://keystatic.com/docs/content-components), [MDX field](https://keystatic.com/docs/fields/mdx), [Real-time previews](https://keystatic.com/docs/recipes/real-time-previews) et [Changelog](https://github.com/Thinkmill/keystatic/blob/main/packages/keystatic/CHANGELOG.md) (Keystatic).
+- [Rich text](https://pagescms.org/docs/configuration/fields/rich-text/), [Settings](https://pagescms.org/docs/configuration/settings/), [Editing](https://pagescms.org/docs/guides/editing/) et [Changelog](https://github.com/hunvreus/pagescms/blob/main/CHANGELOG.md) (Pages CMS, version 3.0.1).
+- [GitHub Enterprise Integration](https://tina.io/docs/tinacloud/github-enterprise-integration) et [Self-hosted](https://tina.io/docs/self-hosted/overview) (TinaCMS).
+- [GitHub Enterprise Server](https://cloudcannon.com/documentation/developer-articles/connecting-a-github-enterprise-server-repository-as-your-source/) et [Component Editable Regions](https://cloudcannon.com/documentation/articles/configure-component-editable-regions) (CloudCannon).
+- [Outstatic](https://outstatic.com/).
