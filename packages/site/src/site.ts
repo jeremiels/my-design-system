@@ -6,6 +6,7 @@
 import type { DesignSystemDocs } from "@unicorne/catalog";
 import type { TemplateResult } from "lit";
 import type { InlineConfig } from "vite";
+import { mergeBlocks, type SiteBlock } from "./blocks.ts";
 import type { AuthOptions } from "./editor/auth.ts";
 import type { RepositoryOptions } from "./editor/github.ts";
 import { createMarkdown, type Markdown } from "./markdown.ts";
@@ -51,6 +52,13 @@ export interface SiteOptions {
   readonly texts?: Partial<SiteTexts>;
   /** Pages to add, or to replace, by path under the base (`a-propos/`); `null` removes one. */
   readonly pages?: Readonly<Record<string, SitePage | null>>;
+  /**
+   * The modules of the design system's blocks outside DSDS, by package
+   * specifier or by path (ADR 0041, D9). Each exports `blocks`, a
+   * `SiteBlocks` over the base's: the site draws them in Node, and the
+   * editor offers them in the browser.
+   */
+  readonly blocks?: readonly string[];
   /** Vite's options for the build: its plugins, its `resolve`. */
   readonly vite?: InlineConfig;
   /** The editor of the documents, at `editeur/`, when the site has one (ADR 0041, D9). */
@@ -68,6 +76,11 @@ export interface EditorOptions extends RepositoryOptions {
    * `pages/` beside it. Found beside the folder of the pages by default.
    */
   readonly document?: string | URL;
+  /**
+   * The prefix of the maintenance branches of the published versions:
+   * `release/`. The editor lists them, and a correction goes to one (D12).
+   */
+  readonly maintenance?: string;
 }
 
 /** A site, ready to render or build. */
@@ -77,11 +90,15 @@ export interface Site {
   readonly texts: SiteTexts;
   /** The documentation, loaded once. */
   docs(): Promise<DesignSystemDocs>;
-  /** The context of the templates, for a site served under `base`. */
+  /**
+   * The context of the templates, for a site served under `base`, with the
+   * blocks the build loaded: the base's by default.
+   */
   context(
     base: string,
     navigation: Navigation,
     asset: (file: string) => string,
+    blocks?: ReadonlyMap<string, SiteBlock>,
   ): Promise<SiteContext>;
   /** Every page, by path under the base: `""` is the home page. */
   pages(context: SiteContext): Map<string, SitePage>;
@@ -97,7 +114,7 @@ export function createSite(options: SiteOptions): Site {
     options,
     texts,
     docs,
-    async context(base, navigation, asset) {
+    async context(base, navigation, asset, blocks = mergeBlocks()) {
       const documentation = await docs();
       const routes = createRoutes(base);
       return {
@@ -107,6 +124,7 @@ export function createSite(options: SiteOptions): Site {
         navigation: resolveNavigation(navigation, documentation, routes, texts),
         asset,
         markdown: (file) => markdownOf(documentation, routes, asset, file),
+        blocks,
       };
     },
     pages(context) {

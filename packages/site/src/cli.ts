@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { buildSite } from "./build.ts";
 import { createSite, type Site } from "./site.ts";
 
-const USAGE = `Usage: <commande> [--out <dossier>] [--base <chemin>] [--repository <propriétaire/nom>]
+const USAGE = `Usage: <commande> [--out <dossier>] [--base <chemin>] [--repository <propriétaire/nom>] [--maintenance <préfixe>]
 
 Construit le site de documentation dans un dossier de fichiers statiques.
 
@@ -17,7 +17,8 @@ Construit le site de documentation dans un dossier de fichiers statiques.
   --repository  Le dépôt GitHub des documents : le site a son éditeur, à editeur/.
   --api         La racine de l'API REST de GitHub Enterprise : https://github.example/api/v3.
   --branch      La branche des documents. Par défaut : main.
-  --auth        Le service d'échange OAuth, celui de Sveltia CMS. Sans lui, un jeton connecte.`;
+  --auth        Le service d'échange OAuth, celui de Sveltia CMS. Sans lui, un jeton connecte.
+  --maintenance Le préfixe des branches de maintenance : release/. L'éditeur corrige ces versions.`;
 
 /** Runs the command with its arguments, and returns its exit code. */
 export async function runSite(site: Site, argv: readonly string[]): Promise<number> {
@@ -28,6 +29,7 @@ export async function runSite(site: Site, argv: readonly string[]): Promise<numb
     api?: string;
     branch?: string;
     auth?: string;
+    maintenance?: string;
     help?: boolean;
   };
   try {
@@ -40,6 +42,7 @@ export async function runSite(site: Site, argv: readonly string[]): Promise<numb
         api: { type: "string" },
         branch: { type: "string" },
         auth: { type: "string" },
+        maintenance: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
     }));
@@ -51,7 +54,7 @@ export async function runSite(site: Site, argv: readonly string[]): Promise<numb
     console.log(USAGE);
     return 0;
   }
-  const { repository, api, branch, auth } = values;
+  const { repository, api, branch, auth, maintenance } = values;
   const built = repository
     ? createSite({
         ...site.options,
@@ -62,6 +65,7 @@ export async function runSite(site: Site, argv: readonly string[]): Promise<numb
           ...(api ? { api } : {}),
           ...(branch ? { branch } : {}),
           ...(auth ? { auth: { url: auth } } : {}),
+          ...(maintenance ? { maintenance } : {}),
         },
       })
     : site;

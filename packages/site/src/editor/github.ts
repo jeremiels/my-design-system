@@ -92,7 +92,11 @@ const segment = (path: string) => path.split("/").map(encodeURIComponent).join("
 export class GitHub {
   readonly repository: string;
   readonly api: string;
+  /** The branch the drafts start from, and their pull requests go to. */
   readonly branch: string;
+  /** The branch of the next version: `main`. `branch` is a maintenance branch when it differs. */
+  readonly main: string;
+  private readonly options: RepositoryOptions;
   private readonly token: string;
   private readonly fetcher: typeof fetch;
 
@@ -101,11 +105,23 @@ export class GitHub {
     token: string,
     fetcher: typeof fetch = (...args) => fetch(...args),
   ) {
+    this.options = options;
     this.token = token;
     this.fetcher = fetcher;
     this.repository = options.repository;
     this.api = (options.api ?? "https://api.github.com").replace(/\/$/, "");
-    this.branch = options.branch ?? "main";
+    this.main = options.branch ?? "main";
+    this.branch = this.main;
+  }
+
+  /**
+   * The same repository, whose drafts start from `branch` and go back to it:
+   * a maintenance branch of a published version (ADR 0041, D12).
+   */
+  onBranch(branch: string): GitHub {
+    const github = new GitHub(this.options, this.token, this.fetcher);
+    (github as { branch: string }).branch = branch;
+    return github;
   }
 
   private async request(url: string, init: RequestInit = {}): Promise<Response> {

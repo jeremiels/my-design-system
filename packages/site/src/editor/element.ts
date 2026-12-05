@@ -13,10 +13,11 @@ import { LitElement, nothing, type PropertyValues, type TemplateResult } from "l
 import { html, unsafeStatic } from "lit/static-html.js";
 import type { Node } from "prosemirror-model";
 import type { EditorView } from "prosemirror-view";
+import { blockValues, mergeBlocks, type SiteBlock } from "../blocks.ts";
 import type { Navigation, NavigationEntry } from "../navigation.ts";
 import { signIn, storedToken, storeToken } from "./auth.ts";
 import type { EditorData } from "./data.ts";
-import { ConflictError, Draft, type EditableDocument } from "./drafts.ts";
+import { ConflictError, Draft, draftBranch, type EditableDocument } from "./drafts.ts";
 import { resolvePath, RepositoryFiles } from "./files.ts";
 import { GitHub, IMAGE_TYPES, type FileChange } from "./github.ts";
 import { fromDoc, rebuild, toDoc, type Fields, type Problem } from "./model.ts";
@@ -86,6 +87,7 @@ export class SiteEditor extends LitElement {
     creating: { state: true },
     picking: { state: true },
     pickError: { state: true },
+    versions: { state: true },
   };
 
   /** The URL of `editor.json`. */
@@ -110,6 +112,11 @@ export class SiteEditor extends LitElement {
   /** The choice of an image, open: how to answer it. */
   declare picking: ((src: string | undefined) => void) | undefined;
   declare pickError: string | undefined;
+  /** The maintenance branches of the published versions, by the prefix of `editor.json` (D12). */
+  declare versions: readonly string[];
+
+  /** The blocks outside DSDS, by kind: the base's, and the design system's (`defineEditor()`). */
+  static blocks: ReadonlyMap<string, SiteBlock> = mergeBlocks();
 
   texts: EditorTexts = frenchEditorTexts;
   private github: GitHub | undefined;
@@ -128,6 +135,7 @@ export class SiteEditor extends LitElement {
     this.name = "";
     this.group = "";
     this.documents = [];
+    this.versions = [];
     this.problems = [];
     this.saving = false;
     this.dark = false;
@@ -168,6 +176,8 @@ export class SiteEditor extends LitElement {
       this.github = github;
       storeToken(token);
       this.status = undefined;
+      const { maintenance } = this.data!;
+      this.versions = maintenance ? await github.branches(maintenance) : [];
       this.documents = await this.allDocuments(github);
     } catch (error) {
       storeToken(undefined);
@@ -177,17 +187,19 @@ export class SiteEditor extends LitElement {
 
   /**
    * The documents of the site, the navigation, and the pages that only a
-   * draft holds: a `docs/<id>` branch with a page of that `id`.
+   * draft holds: a `docs/<id>` branch with a page of that `id`. A new page
+   * goes in the next version only: a maintenance branch lists none.
    */
   private async allDocuments(github: GitHub): Promise<EditableDocument[]> {
     const { documents, pages } = this.data!;
     const known = new Set(documents.map(({ id }) => id));
     const drafts: EditableDocument[] = [];
-    if (pages) {
+    if (pages && github.branch === github.main) {
       for (const branch of await github.branches("docs/")) {
         const id = branch.slice("docs/".length);
         const path = inFolder(pages.folder, `${id}.dsds.yaml`);
-        if (known.has(id) || id === "navigation") {
+        // A maintenance branch's draft (`--`), or a document of the site.
+        if (known.has(id) || id === "navigation" || id.includes("--")) {
           continue;
         }
         const file = await github.read(path, branch);
@@ -234,6 +246,8 @@ export class SiteEditor extends LitElement {
     this.stopFiles?.();
     this.files?.dispose();
     this.files = undefined;
+    // Its images point at the URLs just released: the next document draws its own.
+    this.page = undefined;
   }
 
   /** Opens a document, from its draft if one is open. */
@@ -243,7 +257,14 @@ export class SiteEditor extends LitElement {
       return;
     }
     this.close();
-    const draft = await this.draftOf(document);
+    let draft: Draft;
+    try {
+      draft = await this.draftOf(document);
+    } catch (error) {
+      this.draft = undefined;
+      this.status = { variant: "danger", text: this.texts.failed((error as Error).message) };
+      return;
+    }
     this.files = new RepositoryFiles(this.github, draft.ref);
     this.stopFiles = this.files.listen(() => this.schedule());
     if (document.kind === "navigation") {
@@ -277,7 +298,7 @@ export class SiteEditor extends LitElement {
   /** The draft of a document: a page created in this session has no file before its first save. */
   private async draftOf(document: EditableDocument): Promise<Draft> {
     const github = this.github!;
-    return this.created.has(document.id) && !(await github.head(`docs/${document.id}`))
+    return this.created.has(document.id) && !(await github.head(draftBranch(document.id, github)))
       ? Draft.create(github, document)
       : Draft.open(github, document);
   }
@@ -292,9 +313,11 @@ export class SiteEditor extends LitElement {
       const mount = this.querySelector<HTMLElement>(".site-editor-surface")!;
       this.view?.destroy();
       const document = this.draft.document;
+      const blocks = this.blocks;
       this.view = createView({
         mount,
-        doc: toDoc(this.orig),
+        doc: toDoc(this.orig, new Set(blocks.keys())),
+        blocks,
         prefix: this.data!.docs.prefix,
         texts: this.texts,
         levels: this.data!.texts.levels,
@@ -312,9 +335,19 @@ export class SiteEditor extends LitElement {
     }
   }
 
+  /** The blocks outside DSDS of the open document: a page's only, as the site draws them. */
+  private get blocks(): ReadonlyMap<string, SiteBlock> {
+    return this.draft?.document.kind === "entry" ? SiteEditor.blocks : new Map();
+  }
+
+  /** The context of the preview: the site's templates, with the editor's blocks. */
+  private context() {
+    return previewContext(this.data!, this.files!, SiteEditor.blocks);
+  }
+
   /** What `check` finds in a fragment, with the design system's components and icons. */
   private diagnostics(markup: string): Diagnostic[] {
-    const docs = previewContext(this.data!, this.files!).docs;
+    const docs = this.context().docs;
     // The CSS of a fragment is not checked here: the editor has no tokens.
     return checkMarkup({ ...docs, rules: defaultRules, cssRules: [] }, markup, {
       file: "example.html",
@@ -363,6 +396,20 @@ export class SiteEditor extends LitElement {
         });
       }
     }
+    // A block outside DSDS without one of its required fields.
+    doc.forEach((node, pos) => {
+      const section = node.attrs.orig as Fields | undefined;
+      const block =
+        node.type.name === "custom_block" ? this.blocks.get(String(section?.kind)) : undefined;
+      if (block) {
+        const values = blockValues(block, ((section!.items ?? []) as Fields[])[0]);
+        for (const field of block.fields) {
+          if (field.required && !values[field.name]?.trim()) {
+            problems.push({ pos, message: this.texts.emptyBlockField(block.label, field.label) });
+          }
+        }
+      }
+    });
     const out = rebuild(
       entry,
       {
@@ -390,7 +437,7 @@ export class SiteEditor extends LitElement {
     if (!this.draft || !this.files) {
       return;
     }
-    const context = previewContext(this.data!, this.files);
+    const context = this.context();
     if (this.navigation) {
       this.problems = this.navigationProblems().map(({ message }) => ({ pos: -1, message }));
       this.page =
@@ -488,6 +535,28 @@ export class SiteEditor extends LitElement {
       }
     } finally {
       this.saving = false;
+    }
+  }
+
+  /**
+   * Edits the documents of another version: the next one, on the main
+   * branch, or a published one, on its maintenance branch (D12). The open
+   * document opens again, from that branch.
+   */
+  async switchVersion(branch: string) {
+    const github = this.github;
+    if (!github || branch === github.branch) {
+      return;
+    }
+    const id = this.draft?.document.id;
+    this.close();
+    this.draft = undefined;
+    this.navigation = undefined;
+    this.status = undefined;
+    this.github = github.onBranch(branch);
+    this.documents = await this.allDocuments(this.github);
+    if (id && this.documents.some((document) => document.id === id)) {
+      await this.open(id);
     }
   }
 
@@ -882,11 +951,26 @@ export class SiteEditor extends LitElement {
     const toggle = this.tag("toggle-button");
     const status = this.status;
     const isNavigation = this.draft?.document.kind === "navigation";
+    const onMaintenance = !!this.github && this.github.branch !== this.github.main;
     return html`<div class="site-editor">
       <div class="site-editor-bar">
         ${
           this.login
             ? html`<span>${texts.signedInAs(this.login)}</span>
+                ${
+                  this.versions.length > 0
+                    ? html`<${select}
+                        label=${texts.version}
+                        hint=${onMaintenance ? texts.maintenanceHint : texts.nextVersionHint}
+                        .options=${[
+                          { value: this.github!.main, label: texts.nextVersion(this.github!.main) },
+                          ...this.versions.map((branch) => ({ value: branch, label: branch })),
+                        ]}
+                        .value=${this.github!.branch}
+                        @change=${(event: Event) => this.switchVersion(valueOf(event))}
+                      ></${select}>`
+                    : nothing
+                }
                 <${select}
                   label=${texts.document}
                   placeholder=${texts.chooseDocument}
@@ -895,7 +979,7 @@ export class SiteEditor extends LitElement {
                   @change=${(event: Event) => this.open(valueOf(event))}
                 ></${select}>
                 ${
-                  this.data.pages
+                  this.data.pages && !onMaintenance
                     ? html`<${button} variant="secondary" @click=${() => this.startPage()}
                         >${texts.newPage}</${button}
                       >`

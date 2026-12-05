@@ -94,6 +94,11 @@ export class FakeGitHub {
     return [...this.branches.keys()];
   }
 
+  /** Opens a branch on the head of another: a maintenance branch, `release/2.3`. */
+  branch(name: string, from = "main"): void {
+    this.branches.set(name, this.branches.get(from)!);
+  }
+
   /** Changes a file on a branch, as someone else would. */
   write(branch: string, path: string, text: string): void {
     const tree = new Map(this.trees.get(this.branches.get(branch)!));

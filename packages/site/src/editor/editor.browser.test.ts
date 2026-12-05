@@ -2,7 +2,7 @@
 // document, edit its blocks beside their preview, propose the change, on a
 // GitHub in memory.
 import "../../site.css";
-import "./define.ts";
+import { defineEditor } from "./define.ts";
 import { allComponents, defineComponents } from "@unicorne/components";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -115,6 +115,17 @@ const withPages: EditorData = {
 };
 
 defineComponents({ prefix: "u", components: allComponents });
+// A design system's block, over the base's callout.
+defineEditor([
+  {
+    highlight: {
+      kind: "demo.highlight",
+      label: "Mise en avant",
+      fields: [{ name: "heading", label: "Titre de la carte", type: "text", required: true }],
+      render: (values, { html }) => html`<p>${values.heading}</p>`,
+    },
+  },
+]);
 
 let fake: FakeGitHub;
 let editor: SiteEditor;
@@ -486,5 +497,80 @@ describe("the editor", () => {
     await page.getByRole("button", { name: "De droite à gauche" }).click();
     await expect.element(preview()).toHaveAttribute("data-theme", "dark");
     await expect.element(preview()).toHaveAttribute("dir", "rtl");
+  });
+
+  it("inserts a callout, a block outside DSDS, edits its fields, and draws it in the preview", async () => {
+    await open(/Présenter une offre/);
+    await insert("Une liste d'offres montre une carte par offre.", "Encadré");
+    await expect.element(page.getByText("Encadré : le champ Texte est vide.")).toBeVisible();
+    await page.getByRole("combobox", { name: "Nature" }).click();
+    await page.getByRole("option", { name: "Avertissement" }).click();
+    await page
+      .getByRole("textbox", { name: "Texte", exact: true })
+      .fill("Attention : une offre expire.");
+    await expect.element(preview().getByText("Attention : une offre expire.")).toBeVisible();
+    await expect
+      .element(page.getByText("Encadré : le champ Texte est vide."))
+      .not.toBeInTheDocument();
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      [
+        "        body: Une liste d'offres montre une carte par offre.",
+        "  - kind: dev.unicorne.callout",
+        "    for: all",
+        "    items:",
+        "      - tone: warning",
+        '        body: "Attention : une offre expire."',
+        "  - kind: guidelines",
+      ].join("\n"),
+    );
+  });
+
+  it("offers the design system's blocks in a page, and none in a component's document", async () => {
+    await open(/Présenter une offre/);
+    await caretAfter("Une offre se présente dans une carte.");
+    await userEvent.keyboard("{Enter}/mise");
+    await expect.element(page.getByRole("option", { name: "Mise en avant" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+
+    await page.getByRole("combobox", { name: "Document" }).click();
+    await page.getByRole("option", { name: /Badge/ }).click();
+    await caretAfter("Un statut, en un mot.");
+    await userEvent.keyboard("{Enter}/encadr");
+    await expect.element(page.getByRole("option", { name: "Encadré" })).not.toBeInTheDocument();
+  });
+
+  it("corrects a published version on its maintenance branch (D12)", async () => {
+    editor.parentElement!.remove();
+    mount({ ...withPages, maintenance: "release/" });
+    fake.branch("release/2.3");
+    fake.write(
+      "main",
+      "pages/offre.dsds.yaml",
+      PAGE.replace("dans une carte.", "dans une carte, en 2.4."),
+    );
+    await signIn();
+    await expect.element(page.getByRole("button", { name: "Nouvelle page" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Version" }).click();
+    await page.getByRole("option", { name: "release/2.3" }).click();
+    await expect.element(page.getByText(/Une correction de cette version/)).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Nouvelle page" }))
+      .not.toBeInTheDocument();
+
+    await page.getByRole("combobox", { name: "Document" }).click();
+    await page.getByRole("option", { name: /Présenter une offre/ }).click();
+    await caretAfter("Une offre se présente dans une carte.");
+    await userEvent.keyboard(" Toujours.");
+    await save();
+    expect(fake.file("docs/offre--release-2.3", "pages/offre.dsds.yaml")).toBe(
+      PAGE.replace("dans une carte.\n", "dans une carte. Toujours.\n"),
+    );
+    expect(fake.pulls).toMatchObject([{ head: "docs/offre--release-2.3", base: "release/2.3" }]);
+
+    // Back to the next version: the page as main holds it.
+    await page.getByRole("combobox", { name: "Version" }).click();
+    await page.getByRole("option", { name: "Prochaine version (main)" }).click();
+    await expect.element(text().getByText(/dans une carte, en 2\.4\./)).toBeVisible();
   });
 });

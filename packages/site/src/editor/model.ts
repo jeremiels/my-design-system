@@ -133,6 +133,14 @@ export const schema = new Schema({
       attrs: { orig: {} },
       toDOM: () => ["div", { class: "editor-raw-section" }],
     },
+    // A block outside DSDS that the site draws (`dev.unicorne.callout`): its section, edited by its fields.
+    custom_block: {
+      group: "block",
+      atom: true,
+      draggable: true,
+      attrs: { orig: {} },
+      toDOM: () => ["div", { class: "editor-custom-block" }],
+    },
     text: { group: "inline" },
     // A link to another entry, `<dsds:button>`: removed as a whole.
     ref: {
@@ -415,14 +423,27 @@ function editable(section: Section): boolean {
   );
 }
 
-/** The document of an entry. */
-export function toDoc(entry: Fields): Node {
-  const blocks: Node[] = typeof entry.description === "string" ? bodyOf(entry.description) : [];
+/** Whether a section is a block the editor edits: of a kind in `kinds`, with one item. */
+const isCustomBlock = (section: Section, kinds: ReadonlySet<string>) =>
+  !!section.kind &&
+  kinds.has(section.kind) &&
+  !section.freeform &&
+  Array.isArray(section.items) &&
+  section.items.length === 1;
+
+/**
+ * The document of an entry. A section of one of `blocks`' kinds, the
+ * blocks outside DSDS of the site, is a block the editor edits.
+ */
+export function toDoc(entry: Fields, blocks: ReadonlySet<string> = new Set()): Node {
+  const nodes: Node[] = typeof entry.description === "string" ? bodyOf(entry.description) : [];
   for (const section of (entry.sections ?? []) as Section[]) {
-    if (!editable(section)) {
-      blocks.push(schema.node("raw_section", { orig: section }));
+    if (isCustomBlock(section, blocks)) {
+      nodes.push(schema.node("custom_block", { orig: section }));
+    } else if (!editable(section)) {
+      nodes.push(schema.node("raw_section", { orig: section }));
     } else if (section.kind === "guidelines") {
-      blocks.push(
+      nodes.push(
         schema.node("rule_group", { orig: section }, [
           ...(section.title ? [schema.node("group_title", null, schema.text(section.title))] : []),
           ...(section.items ?? []).map((item) =>
@@ -437,14 +458,14 @@ export function toDoc(entry: Fields): Node {
     } else {
       const fields = without(section, ["freeform"]);
       section.freeform!.forEach((block, index) =>
-        freeformBlocks(block, 0, index === 0 ? fields : null, blocks),
+        freeformBlocks(block, 0, index === 0 ? fields : null, nodes),
       );
     }
   }
-  if (blocks.length === 0) {
-    blocks.push(schema.node("paragraph"));
+  if (nodes.length === 0) {
+    nodes.push(schema.node("paragraph"));
   }
-  return schema.node("doc", null, blocks);
+  return schema.node("doc", null, nodes);
 }
 
 /** A block DSDS cannot hold where it is, and why. */

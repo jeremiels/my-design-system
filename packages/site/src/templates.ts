@@ -16,6 +16,7 @@ import type {
 } from "@unicorne/catalog";
 import { nothing, type TemplateResult } from "lit";
 import { html, unsafeStatic, type StaticValue } from "lit/static-html.js";
+import { renderBlock, type SiteBlock } from "./blocks.ts";
 import type { Markdown } from "./markdown.ts";
 import {
   componentGroups,
@@ -38,6 +39,8 @@ export interface SiteContext {
   markdown(file?: string): Markdown;
   /** The URL of an image file, published with the site. */
   asset(file: string): string;
+  /** The blocks outside DSDS the site draws, by kind (ADR 0041, D9). */
+  readonly blocks: ReadonlyMap<string, SiteBlock>;
 }
 
 /** The tag of a component of the design system, for a static template: `acme-button`. */
@@ -306,18 +309,24 @@ export function editorialPage(context: SiteContext, page: PageDoc): TemplateResu
   const md = context.markdown(page.file);
   return html`<h1>${page.name}</h1>
     ${page.description ? html`<div class="site-lede">${markup(md.block(page.description))}</div>` : nothing}
-    ${page.sections.map((section) =>
-      section.kind === "guidelines"
-        ? html`<section class="site-block">
+    ${page.sections.map((section) => {
+      switch (section.kind) {
+        case "guidelines":
+          return html`<section class="site-block">
             ${section.title ? html`<h2>${section.title}</h2>` : nothing}
             ${ruleList(
               context,
               section.guidelines.filter(({ audience }) => audience !== "agent"),
             )}
-          </section>`
-        : html`${section.title ? html`<h2>${section.title}</h2>` : nothing}
-          ${section.items.map((block) => freeform(context, block, section.title ? 3 : 2, page.file))}`,
-    )}`;
+          </section>`;
+        case "block":
+          return html`${section.title ? html`<h2>${section.title}</h2>` : nothing}
+          ${renderBlock(context, section, page.file)}`;
+        case "freeform":
+          return html`${section.title ? html`<h2>${section.title}</h2>` : nothing}
+          ${section.items.map((block) => freeform(context, block, section.title ? 3 : 2, page.file))}`;
+      }
+    })}`;
 }
 
 /**

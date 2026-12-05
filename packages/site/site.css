@@ -39,6 +39,15 @@ body {
   gap: var(--u-spacing-md);
 }
 
+/* A callout of a page (`dev.unicorne.callout`): its Markdown, without the margins of its paragraphs. */
+.site-callout > :first-child {
+  margin-block-start: 0;
+}
+
+.site-callout > :last-child {
+  margin-block-end: 0;
+}
+
 .site-content h1 {
   font: var(--u-text-heading-xl);
 }
@@ -366,12 +375,17 @@ site-editor,
 
 .site-editor-example,
 .site-editor-image,
+.site-editor-custom-block,
 .site-editor-raw {
   display: grid;
   gap: var(--u-spacing-sm);
   padding: var(--u-spacing-md);
   border: var(--u-border-width) dashed var(--u-color-border-default);
   border-radius: var(--u-radius-md);
+}
+
+.site-editor-custom-block-name {
+  font-weight: var(--u-font-weight-semibold);
 }
 
 .site-editor-example details {

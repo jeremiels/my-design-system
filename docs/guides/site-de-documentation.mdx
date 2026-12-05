@@ -109,9 +109,28 @@ process.exitCode = await runSite(
 );
 ```
 
-`define` enregistre les composants du site : `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `icon` et `text-field`, et ceux des exemples.
+`define` enregistre les composants du site : `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `icon`, `text-field` et `notice`, et ceux des exemples.
 
-## 6. Construisez et servez le site
+## 6. Ajoutez un bloc de la marque
+
+Un bloc hors de DSDS est une section d'un `kind` à espace de noms : une carte, un encadré. Le site le dessine, et l'éditeur l'offre dans son menu `/`.
+
+1. Écrivez `src/site-blocks.ts`. Il exporte `blocks`, chaque bloc avec son `kind`, son `label`, ses `fields` et son `render`.
+2. Ajoutez-le aux entrées de la construction : `"site-blocks": "src/site-blocks.ts"`.
+3. Passez le module construit à `createSite()` : `blocks: [file("../dist/site-blocks.js")]`.
+4. Écrivez le bloc dans une page :
+
+```yaml
+- kind: acme.highlight
+  for: all
+  items:
+    - heading: Une offre, un choix
+      body: Une carte mène à un seul choix. Deux choix demandent deux cartes.
+```
+
+Les clés d'un bloc et de ses champs sont dans la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs). Le socle a son encadré, `dev.unicorne.callout` : `callout: null` le retire.
+
+## 7. Construisez et servez le site
 
 1. Construisez le site : `npx acme-site --out site`.
 2. Servez le dossier `site/` par n'importe quel serveur de fichiers statiques.
@@ -119,7 +138,7 @@ process.exitCode = await runSite(
 
 Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`.
 
-## 7. Activez l'éditeur
+## 8. Activez l'éditeur
 
 1. Passez le dépôt des documents à la commande : `npx acme-site --out site --repository acme/acme-design-system`.
 2. Pour GitHub Enterprise, ajoutez la racine de son API : `--api https://github.example/api/v3`.
@@ -127,13 +146,14 @@ Le socle a sa commande : `npm run site` construit les packages, puis le site du 
 4. Ouvrez `editeur/` sur le site, puis connectez-vous.
 5. Choisissez un document, modifiez ses blocs, puis cliquez sur « Enregistrer et proposer ».
 6. Pour une nouvelle page, cliquez sur « Nouvelle page ». Donnez son titre et sa place dans la navigation.
+7. Pour corriger une version publiée, passez le préfixe de ses branches de maintenance : `--maintenance release/`. Choisissez la version dans le champ « Version ».
 
 - Sans `--auth`, un jeton d'accès de GitHub connecte : pour un essai.
 - L'enregistrement ouvre la branche `docs/<id>` et sa PR. La relecture se fait dans la PR.
 - L'éditeur ouvre les documents du dossier courant, hors `node_modules`, et la navigation.
 - Une nouvelle page va dans `pages/`, à côté de `design-system.dsds.yaml`. Ailleurs, passez ce document par l'option `editor.document` de `createSite()`.
 
-## 8. Vérifiez
+## 9. Vérifiez
 
 1. Lancez le test du site d'ACME : `npm run test:site`.
 2. Pour les trois moteurs, passez `SITE_ENGINES=chromium,firefox,webkit`.
@@ -144,6 +164,7 @@ Le test charge chaque page, puis vérifie :
 - axe, sans violation ;
 - les balises d'ACME seulement, et aucun nom du socle ;
 - chaque lien vers une page du site ;
-- l'éditeur, sur un GitHub en mémoire : une modification de la page d'ACME devient une PR, et une nouvelle page entre dans le document racine et dans la navigation.
+- le bloc d'ACME, dessiné par sa carte ;
+- l'éditeur, sur un GitHub en mémoire : une modification de la page d'ACME devient une PR, une nouvelle page entre dans le document racine et dans la navigation, et le menu `/` offre le bloc d'ACME.
 
 `npm run example` le lance sur ACME, construit hors du dépôt.

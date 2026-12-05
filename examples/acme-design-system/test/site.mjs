@@ -183,6 +183,12 @@ try {
       (await page.locator(".site-example-preview acme-card").count()) === 1,
       "acme-card",
     );
+    const highlight = page.locator('acme-card[heading="Une offre, un choix"]');
+    record(
+      `${engine}: ACME's block outside DSDS is drawn by its card`,
+      (await highlight.count()) === 1 && /Deux choix demandent/.test(await highlight.innerText()),
+      "acme.highlight",
+    );
     await page.close();
 
     // The editor: ACME's page, edited beside its preview, then proposed.
@@ -273,6 +279,23 @@ try {
         navigationFile.includes("    - page: ecrire-un-prix") &&
         github.commits.length === 2,
       `${branch} · ${github.commits.join(", ")}`,
+    );
+    // The `/` menu of a page: ACME's block, and the base's callout.
+    // After the save, the focus is on its button: back to the end of the page's text.
+    await editor
+      .getByRole("textbox", { name: "Contenu de la page" })
+      .getByText("Un prix s'écrit toutes taxes comprises.")
+      .click();
+    await editor.keyboard.press("End");
+    await editor.keyboard.press("Enter");
+    await editor.keyboard.type("/");
+    const menu = editor.getByRole("listbox", { name: "Insérer un bloc" });
+    await menu.getByRole("option", { name: "Encadré" }).waitFor();
+    const blocks = await menu.getByRole("option").allTextContents();
+    record(
+      `${engine}: the editor offers ACME's block and the base's callout`,
+      blocks.includes("Mise en avant") && blocks.includes("Encadré"),
+      blocks.slice(-2).join(", "),
     );
     record(
       `${engine}: the editor runs without error`,

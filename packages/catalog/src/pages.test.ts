@@ -19,6 +19,15 @@ describe("the documentation of the base", () => {
     expect(principles!.items[1]!.examples[0]!.html).toMatch(/^<u-alert variant="danger"\s*>/);
   });
 
+  it("keeps a block outside DSDS as written, by its kind: the site draws it", () => {
+    const page = socle.pages.find(({ id }) => id === "principes-de-la-couleur")!;
+    const block = page.sections.find((section) => section.kind === "block");
+    expect(block).toMatchObject({
+      type: "dev.unicorne.callout",
+      items: [{ tone: "information", body: expect.stringMatching(/^Information : /) }],
+    });
+  });
+
   it("gives each component its group", () => {
     expect(socle.components.filter(({ group }) => !group).map(({ name }) => name)).toEqual([]);
     expect(socle.components.find(({ name }) => name === "button")!.group).toBe("Actions");

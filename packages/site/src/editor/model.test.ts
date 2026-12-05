@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { describe, expect, it } from "vitest";
+import { mergeBlocks } from "../blocks.ts";
 import { fromDoc, schema, toDoc, type Fields } from "./model.ts";
 import { readEntry, writeEntry } from "./yaml.ts";
 
@@ -23,6 +24,9 @@ const files = globSync(
 );
 
 const read = (file: string) => readFileSync(join(root, file), "utf8");
+
+/** The kinds of the blocks outside DSDS: the base's, and ACME's (`src/site-blocks.ts`). */
+const blockKinds = new Set([...mergeBlocks().keys(), "acme.highlight"]);
 
 /** Writes `source` into a folder of its own, as `name`, and returns its path. */
 function temporary(name: string, source: string): string {
@@ -72,7 +76,7 @@ describe("the editor's model", () => {
 
   it("opens every section of the pages as blocks, none kept raw", () => {
     for (const file of files.filter((f) => f.includes("/pages/"))) {
-      const doc = toDoc(readEntry(read(file)));
+      const doc = toDoc(readEntry(read(file)), blockKinds);
       const raw: string[] = [];
       doc.descendants((node) => {
         if (node.type.name.startsWith("raw_")) {
@@ -81,6 +85,37 @@ describe("the editor's model", () => {
       });
       expect(raw, file).toEqual([]);
     }
+  });
+
+  it("opens a block outside DSDS by its kind, and writes back the one field changed", () => {
+    const source = read("packages/components/pages/principes-de-la-couleur.dsds.yaml");
+    const entry = readEntry(source);
+    expect(toDoc(entry).toJSON().content).toContainEqual(
+      expect.objectContaining({ type: "raw_section" }),
+    );
+    let state = EditorState.create({ doc: toDoc(entry, blockKinds) });
+    let at = -1;
+    state.doc.forEach((node, pos) => {
+      if (node.type.name === "custom_block") {
+        at = pos;
+      }
+    });
+    const block = state.doc.nodeAt(at)!;
+    const orig = block.attrs.orig as Fields;
+    const [item] = orig.items as Fields[];
+    state = state.apply(
+      state.tr.setNodeMarkup(at, undefined, {
+        orig: { ...orig, items: [{ ...item, tone: "warning" }] },
+      }),
+    );
+    const { entry: out, problems } = fromDoc(state.doc, entry);
+    expect(problems).toEqual([]);
+    const yaml = writeEntry(source, out);
+    expect(changedLines(source, yaml)).toEqual({
+      removed: ["      - tone: information"],
+      added: ["      - tone: warning"],
+    });
+    dsdsAccepts(temporary("principes-de-la-couleur.dsds.yaml", yaml));
   });
 
   it("changes one line of the YAML for one word of a rule", () => {

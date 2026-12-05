@@ -27,6 +27,12 @@ sections:
             body: Le fond de la page, celui d'un panneau, et le texte qu'ils portent.
       - title: Les thèmes
         body: Le thème sombre change la valeur de chaque token, pas son rôle. Une application qui choisit ses tokens par leur rôle fonctionne dans les deux thèmes.
+  # Un bloc hors de DSDS, que le site dessine (ADR 0041, D9).
+  - kind: dev.unicorne.callout
+    for: all
+    items:
+      - tone: information
+        body: "Information : un token de composant lit un token sémantique. Changer la valeur d'un rôle change chaque composant qui le porte."
   - kind: guidelines
     for: all
     title: À faire, à éviter

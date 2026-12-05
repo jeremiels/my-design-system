@@ -11,6 +11,7 @@ import type {
   Internal,
   Member,
   PageDoc,
+  PageSection,
   Rule,
   TokenDoc,
   TokenGroupDoc,
@@ -263,16 +264,32 @@ export function extendDocs(base: DesignSystemDocs, layer: DocsLayer): DesignSyst
     ...doc,
     name: rename(doc.name),
     description: rename(doc.description),
-    sections: doc.sections.map((section) =>
-      section.kind === "freeform"
-        ? { ...section, items: section.items.map((item) => renameFreeform(item, rename)) }
-        : {
+    sections: doc.sections.map((section): PageSection => {
+      switch (section.kind) {
+        case "freeform":
+          return { ...section, items: section.items.map((item) => renameFreeform(item, rename)) };
+        case "guidelines":
+          return {
             ...section,
             guidelines: section.guidelines
               .filter(({ scope }) => layer.keepContributorRules || scope === "users")
               .map(guideline),
-          },
-    ),
+          };
+        case "block":
+          // Its texts, under the brand's tags.
+          return {
+            ...section,
+            items: section.items.map((item) =>
+              Object.fromEntries(
+                Object.entries(item).map(([key, value]) => [
+                  key,
+                  typeof value === "string" ? rename(value) : value,
+                ]),
+              ),
+            ),
+          };
+      }
+    }),
   });
 
   const inherited = base.components
