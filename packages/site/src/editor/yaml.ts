@@ -126,17 +126,38 @@ function sequence(doc: Document, items: unknown[], values: unknown[]): unknown[]
 }
 
 /**
- * The YAML of a document whose root entry is now `entry`. The source comes
- * back as is when the entry did not change.
+ * The YAML of a document whose value is now `value`: an entry, the
+ * navigation. The source comes back as is when the value did not change.
  */
-export function writeEntry(source: string, entry: Record<string, unknown>): string {
+export function writeYaml(source: string, value: unknown): string {
   const doc = parseDocument(source);
-  if (same(doc.toJSON(), entry)) {
+  if (same(doc.toJSON(), value)) {
     return source;
   }
-  doc.contents = patch(doc, doc.contents, entry) as never;
+  // The comment at the top of a list, as `navigation.yaml`'s, is the first item's for
+  // `yaml`: it stays at the top when that item moves.
+  const first = isSeq(doc.contents) ? (doc.contents.items[0] as Node | undefined) : undefined;
+  const header = first?.commentBefore;
+  const contents = patch(doc, doc.contents, value);
+  doc.contents = contents as never;
+  if (header && isSeq(contents)) {
+    const items = contents.items as Node[];
+    if (items[0] && items[0] !== first) {
+      if (first && items.includes(first)) {
+        first.commentBefore = undefined;
+      }
+      items[0].commentBefore = header;
+    }
+  }
   return doc.toString(OPTIONS);
 }
+
+/** The YAML of a document whose root entry is now `entry`. */
+export const writeEntry = (source: string, entry: Record<string, unknown>): string =>
+  writeYaml(source, entry);
+
+/** The value of a YAML document: the navigation. */
+export const readYaml = (source: string): unknown => parseDocument(source).toJSON() as unknown;
 
 /** The root entry of a document. */
 export function readEntry(source: string): Record<string, unknown> {

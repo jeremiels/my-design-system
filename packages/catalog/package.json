@@ -19,6 +19,11 @@
       "types": "./dist/entries.d.ts",
       "import": "./dist/entries.js"
     },
+    "./check": {
+      "@unicorne/source": "./src/check.ts",
+      "types": "./dist/check.d.ts",
+      "import": "./dist/check.js"
+    },
     "./socle": {
       "@unicorne/source": "./src/socle.ts",
       "types": "./dist/socle.d.ts",

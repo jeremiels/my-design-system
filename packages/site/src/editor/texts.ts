@@ -1,5 +1,6 @@
 /** The texts of the editor (ADR 0041, D9), in French by default. */
 import { frenchProblems, type ProblemTexts } from "./model.ts";
+import { frenchNavigationProblems, type NavigationProblemTexts } from "./navigation-model.ts";
 
 export interface EditorTexts {
   readonly title: string;
@@ -35,11 +36,54 @@ export interface EditorTexts {
   readonly rawSection: (kind: string) => string;
   readonly rawBody: string;
   readonly example: string;
+  readonly exampleTitle: string;
+  readonly exampleAlt: string;
+  readonly exampleCode: string;
+  readonly emptyExample: string;
+  readonly exampleErrors: (count: number) => string;
+  readonly diagnostic: (line: number, message: string) => string;
+  readonly imageAlt: string;
+  readonly imageAltHint: string;
+  readonly chooseImage: string;
+  readonly addImage: string;
+  readonly addImageHint: string;
+  readonly imageTooLarge: (size: string) => string;
+  readonly noImages: string;
+  readonly table: string;
+  readonly addRow: string;
+  readonly addColumn: string;
+  readonly deleteRow: string;
+  readonly deleteColumn: string;
+  readonly newPage: string;
+  readonly newPageTitle: string;
+  readonly createPage: string;
+  readonly cancel: string;
+  readonly placement: string;
+  readonly placementHint: string;
+  readonly nowhere: string;
+  readonly header: string;
+  readonly navigation: string;
+  readonly navigationEntries: string;
+  readonly entryLabel: string;
+  readonly entryPage: string;
+  readonly entryHref: string;
+  readonly entrySection: string;
+  readonly entryKinds: Readonly<Record<"page" | "group" | "link" | "generated", string>>;
+  readonly sections: Readonly<Record<"components" | "tokens" | "icons", string>>;
+  readonly addEntry: string;
+  readonly moveUp: string;
+  readonly moveDown: string;
+  readonly indent: string;
+  readonly outdent: string;
+  readonly remove: string;
+  readonly dark: string;
+  readonly rtl: string;
   readonly commitMessage: (name: string) => string;
   readonly pullRequestTitle: (name: string) => string;
   readonly pullRequestBody: string;
   readonly blockChoices: Readonly<Record<BlockChoice, string>>;
   readonly problems: ProblemTexts;
+  readonly navigationProblems: NavigationProblemTexts;
 }
 
 /** The blocks of the `/` menu. */
@@ -52,6 +96,9 @@ export type BlockChoice =
   | "numbers"
   | "quote"
   | "code"
+  | "table"
+  | "image"
+  | "example"
   | "rules";
 
 export const frenchEditorTexts: EditorTexts = {
@@ -92,6 +139,51 @@ export const frenchEditorTexts: EditorTexts = {
   rawSection: (kind) => `Section ${kind}, gardée telle quelle`,
   rawBody: "Texte gardé tel quel : l'éditeur ne le modifie pas encore",
   example: "Exemple",
+  exampleTitle: "Titre de l'exemple",
+  exampleAlt: "Ce que montre l'exemple",
+  exampleCode: "Code HTML",
+  emptyExample: "Cet exemple n'a pas de code : écrivez son HTML.",
+  exampleErrors: (count) =>
+    count === 1
+      ? "Le code de cet exemple a une erreur."
+      : `Le code de cet exemple a ${count} erreurs.`,
+  diagnostic: (line, message) => `Ligne ${line} : ${message}`,
+  imageAlt: "Texte alternatif",
+  imageAltHint: "Ce que l'image montre, pour qui ne la voit pas.",
+  chooseImage: "Choisir une image",
+  addImage: "Ajouter une image",
+  addImageHint: "Elle rejoint le dossier media/ de la page.",
+  imageTooLarge: (size) => `Cette image dépasse ${size} : réduisez-la.`,
+  noImages: "Aucune image dans media/.",
+  table: "Tableau",
+  addRow: "Ajouter une ligne",
+  addColumn: "Ajouter une colonne",
+  deleteRow: "Retirer la ligne",
+  deleteColumn: "Retirer la colonne",
+  newPage: "Nouvelle page",
+  newPageTitle: "Titre de la page",
+  createPage: "Créer la page",
+  cancel: "Annuler",
+  placement: "Place dans la navigation",
+  placementHint: "La page s'ajoute à la fin de cette rubrique.",
+  nowhere: "Hors de la navigation",
+  header: "En-tête",
+  navigation: "Navigation",
+  navigationEntries: "Entrées de la navigation",
+  entryLabel: "Libellé",
+  entryPage: "Page",
+  entryHref: "Adresse",
+  entrySection: "Rubrique",
+  entryKinds: { page: "Page", group: "Groupe", link: "Lien", generated: "Rubrique générée" },
+  sections: { components: "Composants", tokens: "Tokens", icons: "Icônes" },
+  addEntry: "Ajouter une entrée",
+  moveUp: "Monter",
+  moveDown: "Descendre",
+  indent: "Imbriquer",
+  outdent: "Désimbriquer",
+  remove: "Retirer",
+  dark: "Thème sombre",
+  rtl: "De droite à gauche",
   commitMessage: (name) => `docs: ${name}`,
   pullRequestTitle: (name) => `docs: ${name}`,
   pullRequestBody: "Proposée depuis l'éditeur du site de documentation.",
@@ -104,7 +196,11 @@ export const frenchEditorTexts: EditorTexts = {
     numbers: "Liste numérotée",
     quote: "Citation",
     code: "Code",
+    table: "Tableau",
+    image: "Image",
+    example: "Exemple de composant",
     rules: "Groupe de règles",
   },
   problems: frenchProblems,
+  navigationProblems: frenchNavigationProblems,
 };

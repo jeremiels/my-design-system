@@ -25,6 +25,17 @@ import {
 import { keymap } from "prosemirror-keymap";
 import type { MarkType, Node } from "prosemirror-model";
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
+import {
+  addColumnAfter,
+  addRowAfter,
+  deleteColumn,
+  deleteRow,
+  goToNextCell,
+  isInTable,
+  nextCell,
+  selectionCell,
+  tableEditing,
+} from "prosemirror-tables";
 import { EditorState, NodeSelection, Plugin, TextSelection, type Command } from "prosemirror-state";
 import {
   Decoration,
@@ -34,7 +45,7 @@ import {
   type ViewMutationRecord,
 } from "prosemirror-view";
 import { resolvePath, type RepositoryFiles } from "./files.ts";
-import { schema, type Fields, type Problem } from "./model.ts";
+import { rebuild, schema, type Fields, type Problem } from "./model.ts";
 import type { BlockChoice, EditorTexts } from "./texts.ts";
 
 export interface ViewOptions {
@@ -51,6 +62,12 @@ export interface ViewOptions {
   readonly path: string;
   /** The blocks to fix, marked in the view. */
   problems(doc: Node): readonly Problem[];
+  /** Asks for an image, from `media/` or added: its URL from the document, or `undefined`. */
+  pickImage(): Promise<string | undefined>;
+  /** A new example: its fields, its fragment written empty. */
+  newExample(): Fields;
+  /** The errors `check` finds in a fragment, one line each: `Ligne 2 : …`. */
+  checkFragment(markup: string): readonly string[];
   /** After each change of the document. */
   onChange(doc: Node): void;
 }
@@ -150,6 +167,53 @@ const move =
     }
     return true;
   };
+
+/** Enter in a cell: to the cell below, in a new row after the last one. */
+const enterInCell: Command = (state, dispatch) => {
+  if (!isInTable(state)) {
+    return false;
+  }
+  const below = nextCell(selectionCell(state), "vert", 1);
+  if (below) {
+    dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, below.pos + 1)));
+    return true;
+  }
+  return addRowAfter(state, (tr) => {
+    const after = state.apply(tr);
+    const cell = nextCell(selectionCell(after), "vert", 1);
+    if (cell) {
+      tr.setSelection(TextSelection.create(tr.doc, cell.pos + 1));
+    }
+    dispatch?.(tr.scrollIntoView());
+  });
+};
+
+/** A GFM table has one header row, its first: the cells of the other rows are plain. */
+function headerRowPlugin(): Plugin {
+  return new Plugin({
+    appendTransaction(transactions, _, state) {
+      if (!transactions.some((tr) => tr.docChanged)) {
+        return null;
+      }
+      const tr = state.tr;
+      state.doc.descendants((node, pos) => {
+        if (node.type !== schema.nodes.table) {
+          return node.isBlock && !node.isTextblock;
+        }
+        node.forEach((row, rowOffset, rowIndex) => {
+          row.forEach((cell, cellOffset) => {
+            const type = rowIndex === 0 ? schema.nodes.table_header! : schema.nodes.table_cell!;
+            if (cell.type !== type) {
+              tr.setNodeMarkup(pos + 1 + rowOffset + 1 + cellOffset, type, cell.attrs);
+            }
+          });
+        });
+        return false;
+      });
+      return tr.docChanged ? tr : null;
+    },
+  });
+}
 
 /** An element of the design system: `acme-badge`. */
 const element = <T extends HTMLElement>(prefix: string, name: string) =>
@@ -277,42 +341,293 @@ class AtomView implements NodeView {
   }
 }
 
-function exampleView(node: Node, options: ViewOptions): NodeView {
-  const example = node.attrs.orig as {
-    title?: string;
-    showcase?: { kind?: string; url?: string; alt?: string };
-  };
-  return new AtomView(
-    "site-editor-example",
-    (dom) => {
-      const title = document.createElement("strong");
-      title.textContent = example.title ?? options.texts.example;
-      const canvas = document.createElement("div");
-      canvas.className = "site-editor-example-canvas";
-      const url = example.showcase?.url;
-      const markup =
-        example.showcase?.kind === "html" && url
-          ? options.files.text(resolvePath(options.path, url))
-          : undefined;
-      // The fragment of a file of the repository, as the site renders it.
-      canvas.innerHTML = markup ?? "";
-      dom.replaceChildren(title, canvas);
-    },
-    options.files,
-  );
+/** A field of the design system, for a node view: its value read on each input. */
+function field(
+  options: ViewOptions,
+  name: "text-field" | "textarea",
+  label: string,
+  onInput: (value: string) => void,
+): HTMLElement & { value: string } {
+  const control = element<HTMLElement & { value: string }>(options.prefix, name);
+  control.setAttribute("label", label);
+  control.addEventListener("input", () => onInput(control.value));
+  return control;
 }
 
-function imageView(node: Node, options: ViewOptions): NodeView {
-  return new AtomView(
-    "site-editor-image",
-    (dom) => {
-      const image = document.createElement("img");
-      image.alt = node.attrs.alt as string;
-      image.src = options.files.url(resolvePath(options.path, node.attrs.src as string)) ?? "";
-      dom.replaceChildren(image);
-    },
-    options.files,
-  );
+/** A button of the design system that keeps the editor's selection: it acts on it. */
+function toolButton(options: ViewOptions, label: string, act: () => void): HTMLElement {
+  const button = element(options.prefix, "button");
+  button.setAttribute("size", "small");
+  button.setAttribute("variant", "neutral");
+  button.setAttribute("appearance", "outlined");
+  button.textContent = label;
+  button.addEventListener("mousedown", (event) => event.preventDefault());
+  button.addEventListener("click", act);
+  return button;
+}
+
+/** A node view with parts the user does not edit as text: fields, buttons. */
+abstract class FixedView implements NodeView {
+  abstract readonly dom: HTMLElement;
+  protected node: Node;
+  protected readonly view: EditorView;
+  protected readonly getPos: () => number | undefined;
+  protected readonly options: ViewOptions;
+  private stopFiles: (() => void) | undefined;
+
+  constructor(
+    node: Node,
+    view: EditorView,
+    getPos: () => number | undefined,
+    options: ViewOptions,
+  ) {
+    this.node = node;
+    this.view = view;
+    this.getPos = getPos;
+    this.options = options;
+  }
+
+  /** Draws the parts that show a file, again when one arrives. */
+  protected watchFiles(draw: () => void) {
+    draw();
+    this.stopFiles = this.options.files.listen(draw);
+  }
+
+  /** Changes the attributes of the node. */
+  protected setAttrs(attrs: Fields) {
+    const pos = this.getPos();
+    if (pos !== undefined) {
+      this.view.dispatch(
+        this.view.state.tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, ...attrs }),
+      );
+    }
+  }
+
+  update(node: Node): boolean {
+    if (node.type !== this.node.type) {
+      return false;
+    }
+    this.node = node;
+    this.updated();
+    return true;
+  }
+
+  protected updated() {}
+
+  // The fields and the code keep their events; a click elsewhere selects the block.
+  stopEvent(event: Event): boolean {
+    const target = event.target as Element | null;
+    const { prefix } = this.options;
+    return !!target?.closest?.(`${prefix}-text-field, ${prefix}-textarea, details`);
+  }
+
+  ignoreMutation(): boolean {
+    return true;
+  }
+
+  destroy() {
+    this.stopFiles?.();
+  }
+}
+
+/** Sets a field's value unless it is the one being typed in. */
+function show(control: HTMLElement & { value: string }, value: string) {
+  if (control.value !== value && !control.matches(":focus-within")) {
+    control.value = value;
+  }
+}
+
+class ImageView extends FixedView {
+  readonly dom: HTMLElement;
+  private readonly image: HTMLImageElement;
+  private readonly alt: HTMLElement & { value: string };
+
+  constructor(
+    node: Node,
+    view: EditorView,
+    getPos: () => number | undefined,
+    options: ViewOptions,
+  ) {
+    super(node, view, getPos, options);
+    this.dom = fixed("site-editor-image");
+    this.image = document.createElement("img");
+    this.image.alt = "";
+    this.alt = field(options, "text-field", options.texts.imageAlt, (alt) =>
+      this.setAttrs({ alt }),
+    );
+    this.alt.setAttribute("hint", options.texts.imageAltHint);
+    this.alt.value = node.attrs.alt as string;
+    this.dom.append(this.image, this.alt);
+    this.watchFiles(() => {
+      const src = this.node.attrs.src as string;
+      this.image.src = options.files.url(resolvePath(options.path, src)) ?? "";
+    });
+  }
+
+  protected override updated() {
+    show(this.alt, this.node.attrs.alt as string);
+    this.image.src =
+      this.options.files.url(resolvePath(this.options.path, this.node.attrs.src as string)) ?? "";
+  }
+}
+
+interface Showcase extends Fields {
+  kind?: string;
+  url?: string;
+  alt?: string;
+}
+
+class ExampleView extends FixedView {
+  readonly dom: HTMLElement;
+  private readonly canvas: HTMLElement;
+  private readonly title: HTMLElement & { value: string };
+  private readonly alt: (HTMLElement & { value: string }) | undefined;
+  private readonly code: (HTMLElement & { value: string }) | undefined;
+  private readonly errors: HTMLElement;
+
+  constructor(
+    node: Node,
+    view: EditorView,
+    getPos: () => number | undefined,
+    options: ViewOptions,
+  ) {
+    super(node, view, getPos, options);
+    const { texts } = options;
+    this.dom = fixed("site-editor-example");
+    this.title = field(options, "text-field", texts.exampleTitle, (title) =>
+      this.setOrig({ title: title || undefined }),
+    );
+    this.canvas = document.createElement("div");
+    this.canvas.className = "site-editor-example-canvas";
+    this.errors = document.createElement("ul");
+    this.errors.className = "site-editor-example-errors";
+    this.dom.append(this.title, this.canvas);
+    if (this.showcase?.kind === "html" && this.showcase.url) {
+      this.alt = field(options, "text-field", texts.exampleAlt, (alt) =>
+        this.setOrig({ showcase: rebuild(this.showcase ?? null, { alt: alt || undefined }) }),
+      );
+      const path = resolvePath(options.path, this.showcase.url);
+      this.code = field(options, "textarea", texts.exampleCode, (code) =>
+        options.files.write(path, code.endsWith("\n") || !code ? code : `${code}\n`),
+      );
+      this.code.setAttribute("rows", "6");
+      this.code.setAttribute("hint", path);
+      this.code.classList.add("site-editor-code");
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = texts.exampleCode;
+      details.append(summary, this.code, this.errors);
+      this.dom.append(this.alt, details);
+    }
+    this.updated();
+    this.watchFiles(() => this.draw());
+  }
+
+  private get orig(): Fields {
+    return this.node.attrs.orig as Fields;
+  }
+
+  private get showcase(): Showcase | undefined {
+    return this.orig.showcase as Showcase | undefined;
+  }
+
+  /** Changes fields of the example; a title comes first, as DSDS orders it. */
+  private setOrig(changes: Fields) {
+    const orig =
+      "title" in changes && !("title" in this.orig) ? { title: null, ...this.orig } : this.orig;
+    this.setAttrs({ orig: rebuild(orig, changes) });
+  }
+
+  protected override updated() {
+    show(this.title, String(this.orig.title ?? ""));
+    if (this.alt) {
+      show(this.alt, String(this.showcase?.alt ?? ""));
+    }
+  }
+
+  private draw() {
+    const url = this.showcase?.url;
+    const markup =
+      this.showcase?.kind === "html" && url
+        ? this.options.files.text(resolvePath(this.options.path, url))
+        : undefined;
+    // The fragment of a file of the repository, as the site renders it.
+    if (this.canvas.innerHTML !== (markup ?? "")) {
+      this.canvas.innerHTML = markup ?? "";
+    }
+    if (this.code && markup !== undefined) {
+      show(this.code, markup);
+      const errors = this.options.checkFragment(markup);
+      this.errors.replaceChildren(
+        ...errors.map((error) => {
+          const item = document.createElement("li");
+          item.textContent = error;
+          return item;
+        }),
+      );
+    }
+  }
+}
+
+class TableView implements NodeView {
+  readonly dom: HTMLElement;
+  readonly contentDOM: HTMLElement;
+  private readonly tools: HTMLElement;
+  private node: Node;
+
+  constructor(
+    node: Node,
+    view: EditorView,
+    getPos: () => number | undefined,
+    options: ViewOptions,
+  ) {
+    this.node = node;
+    const { texts } = options;
+    this.dom = document.createElement("div");
+    this.dom.className = "site-editor-table";
+    this.tools = fixed("site-editor-table-tools");
+    this.tools.setAttribute("role", "toolbar");
+    this.tools.setAttribute("aria-label", texts.table);
+    // A command acts on the selected cell, in the first cell when the selection is elsewhere.
+    const act = (command: Command) => () => {
+      const pos = getPos();
+      if (pos === undefined) {
+        return;
+      }
+      const { from } = view.state.selection;
+      if (!isInTable(view.state) || from < pos || from > pos + this.node.nodeSize) {
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos + 3)));
+      }
+      command(view.state, view.dispatch);
+      view.focus();
+    };
+    this.tools.append(
+      toolButton(options, texts.addRow, act(addRowAfter)),
+      toolButton(options, texts.addColumn, act(addColumnAfter)),
+      toolButton(options, texts.deleteRow, act(deleteRow)),
+      toolButton(options, texts.deleteColumn, act(deleteColumn)),
+    );
+    const table = document.createElement("table");
+    this.contentDOM = document.createElement("tbody");
+    table.append(this.contentDOM);
+    this.dom.append(this.tools, table);
+  }
+
+  update(node: Node): boolean {
+    if (node.type !== this.node.type) {
+      return false;
+    }
+    this.node = node;
+    return true;
+  }
+
+  stopEvent(event: Event): boolean {
+    return this.tools.contains(event.target as globalThis.Node);
+  }
+
+  ignoreMutation(mutation: ViewMutationRecord): boolean {
+    return mutation.type !== "selection" && !this.contentDOM.contains(mutation.target);
+  }
 }
 
 function rawView(label: string, content: string | undefined, options: ViewOptions): NodeView {
@@ -355,7 +670,11 @@ function menuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
     state.selection.$from.parent.type === schema.nodes.rule
       ? LEVELS.map((level) => ({ id: `level:${level}`, label: options.levels[level] }))
       : (Object.entries(texts.blockChoices) as [BlockChoice, string][])
-          .filter(([id]) => id !== "rules" || state.selection.$from.depth === 1)
+          .filter(
+            ([id]) =>
+              !["rules", "image", "example", "table"].includes(id) ||
+              state.selection.$from.depth === 1,
+          )
           .map(([id, label]) => ({ id, label }));
 
   const close = (view: EditorView) => {
@@ -400,6 +719,40 @@ function menuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
       view.dispatch(
         state.tr.setNodeMarkup(pos, undefined, { ...parent.attrs, level: id.slice(6) }),
       );
+    } else if (id === "table") {
+      const cell = (type: "table_header" | "table_cell") => nodes[type]!.create();
+      const row = (type: "table_header" | "table_cell") =>
+        nodes.table_row!.create(null, [cell(type), cell(type)]);
+      const table = nodes.table!.create(null, [
+        row("table_header"),
+        row("table_cell"),
+        row("table_cell"),
+      ]);
+      const tr = state.tr.replaceWith(pos, pos + state.selection.$from.parent.nodeSize, table);
+      view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos + 3)));
+    } else if (id === "example") {
+      const example = nodes.example!.create({ orig: options.newExample() });
+      view.dispatch(
+        state.tr.replaceWith(pos, pos + state.selection.$from.parent.nodeSize, example),
+      );
+    } else if (id === "image") {
+      const size = state.selection.$from.parent.nodeSize;
+      void options.pickImage().then((src) => {
+        const at = view.state.doc.nodeAt(pos);
+        if (!src || !at || at.nodeSize !== size) {
+          view.focus();
+          return;
+        }
+        view.dispatch(
+          view.state.tr.replaceWith(pos, pos + size, nodes.image_block!.create({ src })),
+        );
+        // The text alternative is the next thing to write, once its field has rendered.
+        const alt = (view.nodeDOM(pos) as HTMLElement | null)?.querySelector<
+          HTMLElement & { updateComplete?: Promise<unknown> }
+        >(`${options.prefix}-text-field`);
+        void (alt?.updateComplete ?? Promise.resolve()).then(() => alt?.focus());
+      });
+      return;
     } else if (id === "rules") {
       const group = nodes.rule_group!.create(null, [
         nodes.group_title!.create(),
@@ -462,7 +815,11 @@ function menuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
           const { $from, empty } = view.state.selection;
           const text = $from.parent.textContent;
           const query =
-            empty && $from.parent.isTextblock && $from.parent.type !== schema.nodes.code_block
+            empty &&
+            $from.parent.isTextblock &&
+            ![schema.nodes.code_block, schema.nodes.table_cell, schema.nodes.table_header].includes(
+              $from.parent.type,
+            )
               ? /^\/([^/]{0,30})$/.exec(text)?.[1]
               : undefined;
           if (text !== closedFor) {
@@ -591,6 +948,8 @@ export function createView(options: ViewOptions): EditorView {
     plugins: [
       menuPlugin(options, wrap),
       handlePlugin(wrap),
+      tableEditing(),
+      headerRowPlugin(),
       problemsPlugin(options),
       history(),
       inputRules({
@@ -616,10 +975,15 @@ export function createView(options: ViewOptions): EditorView {
         "Mod-b": toggleMark(marks.strong!),
         "Mod-i": toggleMark(marks.em!),
         "Mod-e": toggleMark(marks.code!),
-        Enter: chainCommands(leaveGroupTitle, splitRule, splitListItem(nodes.list_item!)),
+        Enter: chainCommands(
+          enterInCell,
+          leaveGroupTitle,
+          splitRule,
+          splitListItem(nodes.list_item!),
+        ),
         Backspace: untitle,
-        Tab: sinkListItem(nodes.list_item!),
-        "Shift-Tab": liftListItem(nodes.list_item!),
+        Tab: chainCommands(goToNextCell(1), sinkListItem(nodes.list_item!)),
+        "Shift-Tab": chainCommands(goToNextCell(-1), liftListItem(nodes.list_item!)),
         "Alt-ArrowUp": move(-1),
         "Alt-ArrowDown": move(1),
       }),
@@ -631,8 +995,9 @@ export function createView(options: ViewOptions): EditorView {
     nodeViews: {
       rule: (node, view, getPos) => new RuleView(node, view, getPos, options),
       rule_group: (node) => new GroupView(node, options),
-      example: (node) => exampleView(node, options),
-      image_block: (node) => imageView(node, options),
+      example: (node, view, getPos) => new ExampleView(node, view, getPos, options),
+      image_block: (node, view, getPos) => new ImageView(node, view, getPos, options),
+      table: (node, view, getPos) => new TableView(node, view, getPos, options),
       raw_section: (node) =>
         rawView(
           options.texts.rawSection(String((node.attrs.orig as Fields).kind)),

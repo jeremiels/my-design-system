@@ -91,6 +91,29 @@ const data: EditorData = {
   texts: frenchTexts,
 };
 
+const ROOT = `# Le document racine.
+name: Démo
+refs:
+  - href: ./pages/offre.dsds.yaml
+    rel: file
+  - href: ./src/badge.dsds.yaml
+    rel: file
+`;
+
+const NAVIGATION = `# La navigation.
+- generated: components
+- label: Patterns
+  items:
+    - page: offre
+`;
+
+/** The data of a site that creates pages: its root document and its navigation are in the repository. */
+const withPages: EditorData = {
+  ...data,
+  pages: { folder: "pages", root: "design-system.dsds.yaml", navigation: "navigation.yaml" },
+  docs: { ...data.docs, pages: [{ id: "offre", name: "Présenter une offre" } as never] },
+};
+
 defineComponents({ prefix: "u", components: allComponents });
 
 let fake: FakeGitHub;
@@ -100,15 +123,36 @@ const realFetch = globalThis.fetch;
 const text = () => page.getByRole("textbox", { name: "Contenu de la page" });
 const preview = () => page.getByRole("region", { name: "Aperçu" });
 
-/** Signs in with a token, then opens a document by its name in the list. */
-async function open(name: RegExp) {
+/** Signs in with a token. */
+async function signIn() {
   await page.getByText("Se connecter avec un jeton").click();
   await page.getByRole("textbox", { name: "Jeton d'accès" }).fill("jeton");
   await page.getByRole("button", { name: "Se connecter avec GitHub" }).click();
   await expect.element(page.getByText("Connecté : designer")).toBeVisible();
+}
+
+/** Signs in with a token, then opens a document by its name in the list. */
+async function open(name: RegExp, surface = true) {
+  await signIn();
   await page.getByRole("combobox", { name: "Document" }).click();
   await page.getByRole("option", { name }).click();
-  await expect.element(text()).toBeVisible();
+  if (surface) {
+    await expect.element(text()).toBeVisible();
+  }
+}
+
+/** Inserts a block by the `/` menu, in a new block after the one that holds `content`. */
+async function insert(content: string, choice: string) {
+  await caretAfter(content);
+  await userEvent.keyboard(`{Enter}/${choice.toLowerCase()}`);
+  await expect.element(page.getByRole("option", { name: choice })).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+}
+
+/** Saves, and waits for the pull request. */
+async function save() {
+  await page.getByRole("button", { name: "Enregistrer et proposer" }).click();
+  await expect.element(page.getByText(/Enregistré dans la proposition/)).toBeVisible();
 }
 
 /** Puts the caret at the end of the block that holds `content`. */
@@ -117,19 +161,38 @@ async function caretAfter(content: string) {
   await userEvent.keyboard("{End}");
 }
 
-beforeEach(() => {
-  sessionStorage.clear();
-  fake = new FakeGitHub({
-    repository: "dsi/demo",
-    files: { "pages/offre.dsds.yaml": PAGE, "src/badge.dsds.yaml": BADGE },
-  });
-  globalThis.fetch = fake.fetch(realFetch);
+/** A blue pixel, as a PNG. */
+const PIXEL = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  ),
+  (char) => char.charCodeAt(0),
+);
+
+/** The editor, in a page of the site, on `editorData`. */
+function mount(editorData: EditorData) {
   editor = document.createElement("site-editor") as SiteEditor;
-  editor.data = data;
+  editor.data = editorData;
   const content = document.createElement("article");
   content.className = "site-content";
   content.append(editor);
   document.body.append(content);
+}
+
+beforeEach(() => {
+  sessionStorage.clear();
+  fake = new FakeGitHub({
+    repository: "dsi/demo",
+    files: {
+      "design-system.dsds.yaml": ROOT,
+      "navigation.yaml": NAVIGATION,
+      "pages/offre.dsds.yaml": PAGE,
+      "pages/media/carte.png": PIXEL,
+      "src/badge.dsds.yaml": BADGE,
+    },
+  });
+  globalThis.fetch = fake.fetch(realFetch);
+  mount(data);
 });
 
 afterEach(() => {
@@ -248,5 +311,180 @@ describe("the editor", () => {
     await expect.element(page.getByText(/a changé depuis son ouverture/)).toBeVisible();
     await expect.element(text().getByText("Une offre se présente dans un bloc.")).toBeVisible();
     expect(fake.pulls).toEqual([]);
+  });
+
+  it("writes a table, cell by cell, and adds a row with Enter", async () => {
+    await open(/Présenter une offre/);
+    await insert("Une liste d'offres montre une carte par offre.", "Tableau");
+    await userEvent.keyboard("Nom{Tab}Valeur{Tab}a{Tab}1{Tab}b{Tab}2{Enter}3");
+    await expect
+      .element(preview().getByRole("table"))
+      .toMatchTextContent(/Nom\s*Valeur\s*a\s*1\s*b\s*2\s*3/);
+    // A column added after the selected cell, then removed from its own cell.
+    await page.getByRole("button", { name: "Ajouter une colonne" }).click();
+    await userEvent.keyboard("{Tab}");
+    await page.getByRole("button", { name: "Retirer la colonne" }).click();
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      [
+        "          Une liste d'offres montre une carte par offre.",
+        "",
+        "          | Nom | Valeur |",
+        "          | --- | --- |",
+        "          | a | 1 |",
+        "          | b | 2 |",
+        "          |  | 3 |",
+      ].join("\n"),
+    );
+  });
+
+  it("adds an image to media/, with its text alternative, in the commit of the page", async () => {
+    await open(/Présenter une offre/);
+    await insert("Une liste d'offres montre une carte par offre.", "Image");
+    // The content of a modal is slotted: a descendant of the page, not of its `dialog`.
+    await expect.element(page.getByRole("dialog", { name: "Choisir une image" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "carte.png" })).toBeVisible();
+    const input = editor
+      .querySelector("u-file-field")!
+      .shadowRoot!.querySelector<HTMLInputElement>("input[type=file]")!;
+    await userEvent.upload(
+      page.elementLocator(input),
+      new File([PIXEL as BlobPart], "Palette Bleue.png", { type: "image/png" }),
+    );
+    await expect.element(page.getByText("Cette image n'a pas de texte alternatif.")).toBeVisible();
+    // The focus is in the field of the text alternative: the keyboard writes it.
+    await expect.element(page.getByRole("textbox", { name: "Texte alternatif" })).toBeVisible();
+    await userEvent.keyboard("Une palette de bleus.");
+    await expect
+      .element(preview().getByRole("img", { name: "Une palette de bleus." }))
+      .toBeVisible();
+    await save();
+    expect(fake.bytes("docs/offre", "pages/media/palette-bleue.png")).toEqual(PIXEL);
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      "          ![Une palette de bleus.](media/palette-bleue.png)",
+    );
+    expect(fake.commits).toEqual(["docs: Présenter une offre"]);
+  });
+
+  it("writes the code of a new example, checked by check, in its own file", async () => {
+    await open(/Présenter une offre/);
+    await insert("Une liste d'offres montre une carte par offre.", "Exemple de composant");
+    await expect
+      .element(page.getByText("Cet exemple n'a pas de code : écrivez son HTML."))
+      .toBeVisible();
+    await page.getByRole("textbox", { name: "Titre de l'exemple" }).fill("Un badge");
+    await page.getByText("Code HTML").click();
+    const code = page.getByRole("textbox", { name: "Code HTML" });
+    await code.fill('<u-badge tone="info">Nouveau</u-badge>');
+    await expect.element(page.getByText("Le code de cet exemple a une erreur.")).toBeVisible();
+    await expect.element(page.getByText(/Ligne 1 : .*tone/)).toBeVisible();
+    await code.fill("<u-badge>Nouveau</u-badge>");
+    await expect.element(preview().getByText("Nouveau")).toBeVisible();
+    await save();
+    expect(fake.file("docs/offre", "pages/media/exemple.html")).toBe(
+      "<u-badge>Nouveau</u-badge>\n",
+    );
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      [
+        "        examples:",
+        "          - title: Un badge",
+        "            showcase:",
+        "              kind: html",
+        "              url: media/exemple.html",
+      ].join("\n"),
+    );
+  });
+
+  it("creates a page, lists it in the root document, and places it in the navigation", async () => {
+    editor.parentElement!.remove();
+    mount(withPages);
+    await signIn();
+    await page.getByRole("button", { name: "Nouvelle page" }).click();
+    await expect.element(page.getByRole("dialog", { name: "Nouvelle page" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Titre de la page" }).fill("Écrire un prix");
+    await page.getByRole("combobox", { name: "Place dans la navigation" }).click();
+    await page.getByRole("option", { name: "Patterns" }).click();
+    await page.getByRole("button", { name: "Créer la page" }).click();
+    await expect.element(text()).toBeVisible();
+    await expect.element(page.getByText(/La page n'a pas d'introduction/)).toBeVisible();
+    await text().click();
+    await userEvent.keyboard("Un prix s'écrit toutes taxes comprises.");
+    await save();
+    expect(fake.file("docs/ecrire-un-prix", "pages/ecrire-un-prix.dsds.yaml")).toBe(
+      [
+        "kind: entry",
+        "id: ecrire-un-prix",
+        "name: Écrire un prix",
+        "description: Un prix s'écrit toutes taxes comprises.",
+        "",
+      ].join("\n"),
+    );
+    expect(fake.file("docs/ecrire-un-prix", "design-system.dsds.yaml")).toBe(
+      ROOT.replace(
+        "    rel: file\n",
+        "    rel: file\n  - href: ./pages/ecrire-un-prix.dsds.yaml\n    rel: file\n",
+      ),
+    );
+    expect(fake.file("docs/ecrire-un-prix", "navigation.yaml")).toBe(
+      `${NAVIGATION}    - page: ecrire-un-prix\n`,
+    );
+    expect(fake.commits).toEqual(["docs: Écrire un prix"]);
+  });
+
+  it("finds the new pages that only a draft holds", async () => {
+    fake.write("main", "x", "");
+    editor.parentElement!.remove();
+    const draft = new FakeGitHub({
+      repository: "dsi/demo",
+      files: { "pages/offre.dsds.yaml": PAGE },
+    });
+    globalThis.fetch = draft.fetch(realFetch);
+    const github = await import("./github.ts");
+    const api = new github.GitHub({ repository: "dsi/demo" }, "jeton", draft.fetch(realFetch));
+    await api.createBranch("docs/couleurs", (await api.head("main"))!);
+    await api.commit({
+      branch: "docs/couleurs",
+      expectedHead: (await api.head("docs/couleurs"))!,
+      message: "docs: Couleurs",
+      files: [
+        { path: "pages/couleurs.dsds.yaml", text: "kind: entry\nid: couleurs\nname: Couleurs\n" },
+      ],
+    });
+    mount(withPages);
+    await open(/Couleurs/);
+    await expect.element(page.getByRole("textbox", { name: "Titre" })).toHaveValue("Couleurs");
+  });
+
+  it("moves, renames and adds the entries of the navigation", async () => {
+    editor.parentElement!.remove();
+    mount(withPages);
+    await open(/^Navigation$/, false);
+    const entries = page.getByRole("list", { name: "Entrées de la navigation" });
+    await expect.element(preview().getByRole("heading", { name: "Patterns" })).toBeVisible();
+    await entries.getByRole("button", { name: "Descendre" }).first().click();
+    await entries.getByRole("textbox", { name: "Libellé" }).first().fill("Modèles");
+    await page.getByRole("button", { name: "Ajouter une entrée" }).click();
+    await expect.element(page.getByText("Ce lien n'a pas d'adresse.")).not.toBeInTheDocument();
+    await expect.element(preview().getByRole("heading", { name: "Modèles" })).toBeVisible();
+    await save();
+    expect(fake.file("docs/navigation", "navigation.yaml")).toBe(
+      [
+        "# La navigation.",
+        "- label: Modèles",
+        "  items:",
+        "    - page: offre",
+        "- generated: components",
+        "- page: offre",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("previews the page in the dark theme, and right to left", async () => {
+    await open(/Présenter une offre/);
+    await page.getByRole("button", { name: "Thème sombre" }).click();
+    await page.getByRole("button", { name: "De droite à gauche" }).click();
+    await expect.element(preview()).toHaveAttribute("data-theme", "dark");
+    await expect.element(preview()).toHaveAttribute("dir", "rtl");
   });
 });

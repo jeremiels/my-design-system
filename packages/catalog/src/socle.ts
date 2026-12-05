@@ -5,8 +5,7 @@ import { createDocs } from "./docs.ts";
 import { readPages, readTokenUsage, readUsage } from "./dsds.ts";
 import type { CustomElementsManifest } from "./manifest.ts";
 import type { DesignSystemDocs } from "./model.ts";
-import { readIconManifest } from "./icons.ts";
-import { readTokenManifest } from "./tokens.ts";
+import { readIconManifest, readTokenManifest } from "./manifests.ts";
 
 /** A reference to an ADR of the base, in parentheses: `(ADR 0031)`, `(ADR 0001, D2)`. */
 const ADR_REFERENCE = /\s*\([^()]*\bADRs? \d{4}\b[^()]*\)/g;

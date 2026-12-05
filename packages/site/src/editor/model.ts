@@ -14,12 +14,33 @@ import {
   schema as markdownSchema,
 } from "prosemirror-markdown";
 import { Fragment, Schema, type Node, type NodeSpec } from "prosemirror-model";
+import { tableNodes } from "prosemirror-tables";
 
 /** A DSDS object, as YAML reads it. */
 export type Fields = Record<string, unknown>;
 
 const LIST_ATTRS = { tight: { default: true }, bullet: { default: "-" } };
 const markdownNode = (name: string): NodeSpec => markdownSchema.spec.nodes.get(name)!;
+
+/** The alignment of a column of a GFM table: `left`, `center`, `right`, or none. */
+export type Alignment = "left" | "center" | "right" | null;
+
+// A GFM table: one header row, then rows of cells; a cell holds one line of text.
+const table = tableNodes({
+  tableGroup: "block",
+  cellContent: "(text | ref)*",
+  cellAttributes: {
+    align: {
+      default: null,
+      getFromDOM: (dom) => dom.style.textAlign || null,
+      setDOMAttr: (value, attrs) => {
+        if (value) {
+          attrs.style = `text-align: ${value as string}`;
+        }
+      },
+    },
+  },
+});
 
 export const schema = new Schema({
   nodes: {
@@ -104,6 +125,7 @@ export const schema = new Schema({
         },
       ],
     },
+    ...table,
     // A section the editor does not edit (steps, definitions): kept as is.
     raw_section: {
       group: "block",
@@ -140,8 +162,8 @@ export const schema = new Schema({
   },
 });
 
-// The Markdown of DSDS: CommonMark, and `<dsds:id>` as a `ref`.
-const md = new MarkdownIt("commonmark", { html: false });
+// The Markdown of DSDS: CommonMark, GFM tables, and `<dsds:id>` as a `ref`.
+const md = new MarkdownIt("commonmark", { html: false }).enable("table");
 md.core.ruler.push("dsds_ref", (state) => {
   for (const block of state.tokens) {
     const children = block.children;
@@ -183,7 +205,56 @@ const parser = new MarkdownParser(schema, md, {
     }),
   },
   dsds_ref: { node: "ref", getAttrs: (token) => ({ id: token.attrGet("id") }), noCloseToken: true },
+  table: { block: "table" },
+  thead: { ignore: true },
+  tbody: { ignore: true },
+  tr: { block: "table_row" },
+  th: {
+    block: "table_header",
+    getAttrs: (token) => ({ align: alignOf(String(token.attrGet("style") ?? "")) }),
+  },
+  td: {
+    block: "table_cell",
+    getAttrs: (token) => ({ align: alignOf(String(token.attrGet("style") ?? "")) }),
+  },
 });
+
+/** The alignment of a cell, from the style markdown-it gives it. */
+function alignOf(style: string | null): Alignment {
+  return (/text-align:\s*(left|center|right)/.exec(style ?? "")?.[1] as Alignment) ?? null;
+}
+
+/** The delimiter of a column: `---`, `:---`, `:---:`, `---:`. */
+const DELIMITERS: Record<string, string> = {
+  left: ":---",
+  center: ":---:",
+  right: "---:",
+};
+
+/** The lines of a GFM table: its first row is its header. */
+function tableLines(node: Node): string[] {
+  const rows: string[][] = [];
+  const aligns: Alignment[] = [];
+  node.forEach((row, _, index) => {
+    const cells: string[] = [];
+    row.forEach((cell) => {
+      if (index === 0) {
+        aligns.push(cell.attrs.align as Alignment);
+      }
+      // One line: the Markdown of the cell's text, its pipes escaped.
+      const text = statementOf(cell.content).replace(/\n/g, " ").replace(/\|/g, "\\|");
+      cells.push(text);
+    });
+    rows.push(cells);
+  });
+  const line = (cells: readonly string[]) => `| ${cells.join(" | ")} |`;
+  const [header = [], ...body] = rows;
+  return [
+    line(header),
+    line(aligns.map((align) => (align ? DELIMITERS[align]! : "---"))),
+    ...body.map((cells) => line(header.map((_, i) => cells[i] ?? ""))),
+  ];
+}
 
 const serializer = new MarkdownSerializer(
   {
@@ -197,6 +268,15 @@ const serializer = new MarkdownSerializer(
     ref: (state, node) => state.text(`<dsds:${node.attrs.id as string}>`, false),
     raw_body: (state, node) => {
       state.write(node.attrs.markdown as string);
+      state.closeBlock(node);
+    },
+    table: (state, node) => {
+      tableLines(node).forEach((line, index) => {
+        if (index > 0) {
+          state.ensureNewLine();
+        }
+        state.write(line);
+      });
       state.closeBlock(node);
     },
   },
@@ -403,6 +483,7 @@ const PROSE = new Set([
   "image_block",
   "horizontal_rule",
   "raw_body",
+  "table",
 ]);
 
 interface OpenBlock {

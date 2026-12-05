@@ -4,13 +4,15 @@
  * preview renders with. The files of the documents become paths from the
  * root of the repository; a file outside it, a package's, is left out.
  */
-import { isAbsolute, relative } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DesignSystemDocs } from "@unicorne/catalog";
 import type { EditorData } from "./editor/data.ts";
 import type { EditableDocument } from "./editor/drafts.ts";
+import type { PageFiles } from "./editor/new-page.ts";
 import { componentTitle } from "./navigation.ts";
-import type { EditorOptions } from "./site.ts";
+import type { EditorOptions, SiteOptions } from "./site.ts";
 import type { SiteTexts } from "./texts.ts";
 
 /**
@@ -45,13 +47,51 @@ function relativeFiles<T>(root: string, value: T): T {
   return out as T;
 }
 
+const pathOf = (file: string | URL) => (file instanceof URL ? fileURLToPath(file) : file);
+
+/**
+ * Where a new page goes: `pages/` beside the root DSDS document, which
+ * lists it, and the navigation that places it. None when the root
+ * document is not in the repository.
+ */
+function pageFiles(
+  root: string,
+  docs: DesignSystemDocs,
+  options: EditorOptions,
+  navigation: SiteOptions["navigation"],
+): PageFiles | undefined {
+  // The root document: the option, else beside the folder of a page, else at the root.
+  const page = docs.pages.map(({ file }) => file).find((file) => inside(root, file));
+  const candidates = [
+    ...(options.document ? [pathOf(options.document)] : []),
+    ...(page ? [join(dirname(dirname(page)), "design-system.dsds.yaml")] : []),
+    join(root, "design-system.dsds.yaml"),
+  ];
+  const document = candidates.find((file) => existsSync(file) && inside(root, file));
+  if (!document) {
+    return undefined;
+  }
+  const folder = inside(root, join(dirname(document), "pages"))!.slice(1);
+  const nav =
+    typeof navigation === "string" || navigation instanceof URL
+      ? inside(root, pathOf(navigation))
+      : undefined;
+  return {
+    folder,
+    root: inside(root, document)!.slice(1),
+    ...(nav ? { navigation: nav.slice(1) } : {}),
+  };
+}
+
 export function editorData(
   docs: DesignSystemDocs,
   options: EditorOptions,
+  navigation: SiteOptions["navigation"],
   base: string,
   texts: SiteTexts,
 ): EditorData {
-  const root = options.root instanceof URL ? fileURLToPath(options.root) : options.root;
+  const root = pathOf(options.root);
+  const pages = pageFiles(root, docs, options, navigation);
   const documents: EditableDocument[] = [
     ...docs.pages.flatMap(({ id, name, file }) => {
       const path = inside(root, file);
@@ -80,6 +120,7 @@ export function editorData(
     },
     ...(options.auth ? { auth: options.auth } : {}),
     documents,
+    ...(pages ? { pages } : {}),
     docs: {
       name: docs.name,
       prefix: docs.prefix,
@@ -91,7 +132,8 @@ export function editorData(
       tokens: [],
       tokenModifiers: [],
       tokenGroups: [],
-      icons: [],
+      // The icons, for `check` on the fragments of the examples.
+      icons: docs.icons,
       rules: [],
       cssRules: [],
       internal: [],

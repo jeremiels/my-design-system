@@ -175,7 +175,7 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
 
 ## Éditeur
 
-L'éditeur ouvre une page ou le document d'un composant, montre l'aperçu de la page à côté, et propose la modification dans une PR ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D9).
+L'éditeur ouvre une page, le document d'un composant ou la navigation. Il montre l'aperçu à côté, et propose la modification dans une PR ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D9). Il crée aussi une page.
 
 ### Option `editor`
 
@@ -216,14 +216,39 @@ L'éditeur ouvre une page ou le document d'un composant, montre l'aperçu de la 
         d'accès connecte.
       </td>
     </tr>
+    <tr>
+      <td>`document`</td>
+      <td>
+        Le document DSDS racine, qui liste les pages. Par défaut : le `design-system.dsds.yaml` du
+        dossier parent des pages, sinon celui de `root`.
+      </td>
+    </tr>
   </tbody>
 </table>
+
+### Nouvelle page
+
+- Le bouton « Nouvelle page » demande un titre et une place dans la navigation.
+- L'`id` vient du titre : « Écrire un prix » donne `ecrire-un-prix`. Le fichier est `pages/<id>.dsds.yaml`, à côté du document racine.
+- Le premier enregistrement écrit trois fichiers dans un commit : la page, sa ligne dans les `refs` du document racine, et son entrée dans `navigation.yaml`.
+- Une page qui n'existe que sur sa branche `docs/<id>` figure dans la liste des documents.
+- Sans document racine dans le dépôt, l'éditeur ne crée pas de page.
+
+### Navigation
+
+Le document « Navigation » ouvre `navigation.yaml` quand l'option `navigation` du site est un fichier du dépôt.
+
+- Chaque entrée a son type : page, groupe, lien ou rubrique générée. Ses champs changent selon le type.
+- « Monter » et « Descendre » changent sa place. « Imbriquer » la place sous l'entrée précédente, une page ou un groupe. « Désimbriquer » la remonte d'un niveau.
+- L'éditeur refuse ce que la construction refuse : une page absente, un groupe sans titre, un lien sans adresse, un quatrième niveau.
+- L'aperçu montre chaque entrée de l'en-tête et sa navigation latérale.
 
 ### Enregistrement
 
 - Le premier enregistrement ouvre la branche `docs/<id>` et sa PR. Les suivants y ajoutent un commit.
 - Un document qui a une branche `docs/<id>` s'ouvre depuis elle.
-- Si le fichier a changé depuis sa lecture, l'éditeur le recharge et n'enregistre rien.
+- Un commit contient tous les fichiers de l'enregistrement : le document, ses images et ses fragments d'exemple.
+- Si un fichier a changé depuis sa lecture, l'éditeur recharge le document et n'enregistre rien.
 - Le YAML garde son ordre, ses commentaires et ses guillemets. Seules les valeurs modifiées changent.
 
 ### Blocs et gestes
@@ -239,8 +264,8 @@ L'éditeur ouvre une page ou le document d'un composant, montre l'aperçu de la 
     <tr>
       <td>`/` au début d'un bloc</td>
       <td>
-        Le menu des blocs : titre 2, 3 ou 4, texte, liste, citation, code, groupe de règles. Dans
-        une règle : son niveau.
+        Le menu des blocs : titre 2, 3 ou 4, texte, liste, citation, code, tableau, image, exemple
+        de composant, groupe de règles. Dans une règle : son niveau.
       </td>
     </tr>
     <tr>
@@ -268,15 +293,57 @@ L'éditeur ouvre une page ou le document d'un composant, montre l'aperçu de la 
       <td>L'élément s'imbrique, ou sort de la liste imbriquée</td>
     </tr>
     <tr>
+      <td>Tab, Maj+Tab dans un tableau</td>
+      <td>La cellule suivante, ou la précédente</td>
+    </tr>
+    <tr>
+      <td>Entrée dans un tableau</td>
+      <td>La cellule du dessous, dans une nouvelle ligne après la dernière</td>
+    </tr>
+    <tr>
       <td>Retour arrière au début d'un titre</td>
       <td>Le titre devient du texte</td>
     </tr>
   </tbody>
 </table>
 
-- Les images, les exemples et les sections `steps` ou `definitions` se déplacent et se retirent, sans s'éditer.
-- Un texte que l'éditeur ne réécrirait pas à l'identique, comme un tableau, reste tel quel.
-- L'éditeur surligne et liste les blocs que DSDS ne peut pas ranger. L'enregistrement attend leur correction.
+<table>
+  <thead>
+    <tr>
+      <th>Bloc</th>
+      <th>Ce qui s'édite</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Tableau</td>
+      <td>
+        Un tableau GFM : une ligne d'en-tête, puis les lignes. Ses boutons ajoutent et retirent une
+        ligne ou une colonne. Une cellule tient sur une ligne.
+      </td>
+    </tr>
+    <tr>
+      <td>Image</td>
+      <td>
+        Une image de `media/`, à côté du document, ou une image ajoutée depuis le disque : SVG, PNG,
+        JPEG, GIF, WebP ou AVIF, de 1 Mo au plus. Son texte alternatif.
+      </td>
+    </tr>
+    <tr>
+      <td>Exemple de composant</td>
+      <td>
+        Son titre, ce qu'il montre, et son code HTML. Un nouveau fragment va dans `examples/` pour
+        un composant, dans `media/` pour une page. `check` vérifie le code pendant la saisie.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+- Les sections `steps` ou `definitions` se déplacent et se retirent, sans s'éditer.
+- Un texte que l'éditeur ne réécrirait pas à l'identique reste tel quel : un tableau aux colonnes alignées par des espaces, par exemple.
+- L'éditeur surligne et liste les blocs que DSDS ne peut pas ranger, et les exemples sans code ou que `check` refuse. L'enregistrement attend leur correction.
+- `check` vérifie le HTML d'un exemple avec les règles du socle, sans le CSS : l'éditeur n'a pas les tokens.
+- L'aperçu bascule entre les thèmes clair et sombre, et entre la gauche et la droite.
 
 ### Tests
 
@@ -284,7 +351,7 @@ L'éditeur ouvre une page ou le document d'un composant, montre l'aperçu de la 
 
 ## Composants du site
 
-Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon` et `text-field`. L'éditeur rend aussi `button`, `select` et `notice`. Les modules de `define` les enregistrent, avec ceux des exemples.
+Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon` et `text-field`. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `modal` et `file-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
 
 `site-editor` est l'élément du site lui-même, sur la page de l'éditeur : il ne porte pas le préfixe de la marque.
 

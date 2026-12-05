@@ -126,10 +126,12 @@ Le socle a sa commande : `npm run site` construit les packages, puis le site du 
 3. Ajoutez le service d'échange OAuth de Sveltia CMS : `--auth https://auth.example`.
 4. Ouvrez `editeur/` sur le site, puis connectez-vous.
 5. Choisissez un document, modifiez ses blocs, puis cliquez sur « Enregistrer et proposer ».
+6. Pour une nouvelle page, cliquez sur « Nouvelle page ». Donnez son titre et sa place dans la navigation.
 
 - Sans `--auth`, un jeton d'accès de GitHub connecte : pour un essai.
 - L'enregistrement ouvre la branche `docs/<id>` et sa PR. La relecture se fait dans la PR.
-- L'éditeur ouvre les documents du dossier courant, hors `node_modules`.
+- L'éditeur ouvre les documents du dossier courant, hors `node_modules`, et la navigation.
+- Une nouvelle page va dans `pages/`, à côté de `design-system.dsds.yaml`. Ailleurs, passez ce document par l'option `editor.document` de `createSite()`.
 
 ## 8. Vérifiez
 
@@ -142,6 +144,6 @@ Le test charge chaque page, puis vérifie :
 - axe, sans violation ;
 - les balises d'ACME seulement, et aucun nom du socle ;
 - chaque lien vers une page du site ;
-- l'éditeur, sur un GitHub en mémoire : une modification de la page d'ACME devient une PR.
+- l'éditeur, sur un GitHub en mémoire : une modification de la page d'ACME devient une PR, et une nouvelle page entre dans le document racine et dans la navigation.
 
 `npm run example` le lance sur ACME, construit hors du dépôt.

@@ -9,10 +9,11 @@ import {
   type DsdsEntry,
   type EntryFiles,
 } from "@unicorne/catalog/entries";
-import type { TemplateResult } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
+import { resolveNavigation, type Navigation } from "../navigation.ts";
 import { createRoutes } from "../routes.ts";
 import { markdownOf } from "../site.ts";
-import { componentPage, editorialPage, type SiteContext } from "../templates.ts";
+import { componentPage, editorialPage, sideNavigation, type SiteContext } from "../templates.ts";
 import type { EditorData } from "./data.ts";
 import type { EditableDocument } from "./drafts.ts";
 import { resolvePath, type RepositoryFiles } from "./files.ts";
@@ -72,4 +73,36 @@ export function preview(
     group: usage.group,
     freeform: usage.freeform,
   });
+}
+
+/**
+ * The navigation as the site draws it: each entry of the header, and the
+ * side navigation of its pages. `pages` are the pages only a draft holds.
+ */
+export function navigationPreview(
+  context: SiteContext,
+  navigation: Navigation,
+  pages: readonly { id: string; name: string }[] = [],
+): TemplateResult {
+  const known = new Set(context.docs.pages.map(({ id }) => id));
+  const docs = {
+    ...context.docs,
+    pages: [
+      ...context.docs.pages,
+      ...pages
+        .filter(({ id }) => !known.has(id))
+        .map(
+          ({ id, name }) =>
+            ({ id, name, sections: [] }) as unknown as DesignSystemDocs["pages"][number],
+        ),
+    ],
+  };
+  const items = resolveNavigation(navigation, docs, context.routes, context.texts);
+  return html`${items.map(
+    (item) =>
+      html`<section class="site-editor-navigation-preview">
+        <h2>${item.label}</h2>
+        ${item.items.length > 0 ? sideNavigation({ ...context, docs }, item, "") : nothing}
+      </section>`,
+  )}`;
 }

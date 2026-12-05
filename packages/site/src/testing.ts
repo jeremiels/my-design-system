@@ -3,7 +3,7 @@
  * calls of its REST and GraphQL APIs the editor makes, on one repository.
  * `handle()` answers a request: a `fetch` stub, or Playwright's `route`.
  */
-import { base64, fromBase64, graphqlOf } from "./editor/github.ts";
+import { base64, bytesOf, graphqlOf } from "./editor/github.ts";
 
 export interface FakeRequest {
   readonly method: string;
@@ -15,7 +15,8 @@ export interface FakeRequest {
 export interface FakeResponse {
   readonly status: number;
   readonly contentType: string;
-  readonly body: string;
+  /** JSON, or the bytes of a raw file. */
+  readonly body: string | Uint8Array;
 }
 
 export interface FakePullRequest {
@@ -27,29 +28,37 @@ export interface FakePullRequest {
   readonly html_url: string;
 }
 
-/** A SHA of a text: stable, short, enough for a test. */
-function sha(text: string): string {
+/** A SHA of a text or of bytes: stable, short, enough for a test. */
+function sha(contents: string | Uint8Array): string {
   let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  for (let i = 0; i < contents.length; i++) {
+    const unit = typeof contents === "string" ? contents.charCodeAt(i) : contents[i]!;
+    hash = Math.imul(hash ^ unit, 0x01000193) >>> 0;
   }
   return hash.toString(16).padStart(8, "0").repeat(5);
 }
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+/** The key of a tree, for its SHA. */
+const keyOf = (tree: Map<string, Uint8Array>) =>
+  JSON.stringify([...tree].map(([path, bytes]) => [path, sha(bytes)]));
 
 export class FakeGitHub {
   readonly pulls: FakePullRequest[] = [];
   /** The headlines of the commits, in order. */
   readonly commits: string[] = [];
-  private readonly trees = new Map<string, Map<string, string>>();
+  private readonly trees = new Map<string, Map<string, Uint8Array>>();
   private readonly branches = new Map<string, string>();
   private readonly repository: string;
   private readonly api: string;
   private readonly login: string;
 
-  /** `files`: the files of the base branch, by path. */
+  /** `files`: the files of the base branch, by path: texts, or bytes. */
   constructor(options: {
     repository: string;
-    files: Readonly<Record<string, string>>;
+    files: Readonly<Record<string, string | Uint8Array>>;
     branch?: string;
     api?: string;
     login?: string;
@@ -57,23 +66,39 @@ export class FakeGitHub {
     this.repository = options.repository;
     this.api = (options.api ?? "https://api.github.com").replace(/\/$/, "");
     this.login = options.login ?? "designer";
-    const tree = new Map(Object.entries(options.files));
-    const head = sha(JSON.stringify([...tree]));
+    const tree = new Map(
+      Object.entries(options.files).map(([path, contents]) => [
+        path,
+        typeof contents === "string" ? encoder.encode(contents) : contents,
+      ]),
+    );
+    const head = sha(keyOf(tree));
     this.trees.set(head, tree);
     this.branches.set(options.branch ?? "main", head);
   }
 
-  /** A file of a branch, or `undefined`. */
+  /** The text of a file of a branch, or `undefined`. */
   file(branch: string, path: string): string | undefined {
+    const bytes = this.bytes(branch, path);
+    return bytes && decoder.decode(bytes);
+  }
+
+  /** The bytes of a file of a branch, or `undefined`. */
+  bytes(branch: string, path: string): Uint8Array | undefined {
     const head = this.branches.get(branch);
     return head ? this.trees.get(head)?.get(path) : undefined;
+  }
+
+  /** The branches, by name. */
+  get branchNames(): string[] {
+    return [...this.branches.keys()];
   }
 
   /** Changes a file on a branch, as someone else would. */
   write(branch: string, path: string, text: string): void {
     const tree = new Map(this.trees.get(this.branches.get(branch)!));
-    tree.set(path, text);
-    const head = sha(JSON.stringify([...tree]) + this.commits.length);
+    tree.set(path, encoder.encode(text));
+    const head = sha(keyOf(tree) + this.commits.length);
     this.trees.set(head, tree);
     this.branches.set(branch, head);
     this.commits.push(`write ${path}`);
@@ -109,13 +134,14 @@ export class FakeGitHub {
     }
     if (request.method === "GET" && path.startsWith(`${repo}/contents/`)) {
       const ref = url.searchParams.get("ref") ?? "main";
-      const text = this.file(ref, path.slice(`${repo}/contents/`.length));
-      if (text === undefined) {
-        return notFound;
+      const file = path.slice(`${repo}/contents/`.length).replace(/\/$/, "");
+      const bytes = this.bytes(ref, file);
+      if (bytes === undefined) {
+        return this.folder(ref, file, json) ?? notFound;
       }
       return request.headers?.accept === "application/vnd.github.raw"
-        ? { status: 200, contentType: "application/octet-stream", body: text }
-        : json(200, { content: base64(text), sha: sha(text), encoding: "base64" });
+        ? { status: 200, contentType: "application/octet-stream", body: bytes }
+        : json(200, { content: base64(bytes), sha: sha(bytes), encoding: "base64" });
     }
     if (request.method === "GET" && path.startsWith(`${repo}/git/matching-refs/heads/`)) {
       const prefix = path.slice(`${repo}/git/matching-refs/heads/`.length);
@@ -157,6 +183,28 @@ export class FakeGitHub {
     return notFound;
   }
 
+  /** The listing of a folder of a branch, or `undefined` when it has no file. */
+  private folder(
+    branch: string,
+    folder: string,
+    json: (status: number, value: unknown) => FakeResponse,
+  ): FakeResponse | undefined {
+    const head = this.branches.get(branch);
+    const prefix = `${folder}/`;
+    const entries = new Map<string, { name: string; path: string; type: string }>();
+    for (const path of head ? this.trees.get(head)!.keys() : []) {
+      if (path.startsWith(prefix)) {
+        const [name = "", ...rest] = path.slice(prefix.length).split("/");
+        entries.set(name, {
+          name,
+          path: `${prefix}${name}`,
+          type: rest.length > 0 ? "dir" : "file",
+        });
+      }
+    }
+    return entries.size > 0 ? json(200, [...entries.values()]) : undefined;
+  }
+
   private commit(
     variables: { input: CommitInput },
     json: (status: number, value: unknown) => FakeResponse,
@@ -171,9 +219,9 @@ export class FakeGitHub {
     }
     const tree = new Map(this.trees.get(head));
     for (const { path, contents } of fileChanges.additions ?? []) {
-      tree.set(path, fromBase64(contents));
+      tree.set(path, bytesOf(contents));
     }
-    const oid = sha(JSON.stringify([...tree]) + this.commits.length);
+    const oid = sha(keyOf(tree) + this.commits.length);
     this.trees.set(oid, tree);
     this.branches.set(branch.branchName, oid);
     this.commits.push(message.headline);
@@ -193,7 +241,7 @@ export class FakeGitHub {
         headers: Object.fromEntries(request.headers),
         body: request.method === "GET" ? null : await request.text(),
       });
-      return new Response(answer.status === 204 ? null : answer.body, {
+      return new Response(answer.status === 204 ? null : (answer.body as BodyInit), {
         status: answer.status,
         headers: { "content-type": answer.contentType },
       });

@@ -20,6 +20,19 @@ export interface RepositoryFile {
   readonly sha: string;
 }
 
+/** A file to commit: a text, or bytes, an image. */
+export type FileChange =
+  | { readonly path: string; readonly text: string }
+  | { readonly path: string; readonly bytes: Uint8Array };
+
+/** An entry of a folder of a branch. */
+export interface FolderEntry {
+  readonly name: string;
+  /** Its path from the root of the repository. */
+  readonly path: string;
+  readonly type: "file" | "dir";
+}
+
 export interface PullRequest {
   readonly number: number;
   readonly url: string;
@@ -38,19 +51,23 @@ export class GitHubError extends Error {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** Base64 of a UTF-8 text, as the API takes file contents. */
-export function base64(text: string): string {
+/** Base64 of bytes, or of a UTF-8 text, as the API takes file contents. */
+export function base64(contents: string | Uint8Array): string {
   let binary = "";
-  for (const byte of encoder.encode(text)) {
+  for (const byte of typeof contents === "string" ? encoder.encode(contents) : contents) {
     binary += String.fromCharCode(byte);
   }
   return btoa(binary);
 }
 
-/** The UTF-8 text of base64 contents, with the line breaks the API puts in them. */
+/** The bytes of base64 contents, with the line breaks the API puts in them. */
+export function bytesOf(contents: string): Uint8Array {
+  return Uint8Array.from(atob(contents.replace(/\s/g, "")), (char) => char.charCodeAt(0));
+}
+
+/** The UTF-8 text of base64 contents. */
 export function fromBase64(contents: string): string {
-  const binary = atob(contents.replace(/\s/g, ""));
-  return decoder.decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+  return decoder.decode(bytesOf(contents));
 }
 
 /** The GraphQL endpoint of a REST root: `/api/v3` becomes `/api/graphql`. */
@@ -60,7 +77,7 @@ export const graphqlOf = (api: string) =>
     : `${api.replace(/\/$/, "")}/graphql`;
 
 /** The types of the images of a document, by extension. */
-const IMAGE_TYPES: Readonly<Record<string, string>> = {
+export const IMAGE_TYPES: Readonly<Record<string, string>> = {
   svg: "image/svg+xml",
   png: "image/png",
   jpg: "image/jpeg",
@@ -145,6 +162,26 @@ export class GitHub {
     return file && { text: fromBase64(file.content), sha: file.sha };
   }
 
+  /** The files and folders of a folder of a branch: none when it does not exist. */
+  async list(folder: string, ref: string): Promise<FolderEntry[]> {
+    const entries = await this.rest<FolderEntry[] | { type: string }>(
+      `/repos/${this.repository}/contents/${segment(folder)}?ref=${encodeURIComponent(ref)}`,
+    );
+    return Array.isArray(entries)
+      ? entries
+          .filter(({ type }) => type === "file" || type === "dir")
+          .map(({ name, path, type }) => ({ name, path, type }))
+      : [];
+  }
+
+  /** The branches whose name starts with `prefix`: `docs/`. */
+  async branches(prefix: string): Promise<string[]> {
+    const refs = await this.rest<{ ref: string }[]>(
+      `/repos/${this.repository}/git/matching-refs/heads/${segment(prefix)}`,
+    );
+    return (refs ?? []).map(({ ref }) => ref.replace(/^refs\/heads\//, ""));
+  }
+
   /**
    * The bytes of a file of a branch, as a blob of its type: an image, for
    * the preview. The API serves them without an image type.
@@ -186,7 +223,7 @@ export class GitHub {
     branch: string;
     expectedHead: string;
     message: string;
-    files: readonly { path: string; text: string }[];
+    files: readonly FileChange[];
   }): Promise<string> {
     const data = await this.graphql<{
       createCommitOnBranch: { commit: { oid: string } };
@@ -200,7 +237,10 @@ export class GitHub {
           message: { headline: options.message },
           expectedHeadOid: options.expectedHead,
           fileChanges: {
-            additions: options.files.map(({ path, text }) => ({ path, contents: base64(text) })),
+            additions: options.files.map((file) => ({
+              path: file.path,
+              contents: base64("text" in file ? file.text : file.bytes),
+            })),
           },
         },
       },

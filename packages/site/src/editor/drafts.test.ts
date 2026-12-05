@@ -27,7 +27,7 @@ describe("a draft", () => {
     const { fake, github } = setup();
     const draft = await Draft.open(github, document);
     const first = await draft.save(
-      SOURCE.replace("Une offre.", "Une offre, en été."),
+      [{ path: PATH, text: SOURCE.replace("Une offre.", "Une offre, en été.") }],
       "docs: Offre",
       pullRequest,
     );
@@ -37,7 +37,7 @@ describe("a draft", () => {
     expect(fake.pulls).toMatchObject([{ head: "docs/offre", base: "main", title: "docs: Offre" }]);
 
     const second = await draft.save(
-      SOURCE.replace("Une offre.", "Une offre, en hiver."),
+      [{ path: PATH, text: SOURCE.replace("Une offre.", "Une offre, en hiver.") }],
       "docs: Offre",
       pullRequest,
     );
@@ -55,10 +55,61 @@ describe("a draft", () => {
     const { fake, github } = setup();
     const draft = await Draft.open(github, document);
     fake.write("main", PATH, SOURCE.replace("Offre", "Offre d'été"));
-    await expect(draft.save(SOURCE, "docs: Offre", pullRequest)).rejects.toBeInstanceOf(
-      ConflictError,
-    );
+    await expect(
+      draft.save([{ path: PATH, text: SOURCE }], "docs: Offre", pullRequest),
+    ).rejects.toBeInstanceOf(ConflictError);
     expect(fake.pulls).toEqual([]);
+  });
+
+  it("creates a document, with the files it adds, in one commit", async () => {
+    const { fake, github } = setup();
+    const page: EditableDocument = {
+      id: "couleurs",
+      name: "Couleurs",
+      kind: "entry",
+      path: "pages/couleurs.dsds.yaml",
+    };
+    const draft = await Draft.create(github, page);
+    expect(draft.source).toBe("");
+    await expect(Draft.create(github, document)).rejects.toThrow("existe déjà");
+    const image = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 255);
+    await draft.save(
+      [
+        { path: page.path, text: "kind: entry\nid: couleurs\n" },
+        { path: "pages/media/palette.png", bytes: image },
+      ],
+      "docs: Couleurs",
+      pullRequest,
+    );
+    expect(fake.commits).toEqual(["docs: Couleurs"]);
+    expect(fake.file("docs/couleurs", page.path)).toBe("kind: entry\nid: couleurs\n");
+    expect(fake.bytes("docs/couleurs", "pages/media/palette.png")).toEqual(image);
+    expect(await github.list("pages/media", "docs/couleurs")).toEqual([
+      { name: "palette.png", path: "pages/media/palette.png", type: "file" },
+    ]);
+    expect(await github.list("pages", "main")).toEqual([
+      { name: "offre.dsds.yaml", path: PATH, type: "file" },
+    ]);
+    expect(await github.list("media", "main")).toEqual([]);
+    expect(await github.branches("docs/")).toEqual(["docs/couleurs"]);
+  });
+
+  it("refuses to save over a file read since, changed by someone else", async () => {
+    const { fake, github } = setup();
+    fake.write("main", "navigation.yaml", "- page: offre\n");
+    const draft = await Draft.open(github, document);
+    expect(await draft.read("navigation.yaml")).toBe("- page: offre\n");
+    fake.write("main", "navigation.yaml", "- page: autre\n");
+    await expect(
+      draft.save(
+        [
+          { path: PATH, text: SOURCE },
+          { path: "navigation.yaml", text: "- page: offre\n- page: offre\n" },
+        ],
+        "docs: Offre",
+        pullRequest,
+      ),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 
   it("finds the GraphQL API of GitHub Enterprise beside its REST API", () => {

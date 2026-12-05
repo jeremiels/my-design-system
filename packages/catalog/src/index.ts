@@ -22,12 +22,12 @@ export {
   type EntryFiles,
 } from "./entries.ts";
 export { componentsOfManifest, valuesOf, type CustomElementsManifest } from "./manifest.ts";
+export { readIconManifest, readTokenManifest } from "./manifests.ts";
 export { findComponent, searchDocs, type SearchResult } from "./query.ts";
 export {
   filterTokens,
   findToken,
   normalizeValue,
-  readTokenManifest,
   searchTokens,
   tokensOfManifest,
   type TokenFilter,
@@ -53,7 +53,6 @@ export {
   findIcon,
   iconsOfManifest,
   mergeIcons,
-  readIconManifest,
   searchIcons,
   type IconManifest,
   type IconSearchResult,

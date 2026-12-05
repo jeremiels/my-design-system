@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import type { DesignSystemDocs, TokenDoc, TokenLevel, TokenModifier, TokenValue } from "./model.ts";
 import { colorDistance, parseColor } from "./colors.ts";
 import { normalize } from "./query.ts";
@@ -20,18 +19,7 @@ export interface TokenManifest {
 }
 
 /** The version of the manifest this catalog reads. */
-const SCHEMA_VERSION = 1;
-
-/** Reads a token manifest. Throws on a version this catalog doesn't read. */
-export async function readTokenManifest(file: string): Promise<TokenManifest> {
-  const manifest = JSON.parse(await readFile(file, "utf8")) as TokenManifest;
-  if (manifest.schemaVersion !== SCHEMA_VERSION) {
-    throw new Error(
-      `${file}: token manifest version ${manifest.schemaVersion}; this catalog reads version ${SCHEMA_VERSION}.`,
-    );
-  }
-  return manifest;
-}
+export const TOKEN_MANIFEST_VERSION = 1;
 
 /** The tokens of a manifest, each description through `rename`. */
 export function tokensOfManifest(
