@@ -1,9 +1,9 @@
 // The versions of a site (ADR 0041, D12): their order, the root that lists
 // them, and the same page in another version. Node.
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { frenchTexts } from "./texts.ts";
 import { compareVersions, versionList, versionTarget } from "./versions.ts";
 import { writeVersions } from "./write-versions.ts";
@@ -39,6 +39,7 @@ describe("the versions of a site", () => {
 
   it("writes the root: versions.json, a page that leads to the latest, and a 404 that leads to a version's home", async () => {
     const out = await mkdtemp(join(tmpdir(), "unicorne-versions-"));
+    onTestFinished(() => rm(out, { recursive: true, force: true }));
     for (const name of ["next", "2.3", "2.4"]) {
       await mkdir(join(out, name));
       await writeFile(join(out, name, "index.html"), "<!doctype html>");

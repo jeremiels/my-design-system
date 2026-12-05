@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site ; 6 décembre 2026, l'éditeur sur le poste
 
 ## Contexte
 
@@ -886,6 +886,16 @@ Le site a ses versions, comme le décide la D12. La [référence du site](?path=
 - **Bandeaux :** `next` dit qu'elle décrit la prochaine version. Une version plus ancienne que la dernière le dit aussi, avec un lien vers la dernière, comme Docusaurus. Les deux sont des `notice` du design system, dans le slot `banner` de `page`.
 - **Construction depuis un tag :** le guide construit chaque version dans un worktree de son tag, avec son propre code. Le socle n'impose ni CI ni hébergeur : l'hébergement reste une question ouverte.
 - **ACME :** son site se construit en deux versions, `next` et `1.0`. Son test vérifie la racine, le choix d'une version, une page absente et les bandeaux.
+
+## Mise en œuvre du 6 décembre 2026 : l'éditeur sur le poste
+
+Sur le poste de son auteur, l'éditeur modifie les fichiers du dépôt sans connexion, comme le `local_backend` de Decap CMS.
+
+- **La commande `dev` :** elle construit le site, le sert sur `localhost`, puis le reconstruit après chaque enregistrement. Son éditeur lit et écrit les fichiers par une API du serveur, `/__unicorne/files`.
+- **`LocalRepository` :** l'éditeur garde son modèle. Le dépôt local répond comme GitHub, avec une seule branche, l'arbre de travail. Un enregistrement écrit les fichiers, sans branche ni PR : git les commite.
+- **Sécurité :** le serveur écoute `localhost` seulement. Il refuse un autre hôte (DNS rebinding), une écriture d'une autre origine ou sans corps JSON, et un chemin hors du dépôt, dans `.git` ou `node_modules`.
+- **« Modifier cette page » :** chaque page dont l'éditeur ouvre le document porte ce lien, en ligne comme sur le poste. L'éditeur ouvre le document après la connexion.
+- **Sans service OAuth :** le formulaire du jeton est ouvert, et il dit les droits du jeton.
 
 ## Conséquences
 

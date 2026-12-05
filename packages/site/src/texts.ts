@@ -8,6 +8,8 @@ export interface SiteTexts {
   readonly tokens: string;
   readonly icons: string;
   readonly editor: string;
+  /** The link of a page to the editor. */
+  readonly editPage: string;
   readonly sections: string;
   readonly skipToContent: string;
   readonly skipLinks: string;
@@ -70,6 +72,7 @@ export const frenchTexts: SiteTexts = {
   components: "Composants",
   tokens: "Tokens",
   editor: "Éditeur",
+  editPage: "Modifier cette page",
   icons: "Icônes",
   sections: "Rubriques",
   skipToContent: "Aller au contenu",

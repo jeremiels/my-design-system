@@ -146,7 +146,11 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
     for (const module of blocks) {
       layers.push(((await server.ssrLoadModule(module)) as { blocks: SiteBlocks }).blocks);
     }
+    const data =
+      site.options.editor &&
+      editorData(await site.docs(), site.options.editor, site.options.navigation, base, site.texts);
     const rendered = await renderSite(site, {
+      ...(data ? { editable: new Set(data.documents.map(({ id }) => id)) } : {}),
       blocks: mergeBlocks(...layers),
       base,
       ...(version ? { version } : {}),
@@ -154,14 +158,7 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
       scripts: [url(script.fileName)],
       pageScripts: new Map(editorScript ? [["editeur/", [url(editorScript.fileName)]]] : []),
     });
-    if (site.options.editor) {
-      const data = editorData(
-        await site.docs(),
-        site.options.editor,
-        site.options.navigation,
-        base,
-        site.texts,
-      );
+    if (data) {
       await mkdir(join(options.outDir, "editeur"), { recursive: true });
       await writeFile(join(options.outDir, "editeur", "editor.json"), JSON.stringify(data));
     }

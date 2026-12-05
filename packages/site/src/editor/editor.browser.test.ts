@@ -11,6 +11,7 @@ import { FakeGitHub } from "../testing.ts";
 import { frenchTexts } from "../texts.ts";
 import type { EditorData } from "./data.ts";
 import type { SiteEditor } from "./element.ts";
+import { LOCAL_API } from "./local.ts";
 
 const PAGE = `kind: entry
 id: offre
@@ -136,7 +137,7 @@ const preview = () => page.getByRole("region", { name: "Aperçu" });
 
 /** Signs in with a token. */
 async function signIn() {
-  await page.getByText("Se connecter avec un jeton").click();
+  // Without an OAuth service, the token is the only way in: its form is open.
   await page.getByRole("textbox", { name: "Jeton d'accès" }).fill("jeton");
   await page.getByRole("button", { name: "Se connecter avec GitHub" }).click();
   await expect.element(page.getByText("Connecté : designer")).toBeVisible();
@@ -311,6 +312,72 @@ describe("the editor", () => {
     expect(fake.file("docs/badge", "src/badge.dsds.yaml")).toBe(
       BADGE.replace("group: Retours", "group: Contenu"),
     );
+  });
+
+  it("opens the document a page of the site links to: ?document=", async () => {
+    const url = location.href;
+    history.replaceState(null, "", "?document=badge");
+    try {
+      await signIn();
+      await expect.element(text()).toBeVisible();
+      await expect.element(preview().getByRole("heading", { level: 1 })).toHaveTextContent("Badge");
+    } finally {
+      history.replaceState(null, "", url);
+    }
+  });
+
+  it("edits the files on disk without signing in, as unicorne-site dev serves them", async () => {
+    // The files API of `unicorne-site dev`, in memory.
+    const disk = new Map<string, string>([
+      ["design-system.dsds.yaml", ROOT],
+      ["navigation.yaml", NAVIGATION],
+      ["pages/offre.dsds.yaml", PAGE],
+      ["src/badge.dsds.yaml", BADGE],
+    ]);
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(String(input), location.href);
+      if (url.pathname !== LOCAL_API) {
+        return realFetch(input, init);
+      }
+      if (init?.method === "POST") {
+        const { files } = JSON.parse(String(init.body)) as {
+          files: { path: string; text: string }[];
+        };
+        for (const { path, text } of files) {
+          disk.set(path, text);
+        }
+        return new Response(null, { status: 204 });
+      }
+      const [query, path = ""] = [...url.searchParams][0]!;
+      if (query === "folder") {
+        const entries = [...disk.keys()]
+          .filter(
+            (file) =>
+              file.startsWith(path ? `${path}/` : "") && !file.slice(path.length + 1).includes("/"),
+          )
+          .map((file) => ({ name: file.split("/").pop(), path: file, type: "file" }));
+        return Response.json(entries);
+      }
+      const text = disk.get(path);
+      return text === undefined
+        ? new Response(null, { status: 404 })
+        : Response.json({ text, sha: `${text.length}:${text}` });
+    };
+    editor.parentElement!.remove();
+    mount({ ...data, local: true });
+
+    await expect.element(page.getByText("Fichiers du dépôt, sur ce poste")).toBeVisible();
+    await expect.element(page.getByText("Se connecter avec un jeton")).not.toBeInTheDocument();
+    await page.getByRole("combobox", { name: "Document" }).click();
+    await page.getByRole("option", { name: /Présenter une offre/ }).click();
+    await caretAfter("Une offre se présente dans une carte.");
+    await userEvent.keyboard(" Toujours.");
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await expect.element(page.getByText(/Enregistré dans les fichiers du dépôt/)).toBeVisible();
+    expect(disk.get("pages/offre.dsds.yaml")).toBe(
+      PAGE.replace("dans une carte.\n", "dans une carte. Toujours.\n"),
+    );
+    expect(fake.pulls).toEqual([]);
   });
 
   it("reloads a document someone else changed, without saving over it", async () => {

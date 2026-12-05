@@ -6,6 +6,8 @@ export interface EditorTexts {
   readonly title: string;
   readonly signIn: string;
   readonly signInWithToken: string;
+  /** What the editor does, before the sign-in: the repository it proposes changes to. */
+  readonly signInIntro: (repository: string) => string;
   readonly token: string;
   readonly tokenHint: string;
   readonly signedInAs: (login: string) => string;
@@ -20,7 +22,13 @@ export interface EditorTexts {
   readonly blocks: string;
   readonly preview: string;
   readonly save: string;
+  /** The save of the repository on disk: no proposal. */
+  readonly saveLocally: string;
   readonly saved: (number: number) => string;
+  /** A save in the repository on disk: no pull request. */
+  readonly savedLocally: string;
+  /** In the bar, in place of the signed-in user: the repository on disk. */
+  readonly localFiles: string;
   readonly draft: (number: number) => string;
   readonly conflict: string;
   readonly failed: (message: string) => string;
@@ -114,7 +122,10 @@ export const frenchEditorTexts: EditorTexts = {
   signIn: "Se connecter avec GitHub",
   signInWithToken: "Se connecter avec un jeton",
   token: "Jeton d'accès",
-  tokenHint: "Un jeton de GitHub qui peut écrire dans le dépôt.",
+  signInIntro: (repository) =>
+    `Connectez-vous à GitHub pour modifier les documents du dépôt ${repository}. Chaque modification devient une proposition : une pull request, relue avant sa fusion.`,
+  tokenHint:
+    "Un jeton d'accès personnel de GitHub, à accès fin, avec les droits Contents et Pull requests en écriture sur ce dépôt.",
   signedInAs: (login) => `Connecté : ${login}`,
   signOut: "Se déconnecter",
   document: "Document",
@@ -127,7 +138,11 @@ export const frenchEditorTexts: EditorTexts = {
   blocks: "Contenu de la page",
   preview: "Aperçu",
   save: "Enregistrer et proposer",
+  saveLocally: "Enregistrer",
   saved: (number) => `Enregistré dans la proposition n° ${number}.`,
+  savedLocally:
+    "Enregistré dans les fichiers du dépôt. Le site se reconstruit : rechargez ses pages dans un instant.",
+  localFiles: "Fichiers du dépôt, sur ce poste",
   draft: (number) => `Proposition n° ${number} en cours`,
   conflict:
     "Ce document a changé depuis son ouverture. Il est rechargé : refaites votre modification.",

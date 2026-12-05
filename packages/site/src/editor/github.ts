@@ -96,6 +96,8 @@ export class GitHub {
   readonly branch: string;
   /** The branch of the next version: `main`. `branch` is a maintenance branch when it differs. */
   readonly main: string;
+  /** Whether it is the working tree on disk: a save writes its files, without a branch or a pull request. */
+  readonly local: boolean = false;
   private readonly options: RepositoryOptions;
   private readonly token: string;
   private readonly fetcher: typeof fetch;

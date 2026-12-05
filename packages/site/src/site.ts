@@ -29,6 +29,8 @@ import type { SiteVersion } from "./versions.ts";
 /** A page of the site: its title, and its content, inside the layout. */
 export interface SitePage {
   readonly title: string;
+  /** The `id` of the document it shows: its « Modifier cette page » link opens it in the editor. */
+  readonly document?: string;
   render(context: SiteContext): TemplateResult;
 }
 
@@ -82,6 +84,11 @@ export interface EditorOptions extends RepositoryOptions {
    * `release/`. The editor lists them, and a correction goes to one (D12).
    */
   readonly maintenance?: string;
+  /**
+   * The repository on disk, served by `unicorne-site dev`: the editor reads
+   * and writes the files of `root`, without signing in.
+   */
+  readonly local?: boolean;
 }
 
 /** What the build adds to the context of the templates. */
@@ -90,6 +97,8 @@ export interface ContextOptions {
   readonly blocks?: ReadonlyMap<string, SiteBlock>;
   /** The version the site is built for (D12). */
   readonly version?: SiteVersion;
+  /** The `id` of each document the editor opens: their pages link to it (D9). */
+  readonly editable?: ReadonlySet<string>;
 }
 
 /** A site, ready to render or build. */
@@ -120,7 +129,7 @@ export function createSite(options: SiteOptions): Site {
     options,
     texts,
     docs,
-    async context(base, navigation, asset, { blocks = mergeBlocks(), version } = {}) {
+    async context(base, navigation, asset, { blocks = mergeBlocks(), version, editable } = {}) {
       const documentation = await docs();
       const routes = createRoutes(base);
       return {
@@ -132,6 +141,7 @@ export function createSite(options: SiteOptions): Site {
         markdown: (file) => markdownOf(documentation, routes, asset, file),
         blocks,
         ...(version ? { version } : {}),
+        ...(editable ? { editable } : {}),
       };
     },
     pages(context) {
@@ -149,6 +159,7 @@ export function createSite(options: SiteOptions): Site {
       for (const component of documentation.components) {
         pages.set(relative(routes.component(component.name)), {
           title: componentTitle(component.name),
+          document: component.name,
           render: (c) => componentPage(c, component),
         });
       }
@@ -161,6 +172,7 @@ export function createSite(options: SiteOptions): Site {
       for (const page of documentation.pages) {
         pages.set(relative(routes.page(page.id)), {
           title: page.name,
+          document: page.id,
           render: (c) => editorialPage(c, page),
         });
       }

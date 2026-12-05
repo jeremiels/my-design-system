@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { globSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EditorState, TextSelection } from "prosemirror-state";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { mergeBlocks } from "../blocks.ts";
 import { fromDoc, schema, toDoc, type Fields } from "./model.ts";
 import { readEntry, writeEntry } from "./yaml.ts";
@@ -28,9 +28,19 @@ const read = (file: string) => readFileSync(join(root, file), "utf8");
 /** The kinds of the blocks outside DSDS: the base's, and ACME's (`src/site-blocks.ts`). */
 const blockKinds = new Set([...mergeBlocks().keys(), "acme.highlight"]);
 
+/** The folders `temporary()` made: removed after the tests. */
+const folders: string[] = [];
+afterAll(() => {
+  for (const folder of folders) {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 /** Writes `source` into a folder of its own, as `name`, and returns its path. */
 function temporary(name: string, source: string): string {
-  const file = join(mkdtempSync(join(tmpdir(), "unicorne-editor-")), name);
+  const folder = mkdtempSync(join(tmpdir(), "unicorne-editor-"));
+  folders.push(folder);
+  const file = join(folder, name);
   writeFileSync(file, source);
   return file;
 }

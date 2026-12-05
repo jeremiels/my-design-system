@@ -27,6 +27,8 @@ export interface RenderOptions {
   readonly blocks?: ReadonlyMap<string, SiteBlock>;
   /** The version the site is built for, served under `base` (D12). */
   readonly version?: SiteVersion;
+  /** The `id` of each document the editor opens: their pages link to it (D9). */
+  readonly editable?: ReadonlySet<string>;
 }
 
 export interface RenderedSite {
@@ -69,7 +71,7 @@ export async function renderSite(site: Site, options: RenderOptions = {}): Promi
       }
       return `${context.routes.base}${path}`;
     },
-    { blocks: options.blocks, version: options.version },
+    { blocks: options.blocks, version: options.version, editable: options.editable },
   );
   const { docs, routes } = context;
   const { lang = "fr", brand } = site.options;
@@ -86,7 +88,9 @@ export async function renderSite(site: Site, options: RenderOptions = {}): Promi
   for (const [path, page] of site.pages(context)) {
     const head = headOf(path);
     const url = `${routes.base}${path}`;
-    const body = await collectResult(render(layout(context, url, page.render(context))));
+    const body = await collectResult(
+      render(layout(context, url, page.render(context), page.document)),
+    );
     const title = path === "" ? docs.name : `${page.title} · ${docs.name}`;
     pages.set(
       path,

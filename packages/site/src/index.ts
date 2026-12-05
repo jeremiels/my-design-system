@@ -30,6 +30,7 @@ export {
   type VersionList,
 } from "./versions.ts";
 export { writeVersions, type VersionsOptions } from "./write-versions.ts";
+export { localFiles, serveSite, type DevOptions, type DevServer } from "./dev.ts";
 export {
   resolveNavigation,
   type GeneratedSection,

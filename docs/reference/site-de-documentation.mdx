@@ -313,6 +313,13 @@ export const blocks: SiteBlocks = {
 
 L'éditeur ouvre une page, le document d'un composant ou la navigation. Il montre l'aperçu à côté, et propose la modification dans une PR ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D9). Il crée aussi une page.
 
+Il est à `editeur/`. Chaque page dont il ouvre le document porte un lien « Modifier cette page » : `editeur/?document=<id>`. Après la connexion, l'éditeur ouvre ce document. Une page sans document, ou dont le document est hors du dépôt, n'a pas de lien.
+
+Il travaille sur l'un de ces deux dépôts :
+
+- **GitHub :** l'utilisateur se connecte. L'enregistrement ouvre une branche et sa PR.
+- **Le dépôt du poste**, avec `acme-site dev` (option `local`) : aucune connexion. L'enregistrement écrit les fichiers dans le dépôt, sans branche ni PR, puis le site se reconstruit. Le bouton s'appelle « Enregistrer ».
+
 ### Option `editor`
 
 <table>
@@ -606,5 +613,13 @@ site/
 </table>
 
 `acme-site versions` écrit la racine des versions construites dans `--out`. Elle prend `--out`, `--base` et `--latest`, la dernière version publiée.
+
+`acme-site dev` construit le site, puis le sert sur `localhost`, sur le port `--port` (4321 par défaut). Son éditeur lit et écrit les fichiers du dossier courant, par `/__unicorne/files`. Le serveur refuse :
+
+- un chemin hors du dépôt, dans `.git` ou dans `node_modules` ;
+- un hôte autre que `localhost`, `127.0.0.1` ou `[::1]` ;
+- une écriture sans corps JSON, ou venue d'une autre origine.
+
+Chaque enregistrement reconstruit le site dans un nouveau dossier, puis le sert. `serveSite()` et `localFiles()` sont la même commande, en fonctions.
 
 `unicorne-site` lit les packages construits : lancez `npm run build` d'abord, ou `npm run site` à la racine du dépôt.

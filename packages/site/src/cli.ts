@@ -4,15 +4,18 @@
  * `--repository`, the site has its editor (ADR 0041, D9), on the documents
  * of the current folder. With `--version`, it is one version of the site,
  * under `<base><version>/`; `versions` then writes the root of the versions
- * built in the folder (D12).
+ * built in the folder (D12). `dev` serves the site on this machine, its
+ * editor on the files of the current folder, without signing in.
  */
 import { parseArgs } from "node:util";
 import { buildSite } from "./build.ts";
+import { serveSite } from "./dev.ts";
 import { createSite, type Site } from "./site.ts";
 import { writeVersions } from "./write-versions.ts";
 
 const USAGE = `Usage: <commande> [--out <dossier>] [--base <chemin>] [--version <nom>] [--repository <propriétaire/nom>] [--maintenance <préfixe>]
        <commande> versions [--out <dossier>] [--base <chemin>] [--latest <nom>]
+       <commande> dev [--port <port>] [--base <chemin>]
 
 Construit le site de documentation dans un dossier de fichiers statiques.
 
@@ -27,12 +30,19 @@ Construit le site de documentation dans un dossier de fichiers statiques.
 
 versions écrit la racine des versions construites dans --out : versions.json, index.html et 404.html.
 
-  --latest      La dernière version publiée. Par défaut : la plus récente.`;
+  --latest      La dernière version publiée. Par défaut : la plus récente.
+
+dev construit le site et le sert sur ce poste. Son éditeur modifie les fichiers du dossier courant, sans connexion. Chaque enregistrement reconstruit le site.
+
+  --port        Le port. Par défaut : 4321.`;
 
 /** Runs the command with its arguments, and returns its exit code. */
 export async function runSite(site: Site, argv: readonly string[]): Promise<number> {
   if (argv[0] === "versions") {
     return runVersions(site, argv.slice(1));
+  }
+  if (argv[0] === "dev") {
+    return runDev(site, argv.slice(1));
   }
   let values: {
     out?: string;
@@ -91,6 +101,31 @@ export async function runSite(site: Site, argv: readonly string[]): Promise<numb
   });
   console.log(`${pages.length} pages → ${values.out}`);
   return 0;
+}
+
+/** `dev`: the site on this machine, its editor on the files of the current folder. The server keeps the process alive. */
+async function runDev(site: Site, argv: readonly string[]): Promise<number> {
+  try {
+    const { values } = parseArgs({
+      args: [...argv],
+      options: {
+        port: { type: "string", default: "4321" },
+        base: { type: "string", default: "/" },
+      },
+    });
+    console.log("Construction du site…");
+    const server = await serveSite(site, {
+      port: Number(values.port),
+      base: values.base,
+      log: (message) => console.log(message),
+    });
+    // Ctrl+C: the built site goes with the server.
+    process.once("SIGINT", () => void server.close().then(() => process.exit(0)));
+    return 0;
+  } catch (error) {
+    console.error(`${(error as Error).message}\n\n${USAGE}`);
+    return 2;
+  }
 }
 
 /** `versions`: the root of the versions built in the folder. */

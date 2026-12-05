@@ -73,6 +73,19 @@ describe("the site of the base", async () => {
     expect(under.get("composants/button/")).toContain('href="/2.3/composants/"');
   });
 
+  it("links the pages of its editor's documents to it (D9)", async () => {
+    const { pages: editable } = await renderSite(site(), {
+      editable: new Set(["button", "principes-de-la-couleur"]),
+    });
+    expect(editable.get("composants/button/")).toContain('href="/editeur/?document=button"');
+    expect(editable.get("composants/button/")).toContain("Modifier cette page");
+    expect(editable.get("principes-de-la-couleur/")).toContain("?document=principes-de-la-couleur");
+    // A document the editor doesn't open, and a page without a document: no link.
+    expect(editable.get("composants/alert/")).not.toContain("Modifier cette page");
+    expect(editable.get("composants/")).not.toContain("Modifier cette page");
+    expect(pages.get("composants/button/")).not.toContain("Modifier cette page");
+  });
+
   it("shows its version, and the banner of the next one (D12)", async () => {
     const version = (name: string) =>
       renderSite(site(), { base: `/docs/${name}/`, version: { name, root: "/docs/" } });
