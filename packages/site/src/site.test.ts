@@ -72,6 +72,21 @@ describe("the site of the base", async () => {
     const { pages: under } = await renderSite(site(), { base: "/2.3/" });
     expect(under.get("composants/button/")).toContain('href="/2.3/composants/"');
   });
+
+  it("shows its version, and the banner of the next one (D12)", async () => {
+    const version = (name: string) =>
+      renderSite(site(), { base: `/docs/${name}/`, version: { name, root: "/docs/" } });
+    const next = (await version("next")).pages.get("")!;
+    expect(next).toMatch(/<u-select[^>]* slot="actions"[^>]* data-site-version="next"/);
+    expect(next).toContain('data-site-root="/docs/"');
+    // Its own version, as an option child: the hydrated select reads it as the server did.
+    expect(next).toMatch(/<option value="next" selected[^>]*>(<!--[^>]*-->)?Prochaine version/);
+    expect(next).toContain("Information : cette documentation décrit la prochaine version");
+    expect(next).toContain('banner-label="Information importante"');
+    const published = (await version("2.3")).pages.get("")!;
+    expect(published).toMatch(/<u-notice[^>]*variant="warning"\s+hidden\s+data-site-outdated/);
+    expect(pages.get("")).not.toContain("data-site-version");
+  });
 });
 
 it("writes examples that check accepts (ADR 0041, D5)", () => {

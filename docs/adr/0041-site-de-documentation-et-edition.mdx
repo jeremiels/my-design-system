@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, puis les trois jalons de l'éditeur
+**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site
 
 ## Contexte
 
@@ -874,6 +874,18 @@ Ce que l'éditeur ne fait pas encore :
 - l'aperçu d'une branche de maintenance avec les composants de sa version : il prend ceux du site construit ;
 - la construction du site par version publiée et son sélecteur de version (D12) ;
 - les points restés ouverts au deuxième jalon : les traits et les tokens, les règles de `check` d'une marque, la liste des brouillons, le schéma DSDS dans le navigateur, l'alignement des colonnes.
+
+## Mise en œuvre du 5 décembre 2026 : les versions du site
+
+Le site a ses versions, comme le décide la D12. La [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs) les décrit.
+
+- **Une version, un dossier :** `--version 2.3` construit le site sous `<base>2.3/`. La version de la branche principale s'appelle `next`, et seule elle porte l'éditeur.
+- **La racine :** la commande `versions` lit les dossiers construits et écrit `versions.json`, comme mike pour MkDocs. `index.html` mène à la dernière version publiée. La liste vient des dossiers : une version ajoutée ne reconstruit pas les autres.
+- **Le choix d'une version :** un `select` du design system, dans l'en-tête. Le site rendu connaît sa seule version ; le script de la page lit les autres dans `versions.json`. Un site construit avant une version plus récente la liste donc aussi.
+- **Une page absente :** le choix d'une version demande la page par `HEAD`, et mène à l'accueil de la version quand elle manque. Un lien direct passe par `404.html`, que l'hébergeur sert pour un chemin absent.
+- **Bandeaux :** `next` dit qu'elle décrit la prochaine version. Une version plus ancienne que la dernière le dit aussi, avec un lien vers la dernière, comme Docusaurus. Les deux sont des `notice` du design system, dans le slot `banner` de `page`.
+- **Construction depuis un tag :** le guide construit chaque version dans un worktree de son tag, avec son propre code. Le socle n'impose ni CI ni hébergeur : l'hébergement reste une question ouverte.
+- **ACME :** son site se construit en deux versions, `next` et `1.0`. Son test vérifie la racine, le choix d'une version, une page absente et les bandeaux.
 
 ## Conséquences
 

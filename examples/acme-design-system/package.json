@@ -65,7 +65,7 @@
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build",
     "test:storybook": "node test/storybook.mjs",
-    "site": "node bin/acme-site.js --out site --repository acme/acme-design-system",
+    "site": "node bin/acme-site.js --out site/next --version next --repository acme/acme-design-system && node bin/acme-site.js --out site/1.0 --version 1.0 && node bin/acme-site.js versions --out site",
     "test:site": "node test/site.mjs"
   },
   "dependencies": {

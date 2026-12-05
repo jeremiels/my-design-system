@@ -11,10 +11,25 @@ export {
   type SiteBlock,
   type SiteBlocks,
 } from "./blocks.ts";
-export { createSite, type Site, type SiteOptions, type SitePage } from "./site.ts";
+export {
+  createSite,
+  type ContextOptions,
+  type Site,
+  type SiteOptions,
+  type SitePage,
+} from "./site.ts";
 export { buildSite, type BuildOptions, type BuildResult } from "./build.ts";
 export { renderSite, readNavigation, type RenderOptions, type RenderedSite } from "./render.ts";
 export { runSite } from "./cli.ts";
+export {
+  compareVersions,
+  NEXT,
+  versionList,
+  versionTarget,
+  type SiteVersion,
+  type VersionList,
+} from "./versions.ts";
+export { writeVersions, type VersionsOptions } from "./write-versions.ts";
 export {
   resolveNavigation,
   type GeneratedSection,

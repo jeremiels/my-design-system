@@ -24,6 +24,7 @@ import {
   type SiteContext,
 } from "./templates.ts";
 import { frenchTexts, type SiteTexts } from "./texts.ts";
+import type { SiteVersion } from "./versions.ts";
 
 /** A page of the site: its title, and its content, inside the layout. */
 export interface SitePage {
@@ -83,6 +84,14 @@ export interface EditorOptions extends RepositoryOptions {
   readonly maintenance?: string;
 }
 
+/** What the build adds to the context of the templates. */
+export interface ContextOptions {
+  /** The blocks outside DSDS the build loaded: the base's by default. */
+  readonly blocks?: ReadonlyMap<string, SiteBlock>;
+  /** The version the site is built for (D12). */
+  readonly version?: SiteVersion;
+}
+
 /** A site, ready to render or build. */
 export interface Site {
   readonly options: SiteOptions;
@@ -90,15 +99,12 @@ export interface Site {
   readonly texts: SiteTexts;
   /** The documentation, loaded once. */
   docs(): Promise<DesignSystemDocs>;
-  /**
-   * The context of the templates, for a site served under `base`, with the
-   * blocks the build loaded: the base's by default.
-   */
+  /** The context of the templates, for a site served under `base`. */
   context(
     base: string,
     navigation: Navigation,
     asset: (file: string) => string,
-    blocks?: ReadonlyMap<string, SiteBlock>,
+    options?: ContextOptions,
   ): Promise<SiteContext>;
   /** Every page, by path under the base: `""` is the home page. */
   pages(context: SiteContext): Map<string, SitePage>;
@@ -114,7 +120,7 @@ export function createSite(options: SiteOptions): Site {
     options,
     texts,
     docs,
-    async context(base, navigation, asset, blocks = mergeBlocks()) {
+    async context(base, navigation, asset, { blocks = mergeBlocks(), version } = {}) {
       const documentation = await docs();
       const routes = createRoutes(base);
       return {
@@ -125,6 +131,7 @@ export function createSite(options: SiteOptions): Site {
         asset,
         markdown: (file) => markdownOf(documentation, routes, asset, file),
         blocks,
+        ...(version ? { version } : {}),
       };
     },
     pages(context) {
