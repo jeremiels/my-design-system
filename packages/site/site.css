@@ -228,3 +228,218 @@ body {
   color: var(--u-color-neutral-text);
   font: var(--u-text-body-sm);
 }
+
+/* The editor (ADR 0041, D9): its blocks beside their preview. */
+.site-content:has(site-editor) {
+  max-inline-size: none;
+}
+
+site-editor,
+.site-editor {
+  display: grid;
+  gap: var(--u-spacing-lg);
+}
+
+.site-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-md);
+  align-items: end;
+}
+
+.site-editor-token {
+  display: grid;
+  gap: var(--u-spacing-sm);
+  max-inline-size: 30rem;
+}
+
+.site-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--u-spacing-md);
+}
+
+.site-editor-panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+  gap: var(--u-spacing-lg);
+  align-items: start;
+}
+
+.site-editor-blocks {
+  position: relative;
+  padding-inline-start: var(--u-spacing-xl);
+}
+
+.site-editor-text {
+  display: grid;
+  gap: var(--u-spacing-sm);
+  min-block-size: 20rem;
+  padding: var(--u-spacing-md);
+  border: var(--u-border-width) solid var(--u-color-border-control);
+  border-radius: var(--u-radius-md);
+  outline: none;
+  white-space: pre-wrap;
+}
+
+/* What the user does not edit as text: the design system's controls, the examples. */
+.site-editor-text [contenteditable="false"] {
+  white-space: normal;
+}
+
+.site-editor-text:focus-visible {
+  outline: var(--u-focus-ring-width) solid var(--u-color-focus-ring);
+  outline-offset: var(--u-focus-ring-offset);
+}
+
+.site-editor-text :is(p, h2, h3, h4, ul, ol, blockquote, pre) {
+  margin-block: 0;
+}
+
+.site-editor-text h2 {
+  font: var(--u-text-heading-lg);
+}
+
+.site-editor-text h3 {
+  font: var(--u-text-heading-md);
+}
+
+.site-editor-text h4 {
+  font: var(--u-text-heading-sm);
+}
+
+.site-editor-text blockquote {
+  padding-inline-start: var(--u-spacing-md);
+  border-inline-start: var(--u-spacing-2xs) solid var(--u-color-border-default);
+}
+
+.site-editor-text pre {
+  padding: var(--u-spacing-sm);
+  background: var(--u-color-surface-raised);
+  border-radius: var(--u-radius-sm);
+  font-family: ui-monospace, monospace;
+}
+
+.site-editor-group {
+  display: grid;
+  gap: var(--u-spacing-sm);
+  padding-inline-start: var(--u-spacing-md);
+  border-inline-start: var(--u-spacing-2xs) solid var(--u-color-border-default);
+}
+
+.site-editor-group > div {
+  display: grid;
+  gap: var(--u-spacing-sm);
+}
+
+.site-editor-group-label {
+  display: flex;
+  gap: var(--u-spacing-xs);
+  align-items: center;
+  font: var(--u-text-body-sm);
+}
+
+.site-editor-rule {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: var(--u-spacing-sm);
+  align-items: start;
+}
+
+.site-editor-rule-tools {
+  display: grid;
+  gap: var(--u-spacing-2xs);
+  justify-items: start;
+}
+
+.site-editor-rule-text {
+  margin: 0;
+  padding-block: var(--u-spacing-xs);
+}
+
+.site-editor-ref {
+  padding-inline: var(--u-spacing-2xs);
+  background: var(--u-color-surface-raised);
+  border-radius: var(--u-radius-sm);
+  font-family: ui-monospace, monospace;
+}
+
+.site-editor-example,
+.site-editor-image,
+.site-editor-raw {
+  display: grid;
+  gap: var(--u-spacing-sm);
+  padding: var(--u-spacing-md);
+  border: var(--u-border-width) dashed var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+}
+
+.site-editor-example-canvas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-md);
+  align-items: center;
+}
+
+.site-editor-image img {
+  max-inline-size: 100%;
+}
+
+.site-editor-raw pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.site-editor-problem {
+  outline: var(--u-focus-ring-width) dashed var(--u-color-warning-background);
+  outline-offset: var(--u-spacing-2xs);
+}
+
+.site-editor-handle {
+  position: absolute;
+  inset-inline-start: 0;
+  padding: var(--u-spacing-2xs);
+  cursor: grab;
+  user-select: none;
+}
+
+.site-editor-menu {
+  position: absolute;
+  z-index: 1;
+  min-inline-size: 14rem;
+  margin: 0;
+  padding: var(--u-spacing-2xs);
+  list-style: none;
+  background: var(--u-color-surface-raised);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+  box-shadow: var(--u-shadow-overlay);
+}
+
+.site-editor-menu [role="option"] {
+  padding: var(--u-spacing-2xs) var(--u-spacing-sm);
+  border-radius: var(--u-radius-sm);
+  cursor: pointer;
+}
+
+.site-editor-menu [aria-selected="true"] {
+  outline: var(--u-focus-ring-width) solid var(--u-color-focus-ring);
+  outline-offset: calc(-1 * var(--u-focus-ring-width));
+}
+
+.site-editor-preview {
+  display: grid;
+  gap: var(--u-spacing-md);
+  padding: var(--u-spacing-lg);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+}
+
+.site-editor-preview > * {
+  margin-block: 0;
+}
+
+.site-editor-actions {
+  display: flex;
+  gap: var(--u-spacing-md);
+}

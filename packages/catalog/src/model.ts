@@ -138,6 +138,8 @@ export interface ComponentDoc {
   readonly group?: string;
   /** The free content of its DSDS document, with its examples (ADR 0041). */
   readonly freeform?: readonly FreeformDoc[];
+  /** The file of its DSDS document. */
+  readonly file?: string;
 }
 
 /** The level of a token: a raw value, an intent, or a setting of one component. */

@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 // First: it installs the DOM the components need in Node.
 import { renderSite } from "./render.ts";
+import { editorData } from "./editor-data.ts";
 import type { Site } from "./site.ts";
 import type { Rollup } from "vite";
 
@@ -28,6 +29,7 @@ export interface BuildResult {
 }
 
 const ENTRY = "virtual:unicorne-site";
+const EDITOR_ENTRY = "virtual:unicorne-site-editor";
 
 /** Lit's hydration support: resolved by Vite from this package, with the browser's conditions. */
 const HYDRATE_SUPPORT = "@lit-labs/ssr-client/lit-element-hydrate-support.js";
@@ -52,6 +54,12 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
   ]
     .map((module) => `import ${JSON.stringify(module)};`)
     .join("\n");
+  // The editor's script, for its page only (ADR 0041, D9). It imports the
+  // hydration support first too: the chunk the two scripts share then
+  // evaluates it before Lit, which reads it once.
+  const editor = [HYDRATE_SUPPORT, ownModule("@unicorne/site/editor/define")]
+    .map((module) => `import ${JSON.stringify(module)};`)
+    .join("\n");
   const output = await vite.build(
     vite.mergeConfig(
       {
@@ -63,21 +71,23 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
           {
             name: "unicorne-site-entry",
             async resolveId(this: PluginContext, id: string, importer: string | undefined) {
-              if (id === ENTRY) {
-                return `\0${ENTRY}`;
+              if (id === ENTRY || id === EDITOR_ENTRY) {
+                return `\0${id}`;
               }
-              return importer === `\0${ENTRY}` && id === HYDRATE_SUPPORT
+              return (importer === `\0${ENTRY}` || importer === `\0${EDITOR_ENTRY}`) &&
+                id === HYDRATE_SUPPORT
                 ? this.resolve(id, fileURLToPath(import.meta.url), { skipSelf: true })
                 : undefined;
             },
-            load: (id: string) => (id === `\0${ENTRY}` ? entry : undefined),
+            load: (id: string) =>
+              id === `\0${ENTRY}` ? entry : id === `\0${EDITOR_ENTRY}` ? editor : undefined,
           },
         ],
         build: {
           outDir: options.outDir,
           emptyOutDir: true,
           rolldownOptions: {
-            input: { site: ENTRY },
+            input: { site: ENTRY, ...(site.options.editor ? { editor: EDITOR_ENTRY } : {}) },
             output: { entryFileNames: "assets/[name]-[hash].js" },
           },
         },
@@ -88,7 +98,10 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
   const chunks = (Array.isArray(output) ? output : [output]).flatMap((result) =>
     "output" in result ? result.output : [],
   );
-  const script = chunks.find((chunk) => chunk.type === "chunk" && chunk.isEntry);
+  const entryOf = (name: string) =>
+    chunks.find((chunk) => chunk.type === "chunk" && chunk.isEntry && chunk.name === name);
+  const script = entryOf("site");
+  const editorScript = entryOf("editor");
   const stylesheets = chunks.filter(
     (chunk) => chunk.type === "asset" && chunk.fileName.endsWith(".css"),
   );
@@ -119,7 +132,13 @@ export async function buildSite(site: Site, options: BuildOptions): Promise<Buil
       base,
       stylesheets: stylesheets.map(({ fileName }) => url(fileName)),
       scripts: [url(script.fileName)],
+      pageScripts: new Map(editorScript ? [["editeur/", [url(editorScript.fileName)]]] : []),
     });
+    if (site.options.editor) {
+      const data = editorData(await site.docs(), site.options.editor, base, site.texts);
+      await mkdir(join(options.outDir, "editeur"), { recursive: true });
+      await writeFile(join(options.outDir, "editeur", "editor.json"), JSON.stringify(data));
+    }
     for (const [path, html] of rendered.pages) {
       const file = join(options.outDir, path, "index.html");
       await mkdir(dirname(file), { recursive: true });

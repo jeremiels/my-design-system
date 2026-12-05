@@ -10,6 +10,8 @@ export interface Routes {
   readonly components: string;
   readonly tokens: string;
   readonly icons: string;
+  /** The editor of the documents (ADR 0041, D9). */
+  readonly editor: string;
   component(name: string): string;
   /** The page of a family of tokens: `color`, `spacing`. */
   tokenFamily(family: string): string;
@@ -26,6 +28,7 @@ export function createRoutes(base = "/"): Routes {
     components: `${root}composants/`,
     tokens: `${root}tokens/`,
     icons: `${root}icones/`,
+    editor: `${root}editeur/`,
     component: (name) => `${root}composants/${name}/`,
     tokenFamily: (family) => `${root}tokens/${family}/`,
     page: (id) => `${root}${id}/`,

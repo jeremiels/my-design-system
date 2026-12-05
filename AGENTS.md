@@ -8,7 +8,7 @@ Ce dépôt est un **socle marque blanche** pour design systems. Il contient neuf
 - `@unicorne/catalog` : la documentation d'un design system pour ses outils : son manifest et ses documents DSDS fusionnés, ses tokens, ses icônes, `extendDocs()` pour une marque, la recherche, et la vérification du markup et du CSS.
 - `@unicorne/cli` : la commande de cette documentation, `unicorne` (`list`, `show`, `search`, `check`, `tokens`, `token`, `icons`), et `createCli()` pour celle d'une marque.
 - `@unicorne/mcp` : le serveur MCP de cette documentation, `unicorne-mcp`, et `createMcpServer()` pour celui d'une marque.
-- `@unicorne/site` : le site de documentation d'un design system, construit depuis sa documentation et dessiné par ses composants : `createSite()` et `unicorne-site`.
+- `@unicorne/site` : le site de documentation d'un design system, construit depuis sa documentation et dessiné par ses composants, et son éditeur des documents DSDS : `createSite()` et `unicorne-site`.
 - `@unicorne/a2ui` : l'interface qu'un agent envoie avec A2UI, dessinée par les composants d'un design system : son catalogue A2UI, généré depuis sa documentation, et les adaptateurs qui le rendent. Une marque étend les correspondances du socle.
 - `@unicorne/config` : les outils du socle pour chaque marque. Ce sont les configs de TypeScript, oxlint, oxfmt, browserslist, Vite, Vitest et Storybook. Il contient aussi les stories du socle rejouées sous le préfixe d'une marque, et `unicorne-config` (`dsds`, `compat`). Les outils eux-mêmes sont ses peer dependencies. Le socle les utilise aussi.
 
@@ -65,14 +65,15 @@ Les pages sont dans `docs/` et dans Storybook. Elles suivent la [charte de réda
 
 `packages/catalog/`, `packages/cli/`, `packages/mcp/` : les outils de documentation, dans Node ([ADR 0039](docs/adr/0039-outils-de-documentation.mdx)).
 
-- `catalog/src/` : `manifest.ts` lit le manifest, `dsds.ts` les documents DSDS des composants, des tokens et des pages éditoriales (`readPages()`), `docs.ts` les fusionne (`createDocs()`, `extendDocs()`), `query.ts` cherche, `tokens.ts` lit le manifest de tokens et cherche un token, `icons.ts` lit le manifest d'icônes et cherche une icône, `check.ts` vérifie le markup (les règles de l'API), `usage-rules.ts` les règles que les documents DSDS activent, `css-check.ts` les tokens dans le CSS, `colors.ts` la distance des couleurs, `fix.ts` applique les corrections, `spelling.ts` donne le nom probable d'une faute, `templates.ts` lit les templates Lit d'un script, `format.ts` écrit le Markdown, `socle.ts` charge la documentation du socle.
+- `catalog/src/` : `manifest.ts` lit le manifest, `dsds.ts` les documents DSDS des composants, des tokens et des pages éditoriales (`readPages()`), `entries.ts` une entrée DSDS, sans Node (`./entries`), `docs.ts` les fusionne (`createDocs()`, `extendDocs()`), `query.ts` cherche, `tokens.ts` lit le manifest de tokens et cherche un token, `icons.ts` lit le manifest d'icônes et cherche une icône, `check.ts` vérifie le markup (les règles de l'API), `usage-rules.ts` les règles que les documents DSDS activent, `css-check.ts` les tokens dans le CSS, `colors.ts` la distance des couleurs, `fix.ts` applique les corrections, `spelling.ts` donne le nom probable d'une faute, `templates.ts` lit les templates Lit d'un script, `format.ts` écrit le Markdown, `socle.ts` charge la documentation du socle.
 - `cli/src/cli.ts` (`createCli()`) et `mcp/src/server.ts` (`createMcpServer()`) : les commandes et les outils, ajoutés, remplacés ou retirés par une marque. `bin.ts` : ceux du socle.
 
 `packages/site/` (`@unicorne/site`) : le site de documentation ([ADR 0041](docs/adr/0041-site-de-documentation-et-edition.mdx), [Site de documentation](docs/reference/site-de-documentation.mdx)).
 
 - `src/site.ts` : `createSite()`, ses pages par chemin. `templates.ts` : les pages, en templates Lit sans API de Node. `navigation.ts` lit `navigation.yaml`, `markdown.ts` rend le Markdown de DSDS, `routes.ts` donne les URL.
 - `src/render.ts` rend les pages par Lit SSR. `build.ts` construit le script des pages avec Vite, charge les composants dans Node, puis écrit le site. `cli.ts` est la commande, `bin.ts` celle du socle.
-- `src/client.ts` : la recherche d'icônes. `site.css` : la mise en page du contenu, sur les tokens.
+- `src/client.ts` : la recherche d'icônes. `site.css` : la mise en page du contenu et de l'éditeur, sur les tokens.
+- `src/editor/` : l'éditeur, dans le navigateur (`./editor`). `model.ts` lit et écrit une entrée DSDS en document ProseMirror, `yaml.ts` réécrit le YAML nœud par nœud, `view.ts` est la surface d'édition, `element.ts` l'élément `site-editor`, `preview.ts` l'aperçu par les gabarits du site, `github.ts`, `auth.ts` et `drafts.ts` la connexion, les branches `docs/<id>` et leurs PR. `editor-data.ts` écrit `editeur/editor.json`. `testing.ts` : `FakeGitHub`, un GitHub en mémoire (`./testing`).
 
 `packages/a2ui/` (`@unicorne/a2ui`) : l'interface d'un agent, avec A2UI ([ADR 0052](docs/adr/0052-interfaces-generees-par-un-agent.mdx)).
 

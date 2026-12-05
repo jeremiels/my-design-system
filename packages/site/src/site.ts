@@ -6,6 +6,8 @@
 import type { DesignSystemDocs } from "@unicorne/catalog";
 import type { TemplateResult } from "lit";
 import type { InlineConfig } from "vite";
+import type { AuthOptions } from "./editor/auth.ts";
+import type { RepositoryOptions } from "./editor/github.ts";
 import { createMarkdown, type Markdown } from "./markdown.ts";
 import { componentTitle, resolveNavigation, tokenFamilies, type Navigation } from "./navigation.ts";
 import { createRoutes, type Routes } from "./routes.ts";
@@ -13,6 +15,7 @@ import {
   componentPage,
   componentsPage,
   editorialPage,
+  editorPage,
   homePage,
   iconsPage,
   tokenFamilyPage,
@@ -50,11 +53,23 @@ export interface SiteOptions {
   readonly pages?: Readonly<Record<string, SitePage | null>>;
   /** Vite's options for the build: its plugins, its `resolve`. */
   readonly vite?: InlineConfig;
+  /** The editor of the documents, at `editeur/`, when the site has one (ADR 0041, D9). */
+  readonly editor?: EditorOptions;
+}
+
+/** Where the editor reads and proposes the documents. */
+export interface EditorOptions extends RepositoryOptions {
+  /** The folder of the repository on disk: the documents it holds are the ones the editor opens. */
+  readonly root: string | URL;
+  /** The OAuth exchange service of GitHub, as Sveltia CMS's: without it, a token signs in. */
+  readonly auth?: AuthOptions;
 }
 
 /** A site, ready to render or build. */
 export interface Site {
   readonly options: SiteOptions;
+  /** Its texts: the French ones, under those of the options. */
+  readonly texts: SiteTexts;
   /** The documentation, loaded once. */
   docs(): Promise<DesignSystemDocs>;
   /** The context of the templates, for a site served under `base`. */
@@ -75,6 +90,7 @@ export function createSite(options: SiteOptions): Site {
   const texts = { ...frenchTexts, ...options.texts };
   return {
     options,
+    texts,
     docs,
     async context(base, navigation, asset) {
       const documentation = await docs();
@@ -97,6 +113,9 @@ export function createSite(options: SiteOptions): Site {
         [relative(routes.tokens), { title: words.tokens, render: tokensPage }],
         [relative(routes.icons), { title: words.icons, render: iconsPage }],
       ]);
+      if (options.editor) {
+        pages.set(relative(routes.editor), { title: words.editor, render: editorPage });
+      }
       for (const component of documentation.components) {
         pages.set(relative(routes.component(component.name)), {
           title: componentTitle(component.name),
@@ -131,7 +150,7 @@ export function createSite(options: SiteOptions): Site {
  * The Markdown of a document of the design system: a `dsds:` link leads to
  * a component or to an editorial page, an image is published with the site.
  */
-function markdownOf(
+export function markdownOf(
   docs: DesignSystemDocs,
   routes: Routes,
   asset: (file: string) => string,

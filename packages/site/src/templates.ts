@@ -320,6 +320,16 @@ export function editorialPage(context: SiteContext, page: PageDoc): TemplateResu
     )}`;
 }
 
+/**
+ * The editor (ADR 0041, D9): `site-editor` reads `editor.json` beside the
+ * page. It needs the editor's script, which only this page loads.
+ */
+export function editorPage(context: SiteContext): TemplateResult {
+  const { routes, texts } = context;
+  return html`<h1>${texts.editor}</h1>
+    <site-editor src=${`${routes.editor}editor.json`}></site-editor>`;
+}
+
 /** The families of tokens, and the usage of their groups. */
 export function tokensPage(context: SiteContext): TemplateResult {
   const { docs, routes, texts } = context;
