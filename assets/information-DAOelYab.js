@@ -1,0 +1,1 @@
+var e=`<svg fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M12 11v5"/><path stroke="currentColor" stroke-linecap="round" stroke-width="2.5" d="M12 8h.01"/></svg>`;export{e as default};

@@ -1,0 +1,127 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{a as t}from"./chunk-W22LQPXL-2iraCNOQ.js";import{C as n,S as r,x as i,y as a}from"./iframe-Dk-EjHG6.js";function o(e){let t={a:`a`,code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,ol:`ol`,p:`p`,strong:`strong`,ul:`ul`,...n(),...e.components};return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)(a,{title:`Documentation/ADR/0016 API partagée entre le code et Figma`}),`
+`,(0,c.jsx)(t.h1,{id:`adr-0016--api-partagée-entre-le-code-et-figma`,children:`ADR 0016 — API partagée entre le code et Figma`}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Statut :`}),` proposé · `,(0,c.jsx)(t.strong,{children:`Date :`}),` 20 novembre 2026`]}),`
+`,(0,c.jsx)(t.h2,{id:`contexte`,children:`Contexte`}),`
+`,(0,c.jsx)(t.p,{children:`Chaque composant existe deux fois : une classe Lit dans le code, et un composant dans le fichier Figma du socle. Une partie de leur API est commune : les variantes, les tailles, les textes affichés. Le reste est propre à un côté. Les événements n'existent que dans le code. Figma demande des propriétés pour montrer un survol ou masquer un calque.`}),`
+`,(0,c.jsxs)(t.p,{children:[`L'`,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-adr-0004-plateformes-natives-et-figma--docs`,children:`ADR 0004`}),` relie les tokens à Figma : git est la source, Figma reçoit. Aucun ADR ne relie l'API des composants. Les règles de nommage sont dans `,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-r%C3%A9f%C3%A9rence-api-des-composants--docs`,children:`API des composants`}),`.`]}),`
+`,(0,c.jsx)(t.p,{children:`Faits vérifiés le 20 novembre 2026, avec leurs sources en fin de page :`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Propriétés de composant Figma :`}),` cinq types. Variante, booléen, échange d'instance, texte et slot.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Booléen Figma :`}),` il montre ou masque un calque, rien d'autre.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Slots Figma :`}),` disponibles sur tous les plans depuis juin 2026. Un slot a un nom, un nombre minimal et maximal de calques, des instances préférées et un contenu par défaut. Aucune propriété de composant ne s'applique à un calque d'un slot.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`API REST de Figma :`}),` `,(0,c.jsx)(t.code,{children:`GET /v1/files/{file_key}/nodes`}),` renvoie les nœuds d'un fichier, avec un personal access token. Un composant et un ensemble de composants portent `,(0,c.jsx)(t.code,{children:`componentPropertyDefinitions`}),` : le nom, le type et la valeur par défaut de chaque propriété.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Code Connect :`}),` il affiche le code d'une instance dans Dev Mode et le transmet au serveur MCP de Figma. Il demande un siège Dev ou Full, sur un plan Professional, Organization ou Enterprise. Le plan Professional a une bibliothèque et un framework actifs.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Fichiers de gabarit Code Connect :`}),` des fichiers `,(0,c.jsx)(t.code,{children:`.figma.ts`}),`, indépendants du framework. Ils lisent les propriétés d'une instance par leur nom (`,(0,c.jsx)(t.code,{children:`getBoolean`}),`, `,(0,c.jsx)(t.code,{children:`getEnum`}),`, `,(0,c.jsx)(t.code,{children:`getString`}),`, `,(0,c.jsx)(t.code,{children:`getSlot`}),`, `,(0,c.jsx)(t.code,{children:`getInstanceSwap`}),`) et écrivent un exemple de code. Les parsers par framework, dont celui des web components, ne reçoivent plus de mises à jour.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Code Connect UI :`}),` il relie un composant à un fichier de code depuis Figma, sans correspondance des propriétés.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Erreurs de Code Connect :`}),` une propriété absente lève `,(0,c.jsx)(t.code,{children:`PROPERTY_NOT_FOUND`}),` à l'exécution du gabarit, dans le panneau de Code Connect. La documentation ne dit pas si `,(0,c.jsx)(t.code,{children:`figma connect publish`}),` vérifie les noms.`]}),`
+`]}),`
+`,(0,c.jsx)(t.h3,{id:`pratiques-établies`,children:`Pratiques établies`}),`
+`,(0,c.jsxs)(`table`,{children:[(0,c.jsx)(`thead`,{children:(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`th`,{children:`Source`}),(0,c.jsx)(`th`,{children:`Noms partagés`}),(0,c.jsx)(`th`,{children:`Propre à Figma`}),(0,c.jsx)(`th`,{children:`Propre au code`}),(0,c.jsx)(`th`,{children:`Correspondance`})]})}),(0,c.jsxs)(`tbody`,{children:[(0,c.jsxs)(`tr`,{children:[(0,c.jsxs)(`td`,{children:[`Firefox (composants Lit `,(0,c.jsx)(t.code,{children:`moz-*`}),`)`]}),(0,c.jsx)(`td`,{children:`Les attributs du composant`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`State`}),` (`,(0,c.jsx)(t.code,{children:`Hover`}),`, `,(0,c.jsx)(t.code,{children:`Active`}),`, `,(0,c.jsx)(t.code,{children:`Focus`}),`), `,(0,c.jsx)(t.code,{children:`Show icon`})]}),(0,c.jsx)(`td`,{children:`Absent de Figma`}),(0,c.jsx)(`td`,{children:(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.code,{children:`moz-<nom>.figma.ts`}),` dans le dossier du composant ; `,(0,c.jsx)(t.code,{children:`Hover`}),`, `,(0,c.jsx)(t.code,{children:`Active`}),` et `,(0,c.jsx)(t.code,{children:`Focus`}),` ne sont pas
+reliés`]})})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Nathan Curtis, « The Sorry State of States » (décembre 2024)`}),(0,c.jsx)(`td`,{children:`Mêmes noms, valeurs en minuscules`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`state`}),` : `,(0,c.jsx)(t.code,{children:`rest`}),`, `,(0,c.jsx)(t.code,{children:`hover`}),`, `,(0,c.jsx)(t.code,{children:`active`}),`, `,(0,c.jsx)(t.code,{children:`focus`})]}),(0,c.jsx)(`td`,{children:`—`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`disabled`}),` est un booléen séparé de `,(0,c.jsx)(t.code,{children:`state`}),` ; `,(0,c.jsx)(t.code,{children:`validation`}),` vaut `,(0,c.jsx)(t.code,{children:`none`}),`, `,(0,c.jsx)(t.code,{children:`error`}),` ou `,(0,c.jsx)(t.code,{children:`success`})]})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Nathan Curtis, « Code Only Props in Figma » (janvier 2026)`}),(0,c.jsx)(`td`,{children:`—`}),(0,c.jsx)(`td`,{children:`—`}),(0,c.jsx)(`td`,{children:`Un calque masqué à la racine du composant, lié à des propriétés de texte`}),(0,c.jsx)(`td`,{children:`Un outil lit le calque pour écrire la spécification ; le calque alourdit le fichier Figma`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsxs)(`td`,{children:[`Spectrum Design Data (`,(0,c.jsx)(t.code,{children:`1.0.0-draft`}),`)`]}),(0,c.jsx)(`td`,{children:`Un fichier neutre par composant : options, anatomie, états`}),(0,c.jsx)(`td`,{children:`Les alias d'une part : le nom que Figma lui donne`}),(0,c.jsx)(`td`,{children:`Ni événement ni méthode dans le fichier neutre`}),(0,c.jsx)(`td`,{children:`Une plateforme ajoute, sans surcharger le schéma neutre`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`DSDS 0.23.1`}),(0,c.jsx)(`td`,{children:`Un trait porte le nom réel de l'API`}),(0,c.jsxs)(`td`,{children:[`Figma est un lien (`,(0,c.jsx)(t.code,{children:`rel: design`}),`), pas une plateforme`]}),(0,c.jsx)(`td`,{children:`Renvoyé au Custom Elements Manifest`}),(0,c.jsx)(`td`,{children:`Aucune`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsxs)(`td`,{children:[`vercel-labs/ui, `,(0,c.jsx)(t.code,{children:`contributing/api-guide.md`})]}),(0,c.jsx)(`td`,{children:`Un guide de noms pour cinq frameworks`}),(0,c.jsx)(`td`,{children:`Pas de Figma`}),(0,c.jsx)(`td`,{children:`—`}),(0,c.jsx)(`td`,{children:`Une table par framework`})]})]})]}),`
+`,(0,c.jsx)(t.h3,{id:`critères-de-décision`,children:`Critères de décision`}),`
+`,(0,c.jsxs)(t.ol,{children:[`
+`,(0,c.jsx)(t.li,{children:`Un nom partagé a une seule source, relue par un designer et un développeur.`}),`
+`,(0,c.jsx)(t.li,{children:`Chaque côté ajoute ce qui lui est propre sans demander à l'autre.`}),`
+`,(0,c.jsx)(t.li,{children:`Un écart entre Figma et le code se détecte par un script, sans relecture.`}),`
+`,(0,c.jsx)(t.li,{children:`Un designer voit dans Figma ce qu'il choisit, et rien de ce que le code seul décide.`}),`
+`,(0,c.jsx)(t.li,{children:`Dev Mode et le serveur MCP de Figma donnent le code réel d'une instance.`}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`d1--source-des-noms-partagés`,children:`D1 — Source des noms partagés`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option A — Figma est la source, le code suit.`}),` Figma ne relit pas par PR. L'ADR 0004 (D2) écarte déjà ce sens pour les tokens.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option B — Un fichier neutre de plus par composant`}),`, comme Spectrum Design Data. Trois sources décrivent alors la même API : ce fichier, la JSDoc et Figma. DSDS refuse de recopier l'API pour cette raison.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option C — Le code est la source.`}),` La JSDoc déclare chaque nom, et `,(0,c.jsx)(t.code,{children:`custom-elements.json`}),` le publie. Figma reprend les noms partagés à l'identique.`]}),`
+`]}),`
+`,(0,c.jsx)(t.p,{children:(0,c.jsx)(t.strong,{children:`Décision : C.`})}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsx)(t.li,{children:`Un nom partagé se décide avant le travail, par un designer et un développeur.`}),`
+`,(0,c.jsxs)(t.li,{children:[`Il arrive dans git par une PR : la JSDoc, le trait DSDS et le fichier `,(0,c.jsx)(t.code,{children:`.figma.ts`}),`.`]}),`
+`,(0,c.jsx)(t.li,{children:`Le fichier Figma suit après le merge, comme les tokens.`}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`d2--zones-de-lapi`,children:`D2 — Zones de l'API`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option A — Tout dans Figma.`}),` Chaque propriété du code passe dans Figma par un calque masqué (Curtis). Le fichier Figma s'alourdit, et un événement n'a aucune forme dans Figma.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option B — Une liste des zones par composant.`}),` Une source de plus, à tenir à jour à chaque changement.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option C — La forme du nom donne la zone.`}),` Un nom en minuscules dans Figma est un nom du code. Un nom avec une majuscule initiale est propre à Figma. Un nom du code absent de Figma est propre au code.`]}),`
+`]}),`
+`,(0,c.jsx)(t.p,{children:(0,c.jsx)(t.strong,{children:`Décision : C.`})}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[`Un attribut lié à un modifier de tokens est toujours partagé. `,(0,c.jsx)(t.code,{children:`terrazzo.config.ts`}),` liste ces attributs.`]}),`
+`,(0,c.jsx)(t.li,{children:`Un trait d'un document DSDS est toujours partagé.`}),`
+`,(0,c.jsxs)(t.li,{children:[`Une propriété sans effet visible, que le designer décide par instance, passe dans Figma par un calque masqué `,(0,c.jsx)(t.code,{children:`metadata`}),`. Exemple : le `,(0,c.jsx)(t.code,{children:`label`}),` d'une icône.`]}),`
+`,(0,c.jsx)(t.li,{children:`Les autres propriétés propres au code restent hors de Figma.`}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`d3--états-dinteraction`,children:`D3 — États d'interaction`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option A — Une variante `,(0,c.jsx)(t.code,{children:`State`}),` qui contient `,(0,c.jsx)(t.code,{children:`Disabled`})]}),`, comme Firefox. `,(0,c.jsx)(t.code,{children:`disabled`}),` est un attribut du code, `,(0,c.jsx)(t.code,{children:`hover`}),` une pseudo-classe : la variante mêle deux zones.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option B — Une variante `,(0,c.jsx)(t.code,{children:`Interaction`}),`, propre à Figma`]}),`, avec `,(0,c.jsx)(t.code,{children:`rest`}),`, `,(0,c.jsx)(t.code,{children:`hover`}),`, `,(0,c.jsx)(t.code,{children:`active`}),` et `,(0,c.jsx)(t.code,{children:`focus`}),`. `,(0,c.jsx)(t.code,{children:`disabled`}),` et les autres états posés par un attribut sont des propriétés partagées, séparées.`]}),`
+`]}),`
+`,(0,c.jsx)(t.p,{children:(0,c.jsx)(t.strong,{children:`Décision : B.`})}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[`Le nom n'est pas `,(0,c.jsx)(t.code,{children:`State`}),` : dans le socle, « état » désigne `,(0,c.jsx)(t.code,{children:`:state()`}),` et `,(0,c.jsx)(t.code,{children:`src/state/`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`La valeur est `,(0,c.jsx)(t.code,{children:`active`}),`, la pseudo-classe `,(0,c.jsx)(t.code,{children:`:active`}),`. `,(0,c.jsx)(t.code,{children:`pressed`}),` reste libre pour l'état d'un bouton bascule (`,(0,c.jsx)(t.code,{children:`aria-pressed`}),`).`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Le fichier `,(0,c.jsx)(t.code,{children:`.figma.ts`}),` ignore `,(0,c.jsx)(t.code,{children:`Interaction`}),`.`]}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`d4--lieu-de-la-correspondance`,children:`D4 — Lieu de la correspondance`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option A — Code Connect UI`}),`, dans Figma. Il ne relie pas les propriétés.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option B — Le parser HTML de Code Connect`}),` (`,(0,c.jsx)(t.code,{children:`@figma/code-connect/html`}),`). Il ne reçoit plus de mises à jour.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option C — Un fichier de gabarit `,(0,c.jsx)(t.code,{children:`<nom>.figma.ts`}),` à côté de la classe`]}),`, comme Firefox. Il écrit le HTML d'une instance, et change dans la même PR que l'API.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Décision : C.`}),` `,(0,c.jsx)(t.code,{children:`figma.config.json`}),`, à la racine, liste ces fichiers.`]}),`
+`,(0,c.jsx)(t.h2,{id:`d5--contrôle-des-écarts`,children:`D5 — Contrôle des écarts`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option A — La relecture.`}),` Un écart passe inaperçu jusqu'à ce qu'un développeur recopie une maquette.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option B — `,(0,c.jsx)(t.code,{children:`figma connect publish --dry-run`}),`.`]}),` La documentation ne dit pas s'il vérifie les noms des propriétés.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option C — Un script qui compare Figma et le manifest.`}),` Il lit les propriétés par l'API REST, et les compare à `,(0,c.jsx)(t.code,{children:`custom-elements.json`}),`.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Décision : C`}),`, la commande `,(0,c.jsx)(t.code,{children:`npm run figma:check`}),`. Elle échoue dans ces cas :`]}),`
+`,(0,c.jsxs)(t.ol,{children:[`
+`,(0,c.jsx)(t.li,{children:`Une propriété Figma en minuscules n'existe pas dans le manifest, avec les mêmes valeurs et la même valeur par défaut.`}),`
+`,(0,c.jsx)(t.li,{children:`Un attribut lié à un modifier de tokens, ou un trait DSDS, manque dans Figma.`}),`
+`,(0,c.jsxs)(t.li,{children:[`Une propriété Figma `,(0,c.jsx)(t.code,{children:`Show <part>`}),` nomme une part absente du manifest.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[`La commande demande un token Figma. Elle ne fait pas partie de `,(0,c.jsx)(t.code,{children:`npm run check`}),` : un job planifié et une commande locale la lancent.`]}),`
+`,(0,c.jsx)(t.h2,{id:`d6--qui-change-quoi`,children:`D6 — Qui change quoi`}),`
+`,(0,c.jsxs)(`table`,{children:[(0,c.jsx)(`thead`,{children:(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`th`,{children:`Zone`}),(0,c.jsx)(`th`,{children:`Qui la change`}),(0,c.jsx)(`th`,{children:`Comment`})]})}),(0,c.jsxs)(`tbody`,{children:[(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Partagée`}),(0,c.jsx)(`td`,{children:`Un designer et un développeur`}),(0,c.jsx)(`td`,{children:(0,c.jsxs)(t.p,{children:[`Une PR : JSDoc, trait DSDS et `,(0,c.jsx)(t.code,{children:`.figma.ts`}),`. `,(0,c.jsx)(t.code,{children:`CODEOWNERS`}),` demande la relecture d'un designer.
+Figma suit après le merge`]})})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Code`}),(0,c.jsx)(`td`,{children:`Les développeurs`}),(0,c.jsx)(`td`,{children:`Une PR. Un attribut qui change l'apparence est partagé : la PR passe dans la zone partagée`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Figma`}),(0,c.jsx)(`td`,{children:`Les designers`}),(0,c.jsxs)(`td`,{children:[`Dans Figma, sans PR. Le `,(0,c.jsx)(t.code,{children:`.figma.ts`}),` change quand un `,(0,c.jsx)(t.code,{children:`Show <part>`}),` est ajouté`]})]})]})]}),`
+`,(0,c.jsx)(t.h2,{id:`récapitulatif`,children:`Récapitulatif`}),`
+`,(0,c.jsxs)(`table`,{children:[(0,c.jsx)(`thead`,{children:(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`th`,{children:`Décision`}),(0,c.jsx)(`th`,{children:`Choix`}),(0,c.jsx)(`th`,{children:`Pourquoi`})]})}),(0,c.jsxs)(`tbody`,{children:[(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`D1 — Source`}),(0,c.jsxs)(`td`,{children:[`La JSDoc et `,(0,c.jsx)(t.code,{children:`custom-elements.json`})]}),(0,c.jsx)(`td`,{children:`Une source, relue par PR`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`D2 — Zones`}),(0,c.jsx)(`td`,{children:`La casse du nom dans Figma`}),(0,c.jsx)(`td`,{children:`Aucune liste à tenir, un script la vérifie`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`D3 — Interaction`}),(0,c.jsxs)(`td`,{children:[`Une variante `,(0,c.jsx)(t.code,{children:`Interaction`}),`, propre à Figma`]}),(0,c.jsx)(`td`,{children:`Le navigateur pose ces états, pas l'application`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`D4 — Correspondance`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`<nom>.figma.ts`}),` à côté de la classe`]}),(0,c.jsx)(`td`,{children:`Le code et sa correspondance changent ensemble`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`D5 — Contrôle`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`npm run figma:check`}),`, planifié`]}),(0,c.jsx)(`td`,{children:`Un écart se détecte sans relecture`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`D6 — Rôles`}),(0,c.jsx)(`td`,{children:`Chaque zone a ses auteurs`}),(0,c.jsx)(`td`,{children:`Personne ne change seul ce que l'autre côté lit`})]})]})]}),`
+`,(0,c.jsx)(t.h2,{id:`conséquences`,children:`Conséquences`}),`
+`,(0,c.jsx)(t.p,{children:`Cet ADR ne change aucun fichier de code.`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Documentation :`}),` les règles de nommage et la correspondance sont dans `,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-r%C3%A9f%C3%A9rence-api-des-composants--docs`,children:`API des composants`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Code Connect :`}),` `,(0,c.jsx)(t.code,{children:`figma.config.json`}),`, et un `,(0,c.jsx)(t.code,{children:`<nom>.figma.ts`}),` par composant du catalogue.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Contrôle :`}),` le script `,(0,c.jsx)(t.code,{children:`figma:check`}),` et son job planifié, avec un secret pour le token Figma.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Dépôt :`}),` `,(0,c.jsx)(t.code,{children:`CODEOWNERS`}),` pour `,(0,c.jsx)(t.code,{children:`*.figma.ts`}),` et `,(0,c.jsx)(t.code,{children:`*.dsds.yaml`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Figma :`}),` les propriétés des composants suivent la casse et la variante `,(0,c.jsx)(t.code,{children:`Interaction`}),`.`]}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`questions-ouvertes`,children:`Questions ouvertes`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Plan Figma :`}),` Code Connect demande un plan Professional au moins, et un siège Dev ou Full pour chaque développeur.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Marques :`}),` une marque a son propre fichier Figma (ADR 0004, D2). Ses gabarits changent l'URL et le préfixe. Les copier, ou les générer depuis ceux du socle, reste à décider.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Slots :`}),` la lecture d'un slot par `,(0,c.jsx)(t.code,{children:`getSlot`}),` reste à essayer sur le slot par défaut.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`iOS et Android :`}),` les noms partagés valent aussi pour SwiftUI et Compose. Leur casse change selon la plateforme (ADR 0004, D4).`]}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`sources`,children:`Sources`}),`
+`,(0,c.jsx)(t.p,{children:`Consultées le 20 novembre 2026.`}),`
+`,(0,c.jsx)(t.p,{children:(0,c.jsx)(t.strong,{children:`Figma`})}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://help.figma.com/hc/en-us/articles/39636407507735-Components-collection-Component-property-fundamentals`,rel:`nofollow`,children:`Component property fundamentals`}),` (aide de Figma) : les cinq types de propriétés ; un booléen montre ou masque un calque.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://help.figma.com/hc/en-us/articles/38231200344599-Use-slots-to-build-flexible-components-in-Figma`,rel:`nofollow`,children:`Use slots to build flexible components`}),` (aide de Figma) : tous les plans, réglages d'un slot, propriétés interdites dans un slot.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://developers.figma.com/docs/plugins/updates/2026/06/10/update/`,rel:`nofollow`,children:`Slots GA`}),` (API des plugins, 10 juin 2026) : type `,(0,c.jsx)(t.code,{children:`SLOT`}),`, `,(0,c.jsx)(t.code,{children:`SlotNode`}),`, réglages.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://unpkg.com/@figma/rest-api-spec/openapi/openapi.yaml`,rel:`nofollow`,children:`Figma REST API`}),` (spécification OpenAPI 0.47.0) : `,(0,c.jsx)(t.code,{children:`GET /v1/files/{file_key}/nodes`}),`, `,(0,c.jsx)(t.code,{children:`componentPropertyDefinitions`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://developers.figma.com/docs/code-connect`,rel:`nofollow`,children:`Code Connect`}),` (documentation développeur) : plans, sièges, Dev Mode et serveur MCP.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://developers.figma.com/docs/code-connect/comparing-cc/`,rel:`nofollow`,children:`Comparing Code Connect UI and CLI`}),` : Code Connect UI ne relie pas les propriétés.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://developers.figma.com/docs/code-connect/template-files/`,rel:`nofollow`,children:`Template files`}),` et `,(0,c.jsx)(t.a,{href:`https://developers.figma.com/docs/code-connect/template-api/`,rel:`nofollow`,children:`Template API`}),` : fichiers `,(0,c.jsx)(t.code,{children:`.figma.ts`}),`, méthodes de lecture, erreurs.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://developers.figma.com/docs/code-connect/html`,rel:`nofollow`,children:`Connecting Web components`}),` : parser HTML, sans mises à jour.`]}),`
+`]}),`
+`,(0,c.jsx)(t.p,{children:(0,c.jsx)(t.strong,{children:`Design systems`})}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://firefox-source-docs.mozilla.org/browser/components/storybook/docs/README.figma-code-connect.stories.html`,rel:`nofollow`,children:`Figma Code Connect`}),` (Firefox) : gabarits `,(0,c.jsx)(t.code,{children:`moz-<nom>.figma.ts`}),`, états d'interaction non reliés.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://nathanacurtis.substack.com/p/the-sorry-state-of-states-89dd4668737e`,rel:`nofollow`,children:`The Sorry State of States`}),` (Nathan Curtis, décembre 2024) : `,(0,c.jsx)(t.code,{children:`state`}),`, `,(0,c.jsx)(t.code,{children:`disabled`}),`, `,(0,c.jsx)(t.code,{children:`validation`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://nathanacurtis.substack.com/p/code-only-props-in-figma`,rel:`nofollow`,children:`Code Only Props in Figma`}),` (Nathan Curtis, janvier 2026) : calque masqué, compromis.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://opensource.adobe.com/spectrum-design-data/spec/component-format/`,rel:`nofollow`,children:`Component format`}),`, `,(0,c.jsx)(t.a,{href:`https://opensource.adobe.com/spectrum-design-data/spec/anatomy-format/`,rel:`nofollow`,children:`Anatomy format`}),` et `,(0,c.jsx)(t.a,{href:`https://opensource.adobe.com/spectrum-design-data/spec/manifest`,rel:`nofollow`,children:`Manifest`}),` (Spectrum Design Data, `,(0,c.jsx)(t.code,{children:`1.0.0-draft`}),`) : options neutres, alias des parts, extensions par plateforme.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://designsystemdocspec.org/interoperability.html`,rel:`nofollow`,children:`Interoperability`}),` et `,(0,c.jsx)(t.a,{href:`https://designsystemdocspec.org/schema.html`,rel:`nofollow`,children:`Schema`}),` (DSDS 0.23.1) : traits, renvoi au manifest, Figma en lien.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/vercel-labs/ui/blob/main/contributing/api-guide.md`,rel:`nofollow`,children:`API guide`}),` (vercel-labs/ui, commit `,(0,c.jsx)(t.code,{children:`fb6945a`}),`) : règles de nommage, d'état, de causes et de parts.`]}),`
+`]})]})}function s(e={}){let{wrapper:t}={...n(),...e.components};return t?(0,c.jsx)(t,{...e,children:(0,c.jsx)(o,{...e})}):o(e)}var c;function l(){return(l=e((()=>{c=t(),r(),i()})))()}l();export{s as default};

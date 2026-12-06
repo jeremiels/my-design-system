@@ -1,0 +1,103 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{a as t}from"./chunk-W22LQPXL-2iraCNOQ.js";import{C as n,S as r,x as i,y as a}from"./iframe-Dk-EjHG6.js";function o(e){let t={a:`a`,code:`code`,h1:`h1`,h2:`h2`,h3:`h3`,li:`li`,p:`p`,strong:`strong`,ul:`ul`,...n(),...e.components};return(0,c.jsxs)(c.Fragment,{children:[(0,c.jsx)(a,{title:`Documentation/ADR/0032 Bouton bascule, divulgation et chevrons`}),`
+`,(0,c.jsx)(t.h1,{id:`adr-0032--bouton-bascule-divulgation-et-chevrons`,children:`ADR 0032 — Bouton bascule, divulgation et chevrons`}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Statut :`}),` accepté · `,(0,c.jsx)(t.strong,{children:`Date :`}),` 21 novembre 2026 · Répond aux questions ouvertes de l'`,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-adr-0031-composants-de-base-et-composition--docs`,children:`ADR 0031`})]}),`
+`,(0,c.jsx)(t.h2,{id:`contexte`,children:`Contexte`}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.code,{children:`button`}),` est le composant de base des boutons (`,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-adr-0031-composants-de-base-et-composition--docs`,children:`ADR 0031`}),`). Trois besoins restent sans réponse.`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Bouton bascule :`}),` le gras d'un éditeur, un filtre d'une liste. Le pattern de l'APG pose `,(0,c.jsx)(t.code,{children:`aria-pressed`}),` à `,(0,c.jsx)(t.code,{children:`true`}),` ou `,(0,c.jsx)(t.code,{children:`false`}),`. Son libellé ne change pas avec son état.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Divulgation :`}),` un bouton montre ou cache une partie de la page, un panneau de filtres ou le détail d'une ligne de `,(0,c.jsx)(t.code,{children:`table`}),`. Le pattern pose `,(0,c.jsx)(t.code,{children:`aria-expanded`}),`, sans `,(0,c.jsx)(t.code,{children:`aria-haspopup`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Chevrons :`}),` neuf composants dessinent leurs chevrons en CSS, avec deux bordures d'un carré tourné. Une marque ne les change pas par son set d'icônes.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[`Dans `,(0,c.jsx)(t.code,{children:`button`}),`, un booléen absent ne distingue pas un bouton simple d'un bouton relâché, ou d'une divulgation fermée. La règle des booléens du `,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-r%C3%A9f%C3%A9rence-api-des-composants--docs`,children:`guide de l'API`}),` l'interdit : un booléen vaut `,(0,c.jsx)(t.code,{children:`false`}),` par défaut, et `,(0,c.jsx)(t.code,{children:`false`}),` est le cas par défaut.`]}),`
+`,(0,c.jsxs)(t.p,{children:[`Quatre composants lisent aussi la direction du texte, chacun avec sa copie du même code : `,(0,c.jsx)(t.code,{children:`calendar`}),`, `,(0,c.jsx)(t.code,{children:`pagination`}),`, `,(0,c.jsx)(t.code,{children:`tabs`}),` et `,(0,c.jsx)(t.code,{children:`breadcrumb-item`}),`. `,(0,c.jsx)(t.code,{children:`:dir()`}),` manque à la `,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-r%C3%A9f%C3%A9rence-support-navigateurs--docs`,children:`matrice`}),`.`]}),`
+`,(0,c.jsx)(t.h3,{id:`ce-que-font-les-bibliothèques`,children:`Ce que font les bibliothèques`}),`
+`,(0,c.jsxs)(`table`,{children:[(0,c.jsx)(`thead`,{children:(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`th`,{children:`Bibliothèque`}),(0,c.jsx)(`th`,{children:`Bouton bascule`}),(0,c.jsx)(`th`,{children:`Icônes des composants`})]})}),(0,c.jsxs)(`tbody`,{children:[(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`UI5`}),(0,c.jsx)(`td`,{children:(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.code,{children:`ui5-toggle-button`}),`, un composant, et son `,(0,c.jsx)(t.code,{children:`pressed`}),`. Un clic l'inverse ; un clic annulé le
+rétablit.`]})}),(0,c.jsx)(`td`,{children:`—`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Fluent UI Web Components`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`fluent-toggle-button`}),`, un composant, avec `,(0,c.jsx)(t.code,{children:`pressed`}),` et `,(0,c.jsx)(t.code,{children:`mixed`}),`.`]}),(0,c.jsx)(`td`,{children:`—`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Spectrum Web Components`}),(0,c.jsx)(`td`,{children:(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.code,{children:`toggles`}),` et `,(0,c.jsx)(t.code,{children:`selected`}),` sur `,(0,c.jsx)(t.code,{children:`sp-action-button`}),`, dépréciés au profit d'un composant,
+`,(0,c.jsx)(t.code,{children:`swc-toggle-button`}),`.`]})}),(0,c.jsxs)(`td`,{children:[`Les icônes d'interface (`,(0,c.jsx)(t.code,{children:`icons-ui`}),`), en SVG dans le code des composants.`]})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Material Web`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`toggle`}),` et `,(0,c.jsx)(t.code,{children:`selected`}),` sur `,(0,c.jsx)(t.code,{children:`md-icon-button`}),`, qui émet `,(0,c.jsx)(t.code,{children:`input`}),` et `,(0,c.jsx)(t.code,{children:`change`}),`.`]}),(0,c.jsx)(`td`,{children:`—`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`React Aria`}),(0,c.jsxs)(`td`,{children:[(0,c.jsx)(t.code,{children:`ToggleButton`}),`, un composant, avec `,(0,c.jsx)(t.code,{children:`isSelected`}),` et `,(0,c.jsx)(t.code,{children:`onChange`}),`.`]}),(0,c.jsx)(`td`,{children:`—`})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Web Awesome`}),(0,c.jsx)(`td`,{children:`—`}),(0,c.jsx)(`td`,{children:(0,c.jsxs)(t.p,{children:[`Une bibliothèque `,(0,c.jsx)(t.code,{children:`system`}),` : `,(0,c.jsx)(t.code,{children:`chevron-down`}),`, `,(0,c.jsx)(t.code,{children:`chevron-left`}),`, `,(0,c.jsx)(t.code,{children:`chevron-right`}),`, en markup dans
+le code. Une application la remplace.`]})})]}),(0,c.jsxs)(`tr`,{children:[(0,c.jsx)(`td`,{children:`Carbon`}),(0,c.jsx)(`td`,{children:`—`}),(0,c.jsxs)(`td`,{children:[`Les SVG de `,(0,c.jsx)(t.code,{children:`@carbon/icons`}),`, importés par chaque composant : `,(0,c.jsx)(t.code,{children:`ChevronRight16`}),`.`]})]})]})]}),`
+`,(0,c.jsxs)(t.h2,{id:`d1--toggle-button-un-composant`,children:[`D1 — `,(0,c.jsx)(t.code,{children:`toggle-button`}),`, un composant`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option A — `,(0,c.jsx)(t.code,{children:`toggle`}),` et `,(0,c.jsx)(t.code,{children:`pressed`}),` sur `,(0,c.jsx)(t.code,{children:`button`})]}),`, comme Material Web. `,(0,c.jsx)(t.code,{children:`toggle`}),` exclut `,(0,c.jsx)(t.code,{children:`popup`}),` et la divulgation : deux booléens qui s'excluent.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option B — Un composant`}),`, comme UI5, Fluent et React Aria. Spectrum y passe aussi.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Décision : B.`}),` `,(0,c.jsx)(t.code,{children:`toggle-button`}),` étend `,(0,c.jsx)(t.code,{children:`ButtonBase`}),` : taille, variante, apparence, `,(0,c.jsx)(t.code,{children:`label`}),` et `,(0,c.jsx)(t.code,{children:`disabled`}),` sont ceux de `,(0,c.jsx)(t.code,{children:`button`}),`.`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.code,{children:`pressed`}),` donne `,(0,c.jsx)(t.code,{children:`aria-pressed`}),`, toujours `,(0,c.jsx)(t.code,{children:`true`}),` ou `,(0,c.jsx)(t.code,{children:`false`}),`. Il est reflété.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Un clic inverse `,(0,c.jsx)(t.code,{children:`pressed`}),`, puis émet `,(0,c.jsx)(t.code,{children:`input`}),` et `,(0,c.jsx)(t.code,{children:`change`}),`, comme une case à cocher. Poser `,(0,c.jsx)(t.code,{children:`pressed`}),` n'émet rien.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Relâché, le bouton est `,(0,c.jsx)(t.code,{children:`neutral`}),` et `,(0,c.jsx)(t.code,{children:`outlined`}),` par défaut : un contrôle visible avant l'appui.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Appuyé, les tokens de `,(0,c.jsx)(t.code,{children:`toggle-button`}),` le peignent, des couleurs d'`,(0,c.jsx)(t.code,{children:`action`}),`. Ils viennent après ceux de la variante et de l'apparence, sur l'hôte : les styles de l'application gagnent encore.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`En contraste forcé, le bouton appuyé prend `,(0,c.jsx)(t.code,{children:`Highlight`}),` et `,(0,c.jsx)(t.code,{children:`HighlightText`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Dans un `,(0,c.jsx)(t.code,{children:`toolbar`}),`, les flèches passent d'un bouton à l'autre.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.h2,{id:`d2--expandable-sur-button`,children:[`D2 — `,(0,c.jsx)(t.code,{children:`expandable`}),` sur `,(0,c.jsx)(t.code,{children:`button`})]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option A — Un composant de divulgation.`}),` Il refait `,(0,c.jsx)(t.code,{children:`button`}),` pour un attribut ARIA.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option B — `,(0,c.jsx)(t.code,{children:`expandable`}),` sur `,(0,c.jsx)(t.code,{children:`button`})]}),`, comme `,(0,c.jsx)(t.code,{children:`selectable`}),` sur `,(0,c.jsx)(t.code,{children:`table`}),` et `,(0,c.jsx)(t.code,{children:`removable`}),` sur `,(0,c.jsx)(t.code,{children:`tag`}),`.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Décision : B.`}),` Avec `,(0,c.jsx)(t.code,{children:`expandable`}),`, `,(0,c.jsx)(t.code,{children:`expanded`}),` donne `,(0,c.jsx)(t.code,{children:`aria-expanded`}),`, à `,(0,c.jsx)(t.code,{children:`true`}),` ou `,(0,c.jsx)(t.code,{children:`false`}),`. `,(0,c.jsx)(t.code,{children:`popup`}),` l'implique.`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[`L'application change `,(0,c.jsx)(t.code,{children:`expanded`}),` et la partie de la page au `,(0,c.jsx)(t.code,{children:`click`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.code,{children:`aria-controls`}),` n'atteint pas une partie de la page depuis le shadow root du bouton. L'APG le rend facultatif.`]}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`d3--les-chevrons-sont-des-icônes`,children:`D3 — Les chevrons sont des icônes`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option A — Des formes CSS`}),`, une par composant. Une marque ne les change que par les tokens de taille.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option B — Des icônes du set`}),`, rendues par `,(0,c.jsx)(t.code,{children:`icon`}),`, comme Web Awesome et Carbon. Une marque les remplace par nom, pour tous les composants.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Décision : B.`}),` `,(0,c.jsx)(t.code,{children:`@unicorne/icons`}),` contient `,(0,c.jsx)(t.code,{children:`chevron-down`}),`, `,(0,c.jsx)(t.code,{children:`chevron-up`}),`, `,(0,c.jsx)(t.code,{children:`chevron-left`}),`, `,(0,c.jsx)(t.code,{children:`chevron-right`}),` et `,(0,c.jsx)(t.code,{children:`chevron-up-down`}),`.`]}),`
+`,(0,c.jsxs)(t.p,{children:[`Une icône du set se charge à la demande (`,(0,c.jsx)(t.a,{href:`?path=/docs/documentation-adr-0005-ic%C3%B4nes--docs`,children:`ADR 0005`}),`) : un chevron chargé ainsi apparaîtrait après le reste du composant, et manquerait au rendu serveur.`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsxs)(t.strong,{children:[`Option 1 — Le markup des chevrons dans `,(0,c.jsx)(t.code,{children:`Icon.icons`})]}),`, comme la bibliothèque `,(0,c.jsx)(t.code,{children:`system`}),` de Web Awesome. Une page qui affiche une seule icône télécharge alors les cinq chevrons.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Option 2 — Le markup importé par chaque composant qui le dessine`}),`, comme Carbon, puis donné à `,(0,c.jsx)(t.code,{children:`icon`}),`.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.p,{children:[(0,c.jsx)(t.strong,{children:`Décision : 2.`}),` `,(0,c.jsx)(t.code,{children:`Icon.bundle()`}),` reçoit le markup d'icônes du set, par nom.`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.code,{children:`calendar`}),`, `,(0,c.jsx)(t.code,{children:`pagination`}),`, `,(0,c.jsx)(t.code,{children:`tabs`}),`, `,(0,c.jsx)(t.code,{children:`breadcrumb-item`}),`, `,(0,c.jsx)(t.code,{children:`tree-item`}),`, `,(0,c.jsx)(t.code,{children:`details`}),`, `,(0,c.jsx)(t.code,{children:`select`}),`, `,(0,c.jsx)(t.code,{children:`date-picker`}),`, `,(0,c.jsx)(t.code,{children:`menu`}),`, `,(0,c.jsx)(t.code,{children:`popover`}),` et `,(0,c.jsx)(t.code,{children:`table-header-cell`}),` rendent `,(0,c.jsx)(t.code,{children:`icon`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Chaque composant importe le markup de ses chevrons (`,(0,c.jsx)(t.code,{children:`@unicorne/icons/chevron-down`}),`) et le donne à `,(0,c.jsx)(t.code,{children:`Icon.bundle()`}),`, dans un bloc `,(0,c.jsx)(t.code,{children:`static`}),` de sa classe.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Tant que le set de l'enregistrement garde le chargeur du socle pour ce nom, `,(0,c.jsx)(t.code,{children:`icon`}),` rend ce markup dès son premier rendu, sur un serveur aussi. Les chevrons s'affichent comme les formes CSS qu'ils remplacent.`]}),`
+`,(0,c.jsx)(t.li,{children:`Une icône de marque du même nom l'emporte : elle remplace le chevron dans tous les composants.`}),`
+`,(0,c.jsxs)(t.li,{children:[`Une page sans composant à chevron ne télécharge aucun chevron. `,(0,c.jsx)(t.code,{children:`Icon.icons`}),` garde un chargeur par icône.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`Le token sémantique `,(0,c.jsx)(t.code,{children:`size.icon-sm`}),` donne leur taille. Les tokens de taille des chevrons le visent ; ceux de leur épaisseur disparaissent : le SVG la porte.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.code,{children:`table-header-cell`}),` montre `,(0,c.jsx)(t.code,{children:`chevron-up-down`}),` sur une colonne qui ne trie pas, puis `,(0,c.jsx)(t.code,{children:`chevron-up`}),` ou `,(0,c.jsx)(t.code,{children:`chevron-down`}),`.`]}),`
+`]}),`
+`,(0,c.jsxs)(t.h2,{id:`d4--directioncontroller`,children:[`D4 — `,(0,c.jsx)(t.code,{children:`DirectionController`})]}),`
+`,(0,c.jsxs)(t.p,{children:[`Le contrôleur lit la direction du texte de son hôte à sa connexion, et le rend de nouveau quand elle change. `,(0,c.jsx)(t.code,{children:`side("start")`}),` donne `,(0,c.jsx)(t.code,{children:`left`}),` ou `,(0,c.jsx)(t.code,{children:`right`}),`.`]}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[`Un composant choisit l'icône par le côté : `,(0,c.jsx)(t.code,{children:'chevron-${side("end")}'}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.code,{children:`tree-item`}),` le crée aussi, au lieu d'un attribut `,(0,c.jsx)(t.code,{children:`data-rtl`}),` que `,(0,c.jsx)(t.code,{children:`tree`}),` posait sur ses éléments.`]}),`
+`,(0,c.jsx)(t.li,{children:`Le premier rendu, sur un serveur aussi, va de gauche à droite.`}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`d5--les-tests-dans-un-navigateur-lisent-les-tokens`,children:`D5 — Les tests dans un navigateur lisent les tokens`}),`
+`,(0,c.jsxs)(t.p,{children:[`Les tests du projet Vitest `,(0,c.jsx)(t.code,{children:`browser`}),` chargent `,(0,c.jsx)(t.code,{children:`styles.css`}),` et `,(0,c.jsx)(t.code,{children:`tokens.css`}),`, comme une application (`,(0,c.jsx)(t.code,{children:`browser.setup.ts`}),`). Sans eux, une icône sans taille prend celle d'un SVG par défaut, 300 px sur 150.`]}),`
+`,(0,c.jsx)(t.h2,{id:`conséquences`,children:`Conséquences`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Code :`}),` `,(0,c.jsx)(t.code,{children:`ToggleButton`}),`, `,(0,c.jsx)(t.code,{children:`expandable`}),` sur `,(0,c.jsx)(t.code,{children:`Button`}),`, `,(0,c.jsx)(t.code,{children:`DirectionController`}),`, `,(0,c.jsx)(t.code,{children:`Icon.bundle()`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Icônes :`}),` cinq chevrons dans `,(0,c.jsx)(t.code,{children:`@unicorne/icons`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Tokens :`}),` le groupe `,(0,c.jsx)(t.code,{children:`toggle-button`}),`, et `,(0,c.jsx)(t.code,{children:`size.icon-sm`}),`. Les tokens `,(0,c.jsx)(t.code,{children:`chevron-width`}),` de `,(0,c.jsx)(t.code,{children:`pagination`}),`, `,(0,c.jsx)(t.code,{children:`tabs`}),`, `,(0,c.jsx)(t.code,{children:`tree`}),` et `,(0,c.jsx)(t.code,{children:`popup`}),`, et `,(0,c.jsx)(t.code,{children:`separator-width`}),` de `,(0,c.jsx)(t.code,{children:`breadcrumb`}),`, sont retirés.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Tests :`}),` les stories de `,(0,c.jsx)(t.code,{children:`toggle-button`}),` et la story `,(0,c.jsx)(t.code,{children:`Disclosure`}),` de `,(0,c.jsx)(t.code,{children:`button`}),` dans trois moteurs, `,(0,c.jsx)(t.code,{children:`direction.test.ts`}),`, la page `,(0,c.jsx)(t.code,{children:`toggle-button`}),` du rendu serveur.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Limites :`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsx)(t.li,{children:`Une page servie sans bundler, qui importe tout le socle, télécharge les modules des chevrons avec ceux des composants.`}),`
+`,(0,c.jsxs)(t.li,{children:[`Un clic annulé (`,(0,c.jsx)(t.code,{children:`preventDefault()`}),`) inverse quand même `,(0,c.jsx)(t.code,{children:`pressed`}),`.`]}),`
+`,(0,c.jsxs)(t.li,{children:[`La direction se lit à la connexion : un `,(0,c.jsx)(t.code,{children:`dir`}),` changé ensuite garde l'ancien sens jusqu'à la connexion suivante.`]}),`
+`]}),`
+`]}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`questions-ouvertes`,children:`Questions ouvertes`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Groupe de boutons bascule :`}),` un choix unique parmi des boutons, comme `,(0,c.jsx)(t.code,{children:`swc-toggle-button-group`}),` de Spectrum.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`État mixte :`}),` `,(0,c.jsx)(t.code,{children:`mixed`}),`, comme Fluent, pour une sélection de texte en partie grasse.`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.strong,{children:`Clic annulé :`}),` rétablir `,(0,c.jsx)(t.code,{children:`pressed`}),`, comme UI5.`]}),`
+`]}),`
+`,(0,c.jsx)(t.h2,{id:`sources`,children:`Sources`}),`
+`,(0,c.jsx)(t.p,{children:`Consultées le 21 novembre 2026.`}),`
+`,(0,c.jsxs)(t.ul,{children:[`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://www.w3.org/WAI/ARIA/apg/patterns/button/`,rel:`nofollow`,children:`Button`}),` et `,(0,c.jsx)(t.a,{href:`https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/`,rel:`nofollow`,children:`Disclosure`}),` (W3C, APG).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/SAP/ui5-webcomponents/blob/main/packages/main/src/ToggleButton.ts`,rel:`nofollow`,children:`ToggleButton.ts`}),` (SAP, UI5 Web Components).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/microsoft/fluentui/blob/master/packages/web-components/src/toggle-button/toggle-button.ts`,rel:`nofollow`,children:`toggle-button.ts`}),` (Microsoft, Fluent UI Web Components).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/adobe/spectrum-web-components/blob/main/1st-gen/packages/action-button/src/ActionButton.ts`,rel:`nofollow`,children:`ActionButton.ts`}),` et `,(0,c.jsx)(t.a,{href:`https://github.com/adobe/spectrum-web-components/tree/main/1st-gen/packages/icons-ui`,rel:`nofollow`,children:`icons-ui`}),` (Adobe, Spectrum Web Components).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/material-components/material-web/blob/main/iconbutton/internal/icon-button.ts`,rel:`nofollow`,children:`icon-button.ts`}),` (Google, Material Web).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/adobe/react-spectrum/blob/main/packages/react-aria-components/src/ToggleButton.tsx`,rel:`nofollow`,children:`ToggleButton.tsx`}),` (Adobe, React Aria).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/shoelace-style/webawesome/blob/next/packages/webawesome/src/components/icon/library.system.ts`,rel:`nofollow`,children:`library.system.ts`}),` (Web Awesome).`]}),`
+`,(0,c.jsxs)(t.li,{children:[(0,c.jsx)(t.a,{href:`https://github.com/carbon-design-system/carbon/blob/main/packages/web-components/src/components/accordion/accordion-item.ts`,rel:`nofollow`,children:`accordion-item.ts`}),` (IBM, Carbon).`]}),`
+`]})]})}function s(e={}){let{wrapper:t}={...n(),...e.components};return t?(0,c.jsx)(t,{...e,children:(0,c.jsx)(o,{...e})}):o(e)}var c;function l(){return(l=e((()=>{c=t(),r(),i()})))()}l();export{s as default};
