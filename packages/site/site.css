@@ -283,9 +283,16 @@ site-editor,
   align-items: start;
 }
 
+/* The margin holds the side menu of a block: `+` and `⋮⋮`. */
 .site-editor-blocks {
   position: relative;
-  padding-inline-start: var(--u-spacing-xl);
+  padding-inline-start: calc(var(--u-spacing-2xl) + var(--u-spacing-md));
+}
+
+.site-editor-hint {
+  margin-block: 0 var(--u-spacing-sm);
+  font: var(--u-text-body-sm);
+  color: var(--u-color-neutral-text);
 }
 
 .site-editor-text {
@@ -528,12 +535,70 @@ site-editor,
   outline-offset: var(--u-spacing-2xs);
 }
 
-.site-editor-handle {
+/* Beside the hovered block, or the one that holds the caret. */
+.site-editor-side {
   position: absolute;
   inset-inline-start: 0;
-  padding: var(--u-spacing-2xs);
+  gap: var(--u-spacing-2xs);
+}
+
+/* `display` would show them while `hidden`. */
+.site-editor-side:not([hidden]) {
+  display: flex;
+}
+
+.site-editor-block-menu:not([hidden]) {
+  display: grid;
+}
+
+/* A finger drags it, without scrolling the page. */
+.site-editor-grip {
   cursor: grab;
-  user-select: none;
+  touch-action: none;
+}
+
+.site-editor-dragged {
+  opacity: var(--u-opacity-disabled);
+}
+
+.site-editor-block-menu {
+  position: absolute;
+  z-index: 1;
+  min-inline-size: 10rem;
+  padding: var(--u-spacing-2xs);
+  background: var(--u-color-surface-raised);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+  box-shadow: var(--u-shadow-overlay);
+}
+
+.site-editor-block-menu [role="menuitem"] {
+  padding: var(--u-spacing-2xs) var(--u-spacing-sm);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: none;
+  border-radius: var(--u-radius-sm);
+  cursor: pointer;
+}
+
+.site-editor-block-menu [role="menuitem"]:focus-visible {
+  outline: var(--u-focus-ring-width) solid var(--u-color-focus-ring);
+  outline-offset: calc(-1 * var(--u-focus-ring-width));
+}
+
+.site-editor-block-menu [role="menuitem"]:disabled {
+  opacity: var(--u-opacity-disabled);
+  cursor: default;
+}
+
+/* Where a dragged block goes. */
+.site-editor-drop {
+  position: absolute;
+  block-size: var(--u-border-width-thick);
+  background: var(--u-color-focus-ring);
+  pointer-events: none;
 }
 
 .site-editor-menu {

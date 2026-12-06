@@ -1058,7 +1058,10 @@ export class SiteEditor extends LitElement {
                   ${
                     isNavigation && this.navigation
                       ? this.navigationPart(this.navigation)
-                      : html`<div class="site-editor-surface"></div>`
+                      : html`<p class="site-editor-hint" id="site-editor-hint">
+                            ${texts.blocksHint}
+                          </p>
+                          <div class="site-editor-surface"></div>`
                   }
                 </div>
                 <div class="site-editor-preview-pane">

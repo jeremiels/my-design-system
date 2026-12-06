@@ -672,7 +672,7 @@ Un troisième éditeur, sur ProseMirror, ouvre toute entrée DSDS comme une page
 
   L'enregistrement attend leur correction.
 
-- **Gestes :** la touche `/` ouvre le menu des blocs. Une poignée apparaît à côté du bloc survolé et le déplace. Alt+Flèche déplace le bloc au clavier. Tab et Maj+Tab imbriquent un élément de liste. Retour arrière au début d'un titre le rend texte.
+- **Gestes :** la touche `/` ouvre le menu des blocs. À côté du bloc survolé, `+` ajoute un bloc après lui, et `⋮⋮` le glisse ou ouvre ses actions, comme dans Notion. Alt+Flèche déplace le bloc au clavier. Tab et Maj+Tab imbriquent un élément de liste. Retour arrière au début d'un titre le rend texte.
 - **Collage :** le schéma range chaque bloc collé. Une image collée disparaît : une image vient de la médiathèque, dans `media/`.
 - **Blocs hors de DSDS :** onglets, colonnes, encadrés de couleur, aperçu Figma. Un tel bloc est un type de section à espace de noms, comme `dev.unicorne.callout`. Le site l'affiche. La commande, le serveur MCP et les autres outils DSDS l'ignorent. Chacun se décide à part.
 - **Mise en page :** la page est une colonne de blocs. Aucun bloc ne se place à côté d'un autre.
@@ -896,6 +896,8 @@ Sur le poste de son auteur, l'éditeur modifie les fichiers du dépôt sans conn
 - **Sécurité :** le serveur écoute `localhost` seulement. Il refuse un autre hôte (DNS rebinding), une écriture d'une autre origine ou sans corps JSON, et un chemin hors du dépôt, dans `.git` ou `node_modules`.
 - **« Modifier cette page » :** chaque page dont l'éditeur ouvre le document porte ce lien, en ligne comme sur le poste. L'éditeur ouvre le document après la connexion.
 - **Sans service OAuth :** le formulaire du jeton est ouvert, et il dit les droits du jeton.
+- **Menu du bloc :** le seul menu `/` ne se découvre pas. À côté du bloc survolé, `+` ajoute un bloc et ouvre le menu `/`. `⋮⋮` glisse le bloc, ou ouvre ses actions : Monter, Descendre, Dupliquer, Supprimer. Notion, BlockNote et Gutenberg ont ces deux boutons.
+- **Glisser :** par les Pointer Events. Un `<button>` ne commence pas de glisser HTML, et un doigt glisse aussi. Le bloc change de place parmi ses voisins.
 
 ## Conséquences
 
