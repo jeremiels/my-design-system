@@ -1,0 +1,20 @@
+# The documentation site of the base and its Storybook, on GitHub Pages
+# (ADR 0041), after each push to master. The base has no versions: the site
+# is the whole branch `gh-pages`, its Storybook in `storybook/`.
+name: Site
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: read
+
+jobs:
+  publish:
+    uses: ./.github/workflows/publish-site.yml
+    with:
+      site: npm run site:build --
+      versioned: false

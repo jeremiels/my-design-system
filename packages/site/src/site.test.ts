@@ -41,7 +41,8 @@ describe("the site of the base", async () => {
   });
 
   it("links only to its own pages and files", () => {
-    const published = new Set([...pages.keys()].map((path) => `/${path}`));
+    // Its Storybook, built next to it: `npm run site`.
+    const published = new Set(["/storybook/", ...[...pages.keys()].map((path) => `/${path}`)]);
     for (const path of assets.keys()) {
       published.add(`/${path}`);
     }
@@ -71,6 +72,23 @@ describe("the site of the base", async () => {
   it("serves its pages under a base path", async () => {
     const { pages: under } = await renderSite(site(), { base: "/2.3/" });
     expect(under.get("composants/button/")).toContain('href="/2.3/composants/"');
+  });
+
+  it("leads a relative link of its navigation to the root of its version: its Storybook", async () => {
+    const { pages: under } = await renderSite(
+      site({
+        navigation: [
+          { label: "Storybook", href: "storybook/" },
+          { label: "Dépôt", href: "https://github.example/dsi/socle" },
+          { label: "Statut", href: "/statut/" },
+        ],
+      }),
+      { base: "/socle/2.3/" },
+    );
+    const page = under.get("composants/button/")!;
+    expect(page).toContain('href="/socle/2.3/storybook/"');
+    expect(page).toContain('href="https://github.example/dsi/socle"');
+    expect(page).toContain('href="/statut/"');
   });
 
   it("links the pages of its editor's documents to it (D9)", async () => {

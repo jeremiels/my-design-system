@@ -23,6 +23,8 @@ const configs: Record<string, (text: string) => boolean> = {
     JSON.stringify(["extends @unicorne/config/browserslist-config"]),
   ".github/workflows/ci.yml": (text) =>
     text.includes("uses: ./.github/workflows/design-system.yml"),
+  ".github/workflows/site.yml": (text) =>
+    text.includes("uses: ./.github/workflows/publish-site.yml"),
 };
 
 /**
