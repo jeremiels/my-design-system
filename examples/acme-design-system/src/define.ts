@@ -29,6 +29,7 @@ import {
   TextField,
   Toaster,
   ToggleButton,
+  Toolbar,
 } from "@unicorne/components";
 import type { TagNameMap } from "@unicorne/components";
 import type { AcmeCatalog } from "./catalog.js";
@@ -51,6 +52,7 @@ void acme.define(
   DatePicker,
   FileField,
   ToggleButton,
+  Toolbar,
   Badge,
   TagGroup,
   Table,

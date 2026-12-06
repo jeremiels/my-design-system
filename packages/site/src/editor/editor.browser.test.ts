@@ -373,6 +373,57 @@ describe("the editor", () => {
     );
   });
 
+  it("puts a selected text in bold from its bar, and passes axe", async () => {
+    await open(/Présenter une offre/);
+    await caretAfter("Une liste d'offres montre une carte par offre.");
+    await userEvent.keyboard(`{Shift>}${"{ArrowLeft}".repeat(6)}{/Shift}`);
+    const bar = page.getByRole("toolbar", { name: "Mise en forme" });
+    await expect.element(bar).toBeVisible();
+    expect((await axe.run(editor)).violations.map(({ id }) => id)).toEqual([]);
+    await page.getByRole("button", { name: "Gras" }).click();
+    await expect.element(page.getByRole("button", { name: "Gras", pressed: true })).toBeVisible();
+    await expect
+      .element(preview().getByText("offre.", { exact: true }))
+      .toHaveProperty("tagName", "STRONG");
+    // The caret alone: no bar.
+    await userEvent.keyboard("{End}");
+    await expect.element(bar).not.toBeInTheDocument();
+
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      "body: Une liste d'offres montre une carte par **offre.**",
+    );
+  });
+
+  it("links a selected text with Ctrl+K, and reaches the bar with Alt+F10", async () => {
+    await open(/Présenter une offre/);
+    await caretAfter("Une liste d'offres montre une carte par offre.");
+    await userEvent.keyboard(`{Shift>}${"{ArrowLeft}".repeat(6)}{/Shift}{Control>}k{/Control}`);
+    // The focus goes to the host of each control, whose shadow root holds the native one.
+    const focused = () => document.activeElement?.getAttribute("label") ?? "";
+    await expect.poll(focused).toBe("Adresse du lien");
+    expect((await axe.run(editor)).violations.map(({ id }) => id)).toEqual([]);
+    await userEvent.keyboard("https://exemple.fr/offres{Enter}");
+    await expect
+      .element(preview().getByRole("link", { name: "offre." }))
+      .toHaveAttribute("href", "https://exemple.fr/offres");
+
+    // The selection stays: Alt+F10 reaches the bar, the arrows move in it, Escape goes back.
+    await userEvent.keyboard("{Alt>}{F10}{/Alt}");
+    await expect.poll(focused).toBe("Gras");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(focused).toBe("Italique");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(focused).toBe("Italique");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(text()).toHaveFocus();
+
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      "body: Une liste d'offres montre une carte par *[offre.](https://exemple.fr/offres)*",
+    );
+  });
+
   it("lists the blocks to fix, and waits for them before saving", async () => {
     await open(/Présenter une offre/);
     await text().getByText("Une offre se présente dans une carte.").click();

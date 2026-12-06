@@ -19,6 +19,7 @@ export const catalog: readonly string[] = [
   "date-picker",
   "file-field",
   "toggle-button",
+  "toolbar",
   "badge",
   "tag",
   "tag-group",

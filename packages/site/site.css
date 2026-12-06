@@ -601,6 +601,33 @@ site-editor,
   pointer-events: none;
 }
 
+/* The formatting bar, above a selected text; the address of a link below it. */
+.site-editor-format {
+  position: absolute;
+  z-index: 2;
+  padding: var(--u-spacing-2xs);
+  background: var(--u-color-surface-raised);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+  box-shadow: var(--u-shadow-overlay);
+}
+
+.site-editor-format:not([hidden]) {
+  display: grid;
+  gap: var(--u-spacing-xs);
+}
+
+.site-editor-link:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-xs);
+  align-items: end;
+}
+
+.site-editor-link > :first-child {
+  flex: 1 1 16rem;
+}
+
 .site-editor-menu {
   position: absolute;
   z-index: 1;

@@ -413,7 +413,7 @@ Avec l'option `maintenance`, le champ « Version » liste la prochaine version, 
 
 ### Blocs et gestes
 
-Une phrase au-dessus de la surface rappelle `+`, `⋮⋮` et le menu `/`.
+Une phrase au-dessus de la surface rappelle `+`, `⋮⋮`, le menu `/` et la barre de mise en forme.
 
 <table>
   <thead>
@@ -438,6 +438,23 @@ Une phrase au-dessus de la surface rappelle `+`, `⋮⋮` et le menu `/`.
     <tr>
       <td>`**gras**`, `*italique*`, du code entre accents graves</td>
       <td>Le style du texte. Ctrl+B, Ctrl+I et Ctrl+E aussi.</td>
+    </tr>
+    <tr>
+      <td>Du texte sélectionné</td>
+      <td>
+        La barre de mise en forme, au-dessus de lui : Gras, Italique, Code, Lien. Un bouton enfoncé
+        dit que la sélection a ce style.
+      </td>
+    </tr>
+    <tr>
+      <td>Alt+F10, puis Échap</td>
+      <td>Le focus passe dans la barre, puis revient au texte. Les flèches parcourent la barre.</td>
+    </tr>
+    <tr>
+      <td>Ctrl+K, ou Lien</td>
+      <td>
+        L'adresse du lien de la sélection. Entrée l'applique, « Retirer le lien » l'enlève.
+      </td>
     </tr>
     <tr>
       <td>Entrée dans une règle</td>
@@ -533,7 +550,7 @@ Une phrase au-dessus de la surface rappelle `+`, `⋮⋮` et le menu `/`.
 
 ## Composants du site
 
-Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon`, `text-field`, et `notice` pour un encadré. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `modal` et `file-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
+Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon`, `text-field`, et `notice` pour un encadré. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `toolbar`, `modal` et `file-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
 
 `site-editor` est l'élément du site lui-même, sur la page de l'éditeur : il ne porte pas le préfixe de la marque.
 
