@@ -192,10 +192,11 @@ export interface RenderServer {
   /** The renderer of the site, with the modules loaded: once, and again after `invalidate()`. */
   renderer(input: Omit<RendererInput, "blocks">): Promise<Renderer>;
   /**
-   * Forgets the modules of the renderer, after a change of one of them: the
-   * next renderer loads them again, in a new registry of custom elements.
+   * Forgets the modules of the renderer, after a change of `file`, one of
+   * them: the next renderer loads them again, in a new registry of custom
+   * elements, with the file as it is now.
    */
-  invalidate(): void;
+  invalidate(file: string): void;
   /** Whether a file is a module the renderer loaded: a component, a template, a block. */
   loads(file: string): boolean;
   close(): Promise<void>;
@@ -303,10 +304,15 @@ export async function createRenderServer(
       await registering;
       return module.createRenderer({ ...input, blocks: module.blocks });
     },
-    invalidate() {
+    invalidate(file) {
+      // Vite forgets the file's transform only once its plugins' watchChange
+      // hooks resolve: a render in between would load the old one, and keep it.
+      for (const module of ssr.moduleGraph.getModulesByFile(vite.normalizePath(file)) ?? []) {
+        ssr.moduleGraph.invalidateModule(module);
+      }
       loaded = undefined;
     },
-    loads: (file) => (ssr.moduleGraph.getModulesByFile(file)?.size ?? 0) > 0,
+    loads: (file) => (ssr.moduleGraph.getModulesByFile(vite.normalizePath(file))?.size ?? 0) > 0,
     close: () => server.close(),
   };
 }

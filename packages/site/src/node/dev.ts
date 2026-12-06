@@ -265,7 +265,7 @@ export async function serveSite(site: Site, options: DevOptions = {}): Promise<D
       return;
     }
     if (module) {
-      render.invalidate();
+      render.invalidate(file);
     }
     served = undefined;
     // A module of the pages' scripts: Vite reloads them itself.
