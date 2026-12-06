@@ -16,8 +16,10 @@ import {
   searchDocs,
   searchIcons,
   searchTokens,
+  loadPublishedDocs,
   type DesignSystemDocs,
   type Diagnostic,
+  type PublishedDocsOptions,
   type TokenFilter,
   type TokenLevel,
 } from "@unicorne/catalog";
@@ -42,6 +44,12 @@ export interface Command {
   readonly summary: string;
   /** Its arguments, for the help: `<component>`. */
   readonly usage?: string;
+  /**
+   * Whether it reads the documentation of the package, and not the one its
+   * site published: `check`, whose result a CI must reproduce, or a command
+   * whose output a build writes. `--published` gives it the published one.
+   */
+  readonly bundled?: boolean;
   /** Runs it; returns the exit code. */
   run(args: readonly string[], context: CommandContext): number | Promise<number>;
 }
@@ -244,6 +252,7 @@ export const builtinCommands: Readonly<Record<string, Command>> = {
     summary:
       "Checks the components in HTML, Vue files and the Lit templates of scripts: tags, attributes, values, events, slots. And the tokens in their CSS, and in CSS files.",
     usage: "<files or folders> [--fix [--unsafe]]",
+    bundled: true,
     async run(args, { docs, json, out, err, name }) {
       // `--fix` writes the safe fixes, `--unsafe` the others too (ADR 0045).
       const fix = args.includes("--fix");
@@ -297,6 +306,13 @@ export interface CliOptions {
   /** The documentation it consults, or a function that loads it on the first command. */
   readonly docs: DesignSystemDocs | (() => Promise<DesignSystemDocs>);
   /**
+   * Where its site publishes the documentation of each version (ADR 0041):
+   * the commands read the one of the installed version over `docs`, but
+   * `check`. `--bundled` reads `docs` only, `--published` gives `check` the
+   * published one.
+   */
+  readonly published?: PublishedDocsOptions;
+  /**
    * Commands to add, or to replace by name. `null` removes a built-in one:
    * `{ check: null }`.
    */
@@ -329,17 +345,24 @@ export function createCli(options: CliOptions): Cli {
   const out = options.out ?? ((text: string) => process.stdout.write(`${text}\n`));
   const err = options.err ?? ((text: string) => process.stderr.write(`${text}\n`));
   let loaded: Promise<DesignSystemDocs> | undefined;
-  const docs = () =>
+  const bundled = () =>
     (loaded ??=
       typeof options.docs === "function" ? options.docs() : Promise.resolve(options.docs));
+  let published: Promise<DesignSystemDocs> | undefined;
+  const docs = (fromPackage: boolean) =>
+    fromPackage || !options.published
+      ? bundled()
+      : (published ??= bundled().then(
+          async (docs) => (await loadPublishedDocs(docs, options.published!)).docs,
+        ));
 
   const help = async () => {
-    const { name } = await docs();
+    const { name } = await bundled();
     const width = Math.max(...Object.keys(commands).map((command) => command.length));
     return [
       `${options.name}: the components, the tokens and the icons of ${name}.`,
       "",
-      `Usage: ${options.name} <command> [arguments] [--json]`,
+      `Usage: ${options.name} <command> [arguments] [--json]${options.published ? " [--bundled | --published]" : ""}`,
       "",
       ...Object.entries(commands).map(
         ([command, { summary, usage }]) =>
@@ -352,7 +375,8 @@ export function createCli(options: CliOptions): Cli {
     commands,
     async run(argv) {
       const json = argv.includes("--json");
-      const [command, ...args] = argv.filter((arg) => arg !== "--json");
+      const flags = new Set(["--json", "--bundled", "--published"]);
+      const [command, ...args] = argv.filter((arg) => !flags.has(arg));
       if (!command || command === "help" || command === "--help" || command === "-h") {
         out(await help());
         return 0;
@@ -362,7 +386,9 @@ export function createCli(options: CliOptions): Cli {
         err(`Unknown command "${command}".\n\n${await help()}`);
         return 2;
       }
-      return run.run(args, { docs: await docs(), name: options.name, json, out, err });
+      const fromPackage =
+        argv.includes("--bundled") || (!!run.bundled && !argv.includes("--published"));
+      return run.run(args, { docs: await docs(fromPackage), name: options.name, json, out, err });
     },
   };
 }

@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // `acme-mcp`: the MCP server of ACME's documentation, over stdio, with ACME's
-// own tool, `get_texts` (ADR 0039 of the base).
+// own tool, `get_texts` (ADR 0039 of the base). It serves what ACME's site
+// publishes for its version (ADR 0041).
 import { defineTool, serveStdio } from "@unicorne/mcp";
-import { loadAcmeDocs, texts } from "../dist/docs.js";
+import { acmePublished, loadAcmeDocs, texts } from "../dist/docs.js";
 
 await serveStdio({
   name: "acme-design-system",
   version: "0.0.0",
   docs: loadAcmeDocs,
+  published: await acmePublished(),
   tools: {
     get_texts: defineTool({
       title: "Get ACME's texts",

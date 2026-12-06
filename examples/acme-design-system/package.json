@@ -2,11 +2,10 @@
   "name": "@acme/design-system",
   "version": "0.0.0",
   "private": true,
-  "description": "Example brand design system built on @unicorne/tokens, @unicorne/icons and @unicorne/components (ADR 0001, ADR 0003, ADR 0005), with its own documentation tools, `acme` and `acme-mcp` (ADR 0039), its documentation site, `acme-site` (ADR 0041), and its A2UI catalog (ADR 0052). It declares its own tools and extends the base's configs (ADR 0054): run `npm run example` from the repository root, which builds it outside the repository, as in a repository of its own.",
+  "description": "Example brand design system built on @unicorne/tokens, @unicorne/icons and @unicorne/components (ADR 0001, ADR 0003, ADR 0005), with its own documentation tools, `acme` and `acme-mcp` (ADR 0039), its documentation site, declared in `unicorne.config.ts` and built by `unicorne-site` (ADR 0041), and its A2UI catalog (ADR 0052). It declares its own tools and extends the base's configs (ADR 0054): run `npm run example` from the repository root, which builds it outside the repository, as in a repository of its own.",
   "bin": {
     "acme": "./bin/acme.js",
-    "acme-mcp": "./bin/acme-mcp.js",
-    "acme-site": "./bin/acme-site.js"
+    "acme-mcp": "./bin/acme-mcp.js"
   },
   "files": [
     "dist",
@@ -65,8 +64,8 @@
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build",
     "test:storybook": "node test/storybook.mjs",
-    "site:dev": "node bin/acme-site.js dev",
-    "site": "node bin/acme-site.js --out site/next --version next --repository acme/acme-design-system && node bin/acme-site.js --out site/1.0 --version 1.0 && node bin/acme-site.js versions --out site",
+    "site:dev": "unicorne-site dev",
+    "site": "unicorne-site build --out site/next --version next --repository acme/acme-design-system && unicorne-site build --out site/1.0 --version 1.0 && unicorne-site versions --out site",
     "test:site": "node test/site.mjs"
   },
   "dependencies": {
@@ -76,7 +75,6 @@
     "@unicorne/components": "file:.base/unicorne-components-0.0.0.tgz",
     "@unicorne/icons": "file:.base/unicorne-icons-0.0.0.tgz",
     "@unicorne/mcp": "file:.base/unicorne-mcp-0.0.0.tgz",
-    "@unicorne/site": "file:.base/unicorne-site-0.0.0.tgz",
     "@unicorne/tokens": "file:.base/unicorne-tokens-0.0.0.tgz"
   },
   "devDependencies": {
@@ -92,6 +90,7 @@
     "@terrazzo/token-tools": "^2.10.0",
     "@types/node": "^26.6.6",
     "@unicorne/config": "file:.base/unicorne-config-0.0.0.tgz",
+    "@unicorne/site": "file:.base/unicorne-site-0.0.0.tgz",
     "@vitest/browser": "^5.1.0",
     "@vitest/browser-playwright": "^5.1.0",
     "axe-core": "^4.14.0",

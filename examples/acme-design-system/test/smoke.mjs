@@ -220,11 +220,51 @@ try {
 
 // --- ACME's documentation tools: `acme` and `acme-mcp`, as a user runs them.
 {
-  const { spawnSync } = await import("node:child_process");
-  const { mkdtemp, writeFile } = await import("node:fs/promises");
+  const { spawn, spawnSync } = await import("node:child_process");
+  const { mkdir, mkdtemp, writeFile } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
+  const acme = await import(pathToFileURL(join(root, "dist/docs.js")).href);
+
+  // ACME's site, with a correction published on `next`, the folder of 0.0.0
+  // (ADR 0041 of the base). In a child process: spawnSync blocks this one.
+  const published = await mkdtemp(join(tmpdir(), "acme-site-"));
+  const onSite = (await import("@unicorne/catalog")).publishDocs(await acme.loadAcmeDocs(), "next");
+  const correction = "Une boîte de dialogue, corrigée sur le site.";
+  await mkdir(join(published, "next"));
+  await writeFile(
+    join(published, "next/docs.json"),
+    JSON.stringify({
+      ...onSite,
+      components: onSite.components.map((component) =>
+        component.name === "modal" ? { ...component, summary: correction } : component,
+      ),
+    }),
+  );
+  const site = spawn(
+    process.execPath,
+    [
+      "-e",
+      `const { createServer } = require("node:http");
+       const { readFile } = require("node:fs/promises");
+       const server = createServer(async (request, response) => {
+         try {
+           response.end(await readFile(require("node:path").join(${JSON.stringify(published)}, request.url)));
+         } catch { response.statusCode = 404; response.end(); }
+       }).listen(0, "127.0.0.1", () => console.log(server.address().port));`,
+    ],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  const port = await new Promise((resolve) =>
+    site.stdout.once("data", (data) => resolve(String(data).trim())),
+  );
+  // Each run reads the site afresh: a cache of its own.
+  const env = {
+    ...process.env,
+    UNICORNE_DOCS_SITE: `http://127.0.0.1:${port}/`,
+    XDG_CACHE_HOME: await mkdtemp(join(tmpdir(), "acme-cache-")),
+  };
   const acmeCli = (...args) =>
-    spawnSync("node", [join(root, "bin/acme.js"), ...args], { encoding: "utf8" });
+    spawnSync("node", [join(root, "bin/acme.js"), ...args], { encoding: "utf8", env });
 
   const listed = JSON.parse(acmeCli("list", "--json").stdout).map(({ tag }) => tag);
   record(
@@ -248,6 +288,12 @@ try {
     "acme show: ACME's texts are the defaults",
     modal.includes('`"Fermer"`'),
     'close-label = "Fermer"',
+  );
+  record(
+    "acme show: what ACME's site published for its version, without a new package; --bundled, the package's",
+    modal.includes(correction) &&
+      !acmeCli("show", "modal", "--bundled").stdout.includes(correction),
+    modal.split("\n").find((line) => line.includes("dialogue")) ?? modal.split("\n")[2],
   );
 
   const folder = await mkdtemp(join(tmpdir(), "acme-"));
@@ -430,12 +476,16 @@ try {
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js");
   const client = new Client({ name: "smoke", version: "1.0.0" });
   await client.connect(
-    new StdioClientTransport({ command: "node", args: [join(root, "bin/acme-mcp.js")] }),
+    new StdioClientTransport({ command: "node", args: [join(root, "bin/acme-mcp.js")], env }),
   );
   const instructions = client.getInstructions() ?? "";
   const tools = (await client.listTools()).tools.map(({ name }) => name);
   const card = await client.callTool({ name: "get_component", arguments: { name: "card" } });
   const texts = await client.callTool({ name: "get_texts", arguments: {} });
+  const correctedModal = await client.callTool({
+    name: "get_component",
+    arguments: { name: "modal" },
+  });
   const purple = await client.callTool({ name: "search_docs", arguments: { query: "#7A4ABA" } });
   const radius = await client.callTool({
     name: "get_token",
@@ -448,6 +498,12 @@ try {
     },
   });
   await client.close();
+  site.kill();
+  record(
+    "acme-mcp serves what ACME's site published for its version",
+    correctedModal.content[0].text.includes(correction),
+    correction,
+  );
   record(
     "acme-mcp serves ACME's documentation, and its own tool",
     instructions.startsWith("ACME:") &&

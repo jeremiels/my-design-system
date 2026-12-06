@@ -55186,6 +55186,14 @@
             "name": "DesignSystemOptions",
             "module": "./registry/design-system.js"
           }
+        },
+        {
+          "kind": "js",
+          "name": "unicorne",
+          "declaration": {
+            "name": "unicorne",
+            "module": "./registry/unicorne.js"
+          }
         }
       ]
     },

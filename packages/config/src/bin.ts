@@ -23,7 +23,7 @@ function run(tool: string, toolArgs: string[]): number {
 
 switch (command) {
   case "dsds": {
-    const files = await dsdsFiles(root, settings.dsds?.documents ?? ["design-system.dsds.yaml"]);
+    const files = await dsdsFiles(root, settings.dsds?.documents ?? ["./design-system.dsds.yaml"]);
     process.exitCode =
       run("dsds-validate", ["--strict", ...files]) || run("dsds-format", ["--check", ...files]);
     break;

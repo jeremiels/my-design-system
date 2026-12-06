@@ -4,52 +4,60 @@
   "private": true,
   "description": "The documentation site of a design system built on the base (ADR 0041): its components, its tokens, its icons and its editorial pages, from its DSDS documents, rendered with its own components by Lit SSR. `unicorne-site` builds the base's; a design system builds its own with `createSite()`.",
   "bin": {
-    "unicorne-site": "./dist/bin.js"
+    "unicorne-site": "./dist/node/bin.js"
   },
   "files": [
     "dist",
-    "site.css"
+    "src/shared/site.css",
+    "src/browser/editor/editor.css"
   ],
   "type": "module",
   "sideEffects": [
-    "./site.css",
-    "./dist/client.js",
-    "./src/client.ts",
-    "./dist/editor/define.js",
-    "./src/editor/define.ts"
+    "./src/shared/site.css",
+    "./src/browser/editor/editor.css",
+    "./dist/browser/pages/*.js",
+    "./src/browser/pages/*.ts",
+    "./dist/browser/editor/define.js",
+    "./src/browser/editor/define.ts"
   ],
   "exports": {
     ".": {
-      "@unicorne/source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "@unicorne/source": "./src/node/index.ts",
+      "types": "./dist/node/index.d.ts",
+      "import": "./dist/node/index.js"
+    },
+    "./config": {
+      "@unicorne/source": "./src/node/config.ts",
+      "types": "./dist/node/config.d.ts",
+      "import": "./dist/node/config.js"
     },
     "./blocks": {
-      "@unicorne/source": "./src/blocks.ts",
-      "types": "./dist/blocks.d.ts",
-      "import": "./dist/blocks.js"
+      "@unicorne/source": "./src/shared/blocks.ts",
+      "types": "./dist/shared/blocks.d.ts",
+      "import": "./dist/shared/blocks.js"
     },
-    "./client": {
-      "@unicorne/source": "./src/client.ts",
-      "types": "./dist/client.d.ts",
-      "import": "./dist/client.js"
+    "./client/*": {
+      "@unicorne/source": "./src/browser/pages/*.ts",
+      "types": "./dist/browser/pages/*.d.ts",
+      "import": "./dist/browser/pages/*.js"
     },
     "./editor": {
-      "@unicorne/source": "./src/editor/index.ts",
-      "types": "./dist/editor/index.d.ts",
-      "import": "./dist/editor/index.js"
+      "@unicorne/source": "./src/browser/editor/index.ts",
+      "types": "./dist/browser/editor/index.d.ts",
+      "import": "./dist/browser/editor/index.js"
     },
     "./editor/define": {
-      "@unicorne/source": "./src/editor/define.ts",
-      "types": "./dist/editor/define.d.ts",
-      "import": "./dist/editor/define.js"
+      "@unicorne/source": "./src/browser/editor/define.ts",
+      "types": "./dist/browser/editor/define.d.ts",
+      "import": "./dist/browser/editor/define.js"
     },
     "./testing": {
-      "@unicorne/source": "./src/testing.ts",
-      "types": "./dist/testing.d.ts",
-      "import": "./dist/testing.js"
+      "@unicorne/source": "./src/browser/testing.ts",
+      "types": "./dist/browser/testing.d.ts",
+      "import": "./dist/browser/testing.js"
     },
-    "./site.css": "./site.css"
+    "./site.css": "./src/shared/site.css",
+    "./editor.css": "./src/browser/editor/editor.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -59,7 +67,9 @@
   "dependencies": {
     "@lit-labs/ssr": "^4.1.0",
     "@lit-labs/ssr-client": "^1.1.8",
+    "@lit-labs/ssr-dom-shim": "^1.6.0",
     "@unicorne/catalog": "0.0.0",
+    "lightningcss": "^1.33.0",
     "markdown-it": "^15.0.3",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.3",
@@ -77,6 +87,7 @@
     "@types/markdown-it": "^14.2.0"
   },
   "peerDependencies": {
+    "@unicorne/config": "0.0.0",
     "lit": "^3.3.3",
     "vite": "^8.3.8"
   },

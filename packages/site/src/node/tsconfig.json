@@ -1,0 +1,18 @@
+{
+  // A layer of the site (ADR 0041): Node: the declaration of a site, its rendering, its build, `dev` and the command. It names the browser's entries by specifier, never imports them.
+  // Type-checked by `tsc -b packages/site`: an import of a layer it does not
+  // reference fails.
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../../.tsbuild/node",
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  // Its tests are the tests project's: `src/tsconfig.test.json`.
+  "exclude": ["**/*.test.ts"],
+  "references": [{ "path": "../shared" }]
+}

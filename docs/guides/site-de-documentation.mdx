@@ -4,13 +4,14 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # Publier le site de documentation
 
-Ce guide publie le site de documentation d'un design system : ses composants, ses tokens, ses icônes, ses pages éditoriales et son éditeur. Le site se construit depuis les documents DSDS. Il est dessiné par les composants du design system, à ses couleurs. Les exemples utilisent ACME et sa commande `acme-site`. Les raisons de ces choix sont dans l'[ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs). Les options, les URL et le format de la navigation sont dans la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs).
+Ce guide publie le site de documentation d'un design system : ses composants, ses tokens, ses icônes, ses pages éditoriales et son éditeur. Le site se construit depuis les documents DSDS. Il est dessiné par les composants du design system, à ses couleurs. Les exemples utilisent ACME. `unicorne-site` construit le site que déclare son `unicorne.config.ts`. Les raisons de ces choix sont dans l'[ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs). Les options, les URL et le format de la navigation sont dans la [référence du site](?path=/docs/documentation-référence-site-de-documentation--docs).
 
 ## Prérequis
 
 - Le design system publie ses outils de documentation : `loadAcmeDocs()` ([Créer un design system de marque](?path=/docs/documentation-guides-créer-un-design-system-de-marque--docs), étape 9).
 - Il dépend de `@unicorne/site` et de Vite.
-- Il est construit : `npm run build` écrit `dist/define.js`, `dist/styles.css` et `dist/docs.js`.
+- Il est construit : `npm run build` écrit `dist/index.js`, `dist/styles.css` et `dist/docs.js`.
+- Son module principal exporte son design system, `acme`, et la classe de chaque composant.
 
 ## 1. Écrivez une page éditoriale
 
@@ -83,33 +84,31 @@ Un composant sans groupe va dans « Autres ».
 
 La construction échoue sur une page absente, ou au-delà du troisième niveau.
 
-## 5. Déclarez la commande du site
+## 5. Déclarez le site
 
-1. Écrivez `bin/acme-site.js` : il appelle `createSite()` puis `runSite()`.
-2. Déclarez-la dans `bin` du `package.json` : `"acme-site": "./bin/acme-site.js"`.
+1. Installez `@unicorne/site` dans les `devDependencies` : une application de la marque ne l'installe pas.
+2. Déclarez le site dans `unicorne.config.ts`, par `site()` de `@unicorne/site/config`.
 3. Publiez `navigation.yaml` et `pages/` dans `files`.
 
-```js
-#!/usr/bin/env node
-import { fileURLToPath } from "node:url";
-import { createSite, runSite } from "@unicorne/site";
-import { loadAcmeDocs } from "../dist/docs.js";
+```ts
+import { defineConfig } from "@unicorne/config";
+import { site } from "@unicorne/site/config";
 
-const file = (path) => fileURLToPath(new URL(path, import.meta.url));
-
-process.exitCode = await runSite(
-  createSite({
-    docs: loadAcmeDocs,
-    navigation: new URL("../navigation.yaml", import.meta.url),
-    define: [file("../dist/define.js")],
-    styles: [file("../dist/styles.css")],
+export default defineConfig({
+  site: site({
+    docs: () => import("./dist/docs.js").then((module) => module.loadAcmeDocs()),
+    navigation: "./navigation.yaml",
+    components: "./dist/index.js",
+    styles: ["./dist/styles.css"],
     brand: "acme",
   }),
-  process.argv.slice(2),
-);
+});
 ```
 
-`define` enregistre les composants du site : `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `icon`, `text-field` et `notice`, et ceux des exemples.
+- Un chemin commence par `.` : il part du dossier de `unicorne.config.ts`. Une autre chaîne est un nom de package : `@acme/design-system`.
+- `docs` charge la documentation à la construction seulement. `unicorne-config` lit le même fichier sans la charger.
+
+`components` donne les composants du site : `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `icon`, `text-field` et `notice`, et ceux des exemples. Chaque page enregistre les composants de ses balises, par `acme.define()`.
 
 ## 6. Ajoutez un bloc de la marque
 
@@ -117,7 +116,7 @@ Un bloc hors de DSDS est une section d'un `kind` à espace de noms : une carte, 
 
 1. Écrivez `src/site-blocks.ts`. Il exporte `blocks`, chaque bloc avec son `kind`, son `label`, ses `fields` et son `render`.
 2. Ajoutez-le aux entrées de la construction : `"site-blocks": "src/site-blocks.ts"`.
-3. Passez le module construit à `createSite()` : `blocks: [file("../dist/site-blocks.js")]`.
+3. Déclarez le module construit dans le site : `blocks: ["./dist/site-blocks.js"]`.
 4. Écrivez le bloc dans une page :
 
 ```yaml
@@ -132,11 +131,11 @@ Les clés d'un bloc et de ses champs sont dans la [référence du site](?path=/d
 
 ## 7. Construisez et servez le site
 
-1. Construisez le site : `npx acme-site --out site`.
+1. Construisez le site : `npx unicorne-site build --out site`.
 2. Servez le dossier `site/` par n'importe quel serveur de fichiers statiques.
-3. Pour un site servi sous un chemin, passez-le : `npx acme-site --out site --base /docs/`.
+3. Pour un site servi sous un chemin, passez-le : `npx unicorne-site build --out site --base /docs/`.
 
-Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`, et son Storybook dans `site/storybook/`. Le socle n'a pas de versions.
+Le socle déclare son site dans le `unicorne.config.ts` de la racine : `npm run site` construit le site du socle dans `site/`, depuis les sources, et son Storybook dans `site/storybook/`. Le socle n'a pas de versions.
 
 Pour publier le Storybook avec le site :
 
@@ -145,9 +144,9 @@ Pour publier le Storybook avec le site :
 
 ## 8. Publiez les versions
 
-Le site a un dossier par version publiée, construit depuis son tag, et `next` pour la branche principale.
+Le site a un dossier par version mineure publiée, `2.3`, construit depuis son tag ou sa branche de maintenance, et `next` pour la branche principale.
 
-1. Construisez la prochaine version : `npx acme-site --out site/next --version next`.
+1. Construisez la prochaine version : `npx unicorne-site build --out site/next --version next`.
 2. Pour une version publiée, ouvrez son tag dans un worktree, puis construisez-la :
 
 ```sh
@@ -155,10 +154,10 @@ git worktree add ../acme-2.3 v2.3
 cd ../acme-2.3
 npm ci
 npm run build
-npx acme-site --out ../acme-design-system/site/2.3 --version 2.3
+npx unicorne-site build --out ../acme-design-system/site/2.3 --version 2.3
 ```
 
-3. Revenez au dépôt, puis écrivez la racine des versions : `npx acme-site versions --out site`.
+3. Revenez au dépôt, puis écrivez la racine des versions : `npx unicorne-site versions --out site`.
 4. Publiez le dossier `site/` en entier, chez un hébergeur qui sert `404.html` pour un chemin absent.
 
 - Une version publiée garde son dossier. Seule la nouvelle se construit, puis `versions` réécrit la racine.
@@ -168,7 +167,7 @@ npx acme-site --out ../acme-design-system/site/2.3 --version 2.3
 
 ### Sur GitHub Pages
 
-Le workflow réutilisable du socle, `publish-site.yml`, construit le site et son Storybook, puis les publie dans la branche `gh-pages`.
+Le workflow réutilisable du socle, `publish-site.yml`, construit le site que déclare `unicorne.config.ts` et son Storybook, puis les publie dans la branche `gh-pages`.
 
 1. Dans les réglages du dépôt, à « Pages », choisissez « Deploy from a branch », la branche `gh-pages`, à sa racine.
 2. Écrivez `.github/workflows/site.yml`, qui appelle le workflow du socle :
@@ -178,7 +177,7 @@ name: Site
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     tags: ["v*"]
 
 permissions:
@@ -189,15 +188,18 @@ jobs:
   publish:
     uses: <dépôt du socle>/.github/workflows/publish-site.yml@<ref>
     with:
-      site: npx acme-site
       auth: https://auth.example
+      maintenance: release/
 ```
 
 3. Poussez sur `main` : le site de `next` paraît sous `https://<organisation>.github.io/<dépôt>/next/`.
-4. Poussez un tag `v2.3.0` : la version `2.3.0` paraît à côté, et la racine mène à elle.
+4. Poussez un tag `v2.3.0` : la version `2.3` paraît à côté, et la racine mène à elle.
+5. Fusionnez une correction sur `release/2.3` : le dossier `2.3` se reconstruit.
 
 - Une version garde son dossier dans `gh-pages` : un déploiement de Pages remplace tout le site.
-- `next` a l'éditeur, sur la branche par défaut du dépôt. `maintenance` passe le préfixe des branches de maintenance.
+- Un dossier est une version mineure. Les tags `v2.3.0` et `v2.3.1` et la branche `release/2.3` publient tous `2.3`. Un autre tag publie `next`.
+- `next` a l'éditeur, sur la branche par défaut du dépôt. `maintenance` passe le préfixe des branches de maintenance : l'éditeur les corrige, et un push sur l'une republie sa version.
+- Chaque dossier a `docs.json`, la documentation que lisent la commande et le serveur MCP de sa version ([Consulter la documentation en ligne de commande et par MCP](?path=/docs/documentation-guides-consulter-la-documentation-en-ligne-de-commande-et-par-mcp--docs)).
 - `storybook` nomme le script npm de Storybook, `build-storybook` par défaut. Une chaîne vide n'en construit aucun.
 - `versioned: false` publie un seul site, sans versions : le socle le fait (`site.yml`).
 - Le service d'échange OAuth ne tourne pas sur Pages : hébergez-le à part.
@@ -206,23 +208,23 @@ jobs:
 
 ### Sur ce poste
 
-1. À la racine du dépôt de la marque, lancez `npx acme-site dev`.
+1. À la racine du dépôt de la marque, lancez `npx unicorne-site dev`.
 2. Ouvrez `http://localhost:4321/`, puis une page de la marque.
 3. Cliquez sur « Modifier cette page » : l'éditeur ouvre son document, sans connexion.
-4. Modifiez ses blocs, puis cliquez sur « Enregistrer ». Le fichier est écrit dans le dépôt, et le site se reconstruit.
+4. Modifiez ses blocs, puis cliquez sur « Enregistrer ». Le fichier est écrit dans le dépôt, et les autres onglets du site se rechargent.
 5. Relisez le diff, puis commitez-le avec git.
 
 - Survolez un bloc : `+` ajoute un bloc après lui, `⋮⋮` le glisse ailleurs ou ouvre ses actions, dont « Transformer en ». Sur une ligne vide, `/` ouvre le menu des blocs.
 - Sélectionnez du texte : une barre le met en gras, en italique, en code, ou en fait un lien.
 - `--port 4400` change le port.
 - Le serveur répond sur `localhost` seulement. Il n'écrit que dans le dépôt, hors de `.git` et de `node_modules`.
-- Un fichier modifié hors de l'éditeur apparaît après le prochain enregistrement, ou au relancement de `dev`.
+- Un fichier modifié hors de l'éditeur apparaît aussi : les onglets du site se rechargent.
 
 Le socle a sa commande : `npm run site:dev`.
 
 ### En ligne
 
-1. Passez le dépôt des documents à la commande de la prochaine version : `npx acme-site --out site/next --version next --repository acme/acme-design-system`.
+1. Passez le dépôt des documents à la commande de la prochaine version : `npx unicorne-site build --out site/next --version next --repository acme/acme-design-system`.
 2. Pour GitHub Enterprise, ajoutez la racine de son API : `--api https://github.example/api/v3`.
 3. Ajoutez le service d'échange OAuth de Sveltia CMS : `--auth https://auth.example`.
 4. Ouvrez une page de la marque, puis cliquez sur « Modifier cette page ». Connectez-vous : l'éditeur ouvre son document.

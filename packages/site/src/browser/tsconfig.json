@@ -1,0 +1,18 @@
+{
+  // A layer of the site (ADR 0041): The browser: the scripts of the pages and the editor. No Node API.
+  // Type-checked by `tsc -b packages/site`: an import of a layer it does not
+  // reference fails.
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../../.tsbuild/browser",
+    "types": []
+  },
+  "include": ["**/*.ts"],
+  // Its tests are the tests project's: `src/tsconfig.test.json`.
+  "exclude": ["**/*.test.ts"],
+  "references": [{ "path": "../shared" }]
+}

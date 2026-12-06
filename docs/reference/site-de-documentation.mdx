@@ -8,10 +8,21 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 ## Construction
 
-- Vite construit le script des pages : le support d'hydratation de Lit, les modules de `define`, la recherche d'icônes, puis les feuilles de `styles` et `@unicorne/site/site.css`.
-- Vite charge les modules de `define` dans Node. Lit SSR rend chaque page avec ces composants : leur shadow DOM est déclaratif.
-- Dans le navigateur, chaque composant s'hydrate depuis son shadow DOM. Le site n'a pas d'autre script.
-- La commande écrit une page par dossier (`composants/button/index.html`), le script et les feuilles dans `assets/`, et les images dans `media/`.
+- Le module runner d'un serveur Vite charge le rendu, le module de `components` et les blocs dans Node, en un graphe de modules. Il y enregistre chaque composant documenté. Lit SSR rend chaque page avec ces composants : leur shadow DOM est déclaratif.
+- Une page charge les composants de ses balises, et les scripts de ses gabarits et de ses blocs ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D8). Ses balises sont celles de son HTML et du shadow DOM que le serveur a rendu.
+- Son entrée importe le support d'hydratation de Lit, la classe de chacun de ces composants depuis le module de `components`, puis ses scripts. Elle les enregistre par le `define()` du design system, qui ajoute leurs dépendances et les remplacements de la marque.
+- Les pages qui ont les mêmes besoins partagent une entrée. Vite construit une entrée par jeu de besoins, et met dans un morceau commun ce que les entrées partagent.
+- La page de l'éditeur enregistre chaque composant documenté : son aperçu rend n'importe quelle page. Elle charge aussi le script de l'éditeur, et sa feuille, `@unicorne/site/editor.css`.
+- Chaque page lie les feuilles de `styles` et `@unicorne/site/site.css`.
+- Le CSS des composants est minifié dans ce shadow DOM, comme dans le build d'un package.
+- `createRenderer()` rend une page à la fois. La construction rend chaque page, `dev` celle d'une requête.
+- Dans le navigateur, chaque composant s'hydrate depuis son shadow DOM.
+- La commande écrit une page par dossier (`composants/button/index.html`), les scripts et les feuilles dans `assets/`, et les images dans `media/`.
+- L'URL d'une image suit la page de son document, puis son chemin depuis ce document, sans le dossier `media/` : `media/composants/button/apercu.png`, `media/ecrire-un-message-d-erreur/champ-en-erreur.svg`. Ajouter ou déplacer une page ne change l'URL d'aucune image.
+- Une image hors du dossier de son document prend le début de l'empreinte SHA-256 de son contenu : `media/3f2a9c1b7d4e/schema.svg`.
+- `createRoutes()` donne chacune de ces URL, et `reservedSegments` les segments qu'elles occupent.
+- Elle écrit aussi `docs.json` : la documentation que lisent la commande, le serveur MCP et l'éditeur de cette version (`publishDocs()` de `@unicorne/catalog`). Ce sont les données des documents DSDS, sans fonction : composants, tokens, icônes, pages, et le code d'import de chaque composant.
+- Un document y porte sa `source` : son package et son chemin dans le package, `{ package: "@unicorne/components", path: "pages/principes-de-la-couleur.dsds.yaml" }`. Aucun chemin de la machine qui construit le site n'y est.
 
 ## Pages
 
@@ -62,7 +73,10 @@ import { Meta } from "@storybook/addon-docs/blocks";
     <tr>
       <td>`/editeur/`</td>
       <td>L'éditeur des documents, quand le site a un dépôt</td>
-      <td>`editeur/editor.json`, écrit par la construction</td>
+      <td>
+        `editeur/editor.json`, ses réglages : le dépôt, le dossier de chaque package dans le dépôt,
+        l'emplacement d'une nouvelle page. Puis `docs.json`, la documentation de l'aperçu.
+      </td>
     </tr>
     <tr>
       <td>`/<id>/`</td>
@@ -73,6 +87,8 @@ import { Meta } from "@storybook/addon-docs/blocks";
 </table>
 
 - Une famille de tokens est le premier segment de leurs ID : `color`, `spacing`.
+- L'`id` d'une page éditoriale ne commence pas par un segment réservé au site : `composants`, `tokens`, `icones`, `editeur`, `media`, `assets`, `storybook`, `docs.json` ou `versions.json`. La casse ne compte pas.
+- La construction échoue sur une page dont l'`id` est réservé : `pages: l'id « tokens » de la page « Tokens » est réservé au site.` `reservedSegments`, exporté par `@unicorne/site`, donne la liste.
 - La règle d'une section `for: agent`, ou réservée aux contributeurs du socle, ne s'affiche pas.
 
 ## Navigation
@@ -118,6 +134,32 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 La construction échoue sur une page absente, sur une entrée sans page, rubrique, lien ni `items`, et au-delà du troisième niveau.
 
+## Déclaration
+
+Un design system déclare son site dans son `unicorne.config.ts`, sous la clé `site`. `site()` de `@unicorne/site/config` type la déclaration : elle ajoute la clé `site` aux réglages de `@unicorne/config`.
+
+```ts
+import { defineConfig } from "@unicorne/config";
+import { site } from "@unicorne/site/config";
+
+export default defineConfig({
+  site: site({
+    docs: () => import("./dist/docs.js").then((module) => module.loadAcmeDocs()),
+    navigation: "./navigation.yaml",
+    components: "./dist/index.js",
+    styles: ["./dist/styles.css"],
+    blocks: ["./dist/site-blocks.js"],
+    brand: "acme",
+  }),
+});
+```
+
+- La déclaration prend les options de `createSite()`, sauf `editor` : la commande allume l'éditeur (`--repository`).
+- Un chemin commence par `.` : il part du dossier de `unicorne.config.ts`. Une autre chaîne est un nom de package, tel qu'il est installé dans ce dossier. `navigation` suit la même règle : le socle lit `@unicorne/components/navigation.yaml`.
+- `@unicorne/site/config` ne charge aucun autre module : `unicorne-config` lit le fichier sans charger le site ni les composants.
+- `loadSite()` charge le site que déclare un dossier, et `siteOptions()` donne les options de `createSite()` d'une déclaration.
+- Le socle déclare son site dans le `unicorne.config.ts` de la racine. Il passe la config de Vite du monorepo (option `vite`).
+
 ## Options de `createSite()`
 
 <table>
@@ -139,8 +181,12 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
       <td>Le chemin ou l'URL de `navigation.yaml`, ou son contenu</td>
     </tr>
     <tr>
-      <td>`define`</td>
-      <td>Les modules qui enregistrent les composants, par chemin ou par nom de package</td>
+      <td>`components`</td>
+      <td>
+        Le module des composants, par chemin ou par nom de package : `@unicorne/components`. Il
+        exporte le design system du préfixe de la documentation, `designSystem({ prefix })`, et la
+        classe de chaque composant.
+      </td>
     </tr>
     <tr>
       <td>`styles`</td>
@@ -151,12 +197,12 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
       <td>La marque, posée en `data-brand` sur `<html>` : `acme`</td>
     </tr>
     <tr>
-      <td>`lang`</td>
-      <td>La langue des pages : `fr` par défaut</td>
-    </tr>
-    <tr>
       <td>`texts`</td>
-      <td>Les textes du site, au-dessus des textes français : `frenchTexts`</td>
+      <td>
+        Les textes du site, au-dessus des textes français : `frenchTexts`. Des chaînes seulement.
+        `lang` est leur langue, celle des pages. Un nombre s'écrit `{count} icône|{count} icônes` :
+        le singulier, puis le pluriel, choisi par `plural()` selon la langue.
+      </td>
     </tr>
     <tr>
       <td>`pages`</td>
@@ -174,7 +220,11 @@ La construction échoue sur une page absente, sur une entrée sans page, rubriqu
     </tr>
     <tr>
       <td>`vite`</td>
-      <td>Les options de Vite pour la construction, fusionnées par `mergeConfig()`</td>
+      <td>
+        Les options de Vite pour la construction et pour `dev`, fusionnées par `mergeConfig()`. Le
+        socle y donne la config de Vite du monorepo : la condition `@unicorne/source` et le plugin
+        CSS.
+      </td>
     </tr>
     <tr>
       <td>`editor`</td>
@@ -268,6 +318,13 @@ export const blocks: SiteBlocks = {
         `context`.
       </td>
     </tr>
+    <tr>
+      <td>`scripts`</td>
+      <td>
+        Les modules que charge une page qui le rend, par nom de package :
+        `@acme/design-system/site-carousel`. Le site les ajoute à l'entrée de la page.
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -321,7 +378,7 @@ Il est à `editeur/`. Chaque page dont il ouvre le document porte un lien « Mod
 Il travaille sur l'un de ces deux dépôts :
 
 - **GitHub :** l'utilisateur se connecte. L'enregistrement ouvre une branche et sa PR.
-- **Le dépôt du poste**, avec `acme-site dev` (option `local`) : aucune connexion. L'enregistrement écrit les fichiers dans le dépôt, sans branche ni PR, puis le site se reconstruit. Le bouton s'appelle « Enregistrer ».
+- **Le dépôt du poste**, avec `unicorne-site dev` (option `local`) : aucune connexion. L'enregistrement écrit les fichiers dans le dépôt, sans branche ni PR. Les pages du site les montrent à la requête suivante. Le bouton s'appelle « Enregistrer ».
 
 ### Option `editor`
 
@@ -383,6 +440,7 @@ Il travaille sur l'un de ces deux dépôts :
 
 - Le bouton « Nouvelle page » demande un titre et une place dans la navigation.
 - L'`id` vient du titre : « Écrire un prix » donne `ecrire-un-prix`. Le fichier est `pages/<id>.dsds.yaml`, à côté du document racine.
+- Un `id` déjà pris, ou réservé au site, reçoit un numéro : « Tokens » donne `tokens-2`.
 - Le premier enregistrement écrit trois fichiers dans un commit : la page, sa ligne dans les `refs` du document racine, et son entrée dans `navigation.yaml`.
 - Une page qui n'existe que sur sa branche `docs/<id>` figure dans la liste des documents.
 - Sans document racine dans le dépôt, l'éditeur ne crée pas de page.
@@ -555,19 +613,73 @@ Une phrase au-dessus de la surface rappelle `+`, `⋮⋮`, le menu `/` et la bar
 - `check` vérifie le HTML d'un exemple avec les règles du socle, sans le CSS : l'éditeur n'a pas les tokens.
 - L'aperçu bascule entre les thèmes clair et sombre, et entre la gauche et la droite.
 
+### Couches
+
+L'éditeur suit l'architecture des composants du socle ([ADR 0010](?path=/docs/documentation-adr-0010-état-contrôleurs-et-mixins--docs)). Chaque couche a son dossier dans `src/browser/editor/`.
+
+<table>
+  <thead>
+    <tr>
+      <th>Couche</th>
+      <th>Dossier</th>
+      <th>Contenu</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>État</td>
+      <td>`state/`</td>
+      <td>
+        Des fonctions pures, testées dans Node : l'entrée DSDS en document ProseMirror, le YAML, le
+        document modifié et ses blocs à corriger, la navigation, une nouvelle page, les chemins.
+      </td>
+    </tr>
+    <tr>
+      <td>Dépôt</td>
+      <td>`repository/`</td>
+      <td>
+        L'interface `Repository` : lire, lister, enregistrer, proposer. `GitHub` l'implémente par
+        branches et PR, `LocalRepository` par l'API de fichiers de `dev`. `Draft` garde le document
+        ouvert et refuse un conflit.
+      </td>
+    </tr>
+    <tr>
+      <td>Contrôleurs</td>
+      <td>`controllers/`</td>
+      <td>
+        La session (le dépôt, la connexion, les documents), le document ouvert et son
+        enregistrement, l'aperçu, et `check`.
+      </td>
+    </tr>
+    <tr>
+      <td>Interface</td>
+      <td>`ui/`</td>
+      <td>
+        `site-editor`, qui compose les panneaux, et un élément par panneau : connexion, navigation,
+        nouvelle page, choix d'une image, blocs, aperçu. La surface ProseMirror et l'aperçu par les
+        gabarits du site.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+- Un panneau montre ce que `site-editor` lui donne, et dit par un événement ce que l'utilisateur fait. Il ne garde que son propre état : un formulaire ouvert, le thème de l'aperçu.
+- `site-editor` ne contient pas de logique : il passe chaque événement à un contrôleur.
+- Les panneaux rendent dans le light DOM : `editor.css` les met en page, et les styles du site atteignent l'aperçu.
+
 ### Tests
 
 `@unicorne/site/testing` exporte `FakeGitHub`, un GitHub en mémoire. `handle()` répond à une requête de l'éditeur : une `route` de Playwright, ou `fetch()` pour un test dans le navigateur.
 
 ## Composants du site
 
-Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon`, `text-field`, et `notice` pour un encadré. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `toolbar`, `modal` et `file-field`. Les modules de `define` les enregistrent, avec ceux des exemples.
+Le site rend `page`, `header`, `footer`, `side-nav`, `side-nav-item`, `link`, `badge`, `table`, `table-row`, `table-cell`, `table-header-cell`, `icon`, `text-field`, et `notice` pour un encadré. L'éditeur rend aussi `button`, `select`, `notice`, `textarea`, `toggle-button`, `toolbar`, `modal` et `file-field`. Le module de `components` les exporte, avec ceux des exemples.
 
-`site-editor` est l'élément du site lui-même, sur la page de l'éditeur : il ne porte pas le préfixe de la marque.
+`site-editor` et ses panneaux, `site-editor-*`, sont les éléments du site lui-même, sur la page de l'éditeur : ils ne portent pas le préfixe de la marque.
 
 ## Versions
 
-Un site se construit pour chaque version publiée du design system, depuis son tag, et pour sa branche principale sous le nom `next` ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D12). Chaque version a son dossier et son chemin.
+Un site se construit pour chaque version mineure publiée du design system, depuis son tag ou sa branche de maintenance, et pour sa branche principale sous le nom `next` ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs), D12). Chaque version a son dossier et son chemin.
 
 ```text
 site/
@@ -576,7 +688,8 @@ site/
   404.html           mène une page absente à l'accueil de sa version
   next/              la branche principale, avec l'éditeur
   2.4/
-  2.3/
+  2.3/               les tags v2.3.x et la branche release/2.3
+    docs.json        la documentation des outils de la version
 ```
 
 ```json
@@ -594,9 +707,75 @@ site/
 - Sans `versions.json`, le champ montre la seule version du site.
 - L'éditeur modifie la prochaine version : construisez-le avec `next`. Il corrige une version publiée par sa branche de maintenance (option `maintenance`).
 
+## Entrées du package
+
+Chaque entrée de `@unicorne/site` tourne dans un seul environnement.
+
+<table>
+  <thead>
+    <tr>
+      <th>Entrée</th>
+      <th>Environnement</th>
+      <th>Contenu</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`@unicorne/site`</td>
+      <td>Node</td>
+      <td>
+        `createSite()`, `loadSite()`, `runSite()`, `buildSite()`, `renderSite()`, `serveSite()`,
+        `writeVersions()`
+      </td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/config`</td>
+      <td>Node</td>
+      <td>`site()` et le type `SiteDeclaration`, pour `unicorne.config.ts`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/blocks`</td>
+      <td>Node et navigateur</td>
+      <td>Les types des blocs hors de DSDS, l'encadré du socle et `mergeBlocks()`</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/site.css`</td>
+      <td>Navigateur</td>
+      <td>La mise en page du contenu</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/editor.css`</td>
+      <td>Navigateur</td>
+      <td>La mise en page de l'éditeur, liée par sa seule page</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/client/*`</td>
+      <td>Navigateur</td>
+      <td>
+        Les scripts des pages, un par fonction : `icon-search`, la recherche d'icônes, et
+        `version-select`, le choix d'une version
+      </td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/editor`, `@unicorne/site/editor/define`</td>
+      <td>Navigateur</td>
+      <td>L'éditeur, et l'enregistrement de `site-editor` et de ses panneaux</td>
+    </tr>
+    <tr>
+      <td>`@unicorne/site/testing`</td>
+      <td>Node et navigateur</td>
+      <td>`FakeGitHub`</td>
+    </tr>
+  </tbody>
+</table>
+
+La construction ne charge pas les entrées du navigateur dans Node : Vite les bundle par leur spécificateur.
+
 ## Commande
 
-`unicorne-site` et `acme-site` prennent ces options.
+`unicorne-site` construit, sert ou versionne le site que déclare le `unicorne.config.ts` du dossier courant. Le socle et chaque marque l'appellent : `npx unicorne-site build`. Sans sous-commande, il affiche son usage.
+
+`unicorne-site build` écrit le site dans un dossier. Il prend ces options.
 
 <table>
   <thead>
@@ -655,14 +834,20 @@ site/
   </tbody>
 </table>
 
-`acme-site versions` écrit la racine des versions construites dans `--out`. Elle prend `--out`, `--base` et `--latest`, la dernière version publiée.
+`unicorne-site versions` écrit la racine des versions construites dans `--out`. Elle prend `--out`, `--base` et `--latest`, la dernière version publiée.
 
-`acme-site dev` construit le site, puis le sert sur `localhost`, sur le port `--port` (4321 par défaut). Son éditeur lit et écrit les fichiers du dossier courant, par `/__unicorne/files`. Le serveur refuse :
+`unicorne-site dev` sert le site sur `localhost`, sur le port `--port` (4321 par défaut). Un serveur Vite rend chaque page à sa demande, et sert ses scripts. Son éditeur lit et écrit les fichiers du dossier courant, par `/__unicorne/files`. Le serveur refuse :
 
 - un chemin hors du dépôt, dans `.git` ou dans `node_modules` ;
 - un hôte autre que `localhost`, `127.0.0.1` ou `[::1]` ;
 - une écriture sans corps JSON, ou venue d'une autre origine.
 
-Chaque enregistrement reconstruit le site dans un nouveau dossier, puis le sert. `serveSite()` et `localFiles()` sont la même commande, en fonctions.
+Rien n'est construit :
 
-`unicorne-site` lit les packages construits : lancez `npm run build` d'abord, ou `npm run site` à la racine du dépôt.
+- un document modifié se relit à la requête suivante ;
+- un composant, un gabarit ou un bloc modifié se recharge dans un nouveau registre de custom elements ;
+- les pages ouvertes se rechargent, sauf celle de l'éditeur, qui garde la modification en cours.
+
+`serveSite()` et `localFiles()` sont la même commande, en fonctions.
+
+Dans le dépôt du socle, `npm run site:build` et `npm run site:dev` lancent la commande depuis ses sources. Le site du socle lit les sources des packages, par la config de Vite du monorepo et la condition `@unicorne/source` : il ne demande pas `npm run build`.

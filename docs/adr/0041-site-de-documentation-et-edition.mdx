@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** accepté le 6 décembre 2026 · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site ; 6 décembre 2026, l'éditeur sur le poste, le menu de bloc et la barre de mise en forme
+**Statut :** accepté le 6 décembre 2026 · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site ; 6 décembre 2026, l'éditeur sur le poste, le menu de bloc, la barre de mise en forme, puis la documentation publiée pour les outils, un contrat de données, trois couches, un seul rendu sur Vite et la déclaration du site
 
 ## Contexte
 
@@ -502,6 +502,9 @@ Un troisième éditeur, sur ProseMirror, ouvre toute entrée DSDS comme une page
 - Il ajoute ensuite une entrée à la navigation, choisit la page dans une liste et la déplace dans l'arbre.
 - Une page éditoriale a des sections : du texte riche, des images et des exemples de composants.
 - L'URL d'une page vient de son `id`. Déplacer une page dans la navigation ne casse aucun lien.
+- Cette URL partage son premier segment avec les rubriques générées et les fichiers du site : `composants/`, `tokens/`, `icones/`, `editeur/`, `media/`, `assets/`, `storybook/`, `docs.json` et `versions.json`. Ces segments sont réservés.
+- La construction du site échoue sur une page dont l'`id` commence par un segment réservé. Sans cette erreur, la page remplace la rubrique générée.
+- L'éditeur numérote un `id` réservé : « Tokens » donne `tokens-2`.
 - La rubrique des composants les range par le `metadata.group` de leur document DSDS : « Actions », « Formulaires ».
 - La construction du site échoue sur une entrée qui nomme une page absente.
 
@@ -942,6 +945,84 @@ Les droits d'écriture sont ceux de GitHub : l'éditeur agit avec le jeton de la
 - **Fusionner :** une règle de branche exige la PR et la relecture sur la branche principale, avec le `CODEOWNERS` des documents.
 - **Portée du jeton :** la GitHub App est installée sur le seul dépôt du design system. Son jeton n'atteint aucun autre dépôt, quels que soient les droits de la personne.
 
+## Mise en œuvre du 6 décembre 2026 : la documentation publiée pour les outils
+
+Le site corrige un document DSDS sans nouvelle version du package. La commande et le serveur MCP de l'[ADR 0039](?path=/docs/documentation-adr-0039-outils-de-documentation--docs) lisent pourtant la documentation de leur package. Sans plus, une équipe devrait mettre à jour le package pour lire une correction.
+
+- **`docs.json` :** chaque version du site publie les données de ses documents DSDS : composants, tokens, icônes et pages. Les règles de `check` et le code d'import restent dans le package : ce sont des fonctions.
+- **Lecture :** la commande et le serveur lisent le fichier du dossier de leur version, et le posent sur la documentation du package (`loadPublishedDocs()` de `@unicorne/catalog`). Le fichier reste une heure en cache, puis l'`ETag` dit s'il a changé. Hors ligne, le cache, puis le package.
+- **`check` :** il garde les règles du package. Un résultat de CI ne dépend pas d'une publication du site. `--published` lit celles du site.
+- **Dossiers :** un dossier est une version mineure : le tag `v2.3.1` publie `2.3`. Une correction fusionnée sur `release/2.3` republie aussi `2.3` (`publish-site.yml`). Toutes les équipes en 2.3.x la lisent dans l'heure.
+- **ACME :** `acme` et `acme-mcp` lisent le site d'ACME. Son test publie une correction sur un site local, puis la lit par `acme show` et `get_component`.
+- **Socle :** `unicorne` et `unicorne-mcp` lisent leur package. Le socle n'a pas de versions, et l'adresse de son site dépend du dépôt qui le publie.
+
+## Mise en œuvre du 6 décembre 2026 : un contrat de données
+
+Deux fichiers qui portent la même documentation divergent, et une copie pour l'éditeur porte les chemins de la machine qui construit le site. La proposition d'architecture cible du site (`docs/revue-architecture/architecture-cible-du-site.md`) fait de `docs.json` le seul contrat de données.
+
+- **Source :** chaque document DSDS d'une page ou d'un composant porte sa `source` : son package et son chemin dans le package. Elle est la même sur chaque machine. Le chemin de la machine (`file`) ne quitte pas la construction.
+- **`docs.json` :** au format 2. Il porte aussi le package du design system et le code d'import de chaque composant (`imports`). Une image d'exemple garde son URL relative au document.
+- **`editor.json` :** les réglages de l'éditeur seulement : le dépôt, le dossier de chaque package dans le dépôt, et l'emplacement d'une nouvelle page. L'éditeur lit `docs.json` de sa version, et trouve chaque document par sa source.
+- **Textes :** `SiteTexts` ne contient que des chaînes. Un nombre s'écrit `{count} icône|{count} icônes`, au pluriel de la langue des textes (`lang`).
+
+## Mise en œuvre du 6 décembre 2026 : trois couches
+
+Le package garde un seul nom, et ses sources se rangent par environnement.
+
+- **Couches :** `src/shared/` tourne dans Node et dans le navigateur. `src/browser/` porte le script des pages et l'éditeur. `src/node/` porte la déclaration du site, le rendu, la construction, `dev` et la commande.
+- **Frontières :** chaque couche est un projet TypeScript. `browser` et `node` référencent `shared`, qui ne référence rien. `tsc -b packages/site` refuse un import d'une couche non référencée, et un module de Node hors de `node`. `layers.test.ts` nomme l'import fautif.
+- **`shared` sans DOM :** un test charge chacun de ses modules dans Node, sans le DOM que le rendu installe. Il importe les types du catalogue par `@unicorne/catalog/entries`, l'entrée sans Node.
+- **Un dialecte :** `dsdsMarkdown()` définit le Markdown de DSDS une fois. Le site le rend en HTML, l'éditeur le lit en document ProseMirror.
+- **Entrées :** les noms ne changent pas : `.` pour Node, `./blocks` et `./site.css` partagés, `./client`, `./editor` et `./testing` pour le navigateur.
+- **Sortie :** les pages, `docs.json` et `editor.json` sont identiques. Seul l'ordre des modules du script des pages change.
+
+## Mise en œuvre du 6 décembre 2026 : un seul rendu sur Vite
+
+La construction lançait deux serveurs Vite et chargeait le rendu hors de Vite. `dev` reconstruisait tout le site à chaque enregistrement.
+
+- **Un renderer :** `createRenderer()` rend une page à la fois, par sa route. La construction rend chaque route, `dev` celle d'une requête.
+- **Le module runner :** un serveur Vite charge le rendu, le module de `components` et les blocs par `runner.import()`, en un graphe de modules (`render-server.ts`). Le rendu vient en premier : il installe le DOM de Lit SSR.
+- **La construction :** Vite construit les scripts des pages, puis ce serveur rend chaque page. Il minifie le CSS des composants, que Vite ne minifie pas quand il sert.
+- **`dev` :** le même serveur sert les scripts des pages. Un document modifié se relit à la requête suivante. Un module modifié se recharge dans un nouveau registre de custom elements : un nom défini deux fois dans un registre lève une erreur. Les pages ouvertes se rechargent, sauf celle de l'éditeur.
+- **Les sources :** le site du socle passe la config de Vite du monorepo. Il lit les sources des packages, sans `npm run build`. `@unicorne/components` donne `.`, `./styles.css` et `./reset.css` sous la condition `@unicorne/source`.
+- **Sortie :** les pages, `docs.json`, `editor.json` et les images sont identiques. En `dev`, une page se rend en 0,3 s, et un onglet ouvert montre un document enregistré 0,5 s après.
+
+## Mise en œuvre du 6 décembre 2026 : la déclaration du site
+
+Une marque écrivait un script pour son site, `bin/acme-site.js`, alors qu'elle a déjà un fichier pour ses outils : `unicorne.config.ts` ([ADR 0054](?path=/docs/documentation-adr-0054-outils-partagés-avec-les-marques--docs)).
+
+- **Déclaration :** `site()` de `@unicorne/site/config` déclare le site dans `unicorne.config.ts`. Ce module ajoute la clé `site` aux réglages de `@unicorne/config`, qui ne connaît pas le site. Il ne charge aucun autre module.
+- **Chemins :** un chemin commence par `.`, depuis le dossier de `unicorne.config.ts`. Une autre chaîne est un nom de package. `navigation` suit la même règle : le socle lit la navigation que publie `@unicorne/components`, comme ses composants et sa documentation.
+- **Commande :** `unicorne-site build`, `dev` et `versions` lisent la déclaration du dossier courant. Le socle et chaque marque appellent la même commande. ACME n'a pas de commande de site.
+- **Dépendances :** `@unicorne/config` est une peer dependency du site. ACME installe le site dans ses `devDependencies` : une application d'ACME ne l'installe pas.
+- **Workflow :** `publish-site.yml` appelle `unicorne-site`. Son entrée `site` n'existe pas.
+- **Socle :** le `unicorne.config.ts` de la racine déclare le site du socle. `tsc` le vérifie.
+- **Sortie :** le site du socle est identique, scripts compris. Une simulation de `publish-site.yml` sur un dépôt local publie `next` avec son éditeur, puis `1.0` par un tag, puis rien de plus par `release/1.0`.
+
+## Mise en œuvre du 6 décembre 2026 : l'éditeur en couches
+
+`site-editor` portait tout l'éditeur, en 1 134 lignes : la connexion, les brouillons, les fichiers, la navigation, la création de page, les images, `check` et chaque panneau. `LocalRepository` héritait du client HTTP de GitHub.
+
+- **Couches :** l'éditeur suit l'architecture des composants du socle ([ADR 0010](?path=/docs/documentation-adr-0010-état-contrôleurs-et-mixins--docs)) : l'état dans `state/`, le dépôt dans `repository/`, les contrôleurs dans `controllers/`, l'interface dans `ui/`.
+- **`Repository` :** une interface, que `GitHub` et `LocalRepository` implémentent. `save()` enregistre les fichiers d'un brouillon et dit où les relire. `proposes` dit si l'enregistrement ouvre une PR. `draft()` donne la branche d'un brouillon et sa PR. Les mêmes tests passent sur les deux dépôts.
+- **État :** `document.ts` donne l'entrée modifiée, ses blocs à corriger et les fichiers d'une nouvelle page, en fonctions pures.
+- **Contrôleurs :** la session, le document, l'aperçu et `check`. Le document garde le document ProseMirror modifié : la surface lui envoie chaque changement.
+- **Panneaux :** un élément par panneau, `site-editor-*`, dans le light DOM. Un panneau dit par un événement ce que l'utilisateur fait. `site-editor` les compose, sans logique.
+- **`editor.css` :** la mise en page de l'éditeur quitte `site.css`. Le script de l'éditeur l'importe, et seule sa page la lie. Une page de contenu charge 8 Ko de CSS de moins.
+- **Sortie :** les pages sont identiques, sauf la page de l'éditeur, qui lie `editor.css`. Les 25 tests de l'éditeur dans le navigateur passent sans changement.
+
+## Mise en œuvre du 6 décembre 2026 : le chargement par page
+
+Chaque page chargeait un seul script : tout le catalogue, la recherche d'icônes et le choix d'une version. Une marque déclarait des modules qui enregistrent ses composants (`define`).
+
+- **Besoins :** `createRenderer()` dit ce que charge une page. Ce sont les composants documentés de ses balises, celles du shadow DOM rendu comprises, et les scripts de ses gabarits et de ses blocs.
+- **Entrées :** une entrée par jeu de besoins (`page-entries.ts`). Elle importe la classe de chaque composant depuis le module de `components`, puis l'enregistre par le `define()` du design system. `define()` ajoute ses dépendances et les remplacements de la marque.
+- **`components` :** l'option remplace `define`. Le module exporte le design system du préfixe et ses classes. Le socle exporte `unicorne`, de préfixe `u`.
+- **Scripts :** la recherche d'icônes et le choix d'une version sont deux entrées, `@unicorne/site/client/*`. Leur gabarit les déclare, et un bloc déclare les siens (`scripts`).
+- **Éditeur :** sa page enregistre chaque composant documenté, car son aperçu rend n'importe quelle page.
+- **Mesure :** sur le site du socle, une page de contenu chargeait 228 Ko de JavaScript. Elle en charge de 106 à 131 Ko : 106 Ko pour l'accueil, 131 Ko pour `composants/button/`. La page de l'éditeur passe de 985 à 1 005 Ko. Sur le site d'ACME, une page de contenu charge de 109 à 135 Ko, et le bouton d'ACME remplace celui du socle.
+- **Sortie :** le HTML des pages est identique, sauf leurs scripts et le nom de leur feuille, `assets/styles-<empreinte>.css`. Le test du site d'ACME vérifie que chaque balise d'une page est définie, et que seule la page de l'éditeur enregistre tout le catalogue.
+
 ## Conséquences
 
 - **Package :** `@unicorne/site` : `createSite()`, `unicorne-site`, le bloc d'exemple et l'éditeur. Le rendu d'une page tourne dans Node et dans le navigateur.
@@ -968,6 +1049,7 @@ Les droits d'écriture sont ceux de GitHub : l'éditeur agit avec le jeton de la
 
 ## Questions ouvertes
 
+- **Site privé et outils :** un site de Pages privé demande la session d'un navigateur. La commande et le serveur ne la portent pas : ils lisent leur package. Une piste : lire `docs.json` dans la branche `gh-pages` par l'API de GitHub, avec `GH_TOKEN`.
 - **Aperçu par PR :** GitHub Pages n'en a pas. Un dossier par PR dans la branche publiée, comme `pr-preview-action`, est une piste.
 - **Vue :** un onglet du code en syntaxe Vue (`:prop`, `@événement`), pour les applications Vue ([ADR 0014](?path=/docs/documentation-adr-0014-vue-et-rendu-serveur--docs)).
 - **Figma :** un lien `rel: design` rendu en lien ou en aperçu intégré. Il suit l'[ADR 0016](?path=/docs/documentation-adr-0016-api-partagée-entre-le-code-et-figma--docs).

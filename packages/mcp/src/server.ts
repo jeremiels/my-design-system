@@ -15,7 +15,9 @@ import {
   searchDocs,
   searchIcons,
   searchTokens,
+  loadPublishedDocs,
   type DesignSystemDocs,
+  type PublishedDocsOptions,
 } from "@unicorne/catalog";
 import { z } from "zod";
 
@@ -166,6 +168,12 @@ export interface McpServerOptions {
   readonly version: string;
   /** The documentation it serves, or a function that loads it on the first request. */
   readonly docs: DesignSystemDocs | (() => Promise<DesignSystemDocs>);
+  /**
+   * Where its site publishes the documentation of each version (ADR 0041):
+   * the server serves the one of the installed version over `docs`, read
+   * when it starts. An agent writes new markup: `check_markup` reads it too.
+   */
+  readonly published?: PublishedDocsOptions;
   /** Tools to add, or to replace by name. `null` removes a built-in one. */
   readonly tools?: Readonly<Record<string, Tool<z.ZodRawShape> | null>>;
   /** The instructions the client gives its agent: how to use the server. A default speaks of the design system. */
@@ -193,7 +201,10 @@ export function defaultInstructions(docs: DesignSystemDocs): string {
  * speak of that design system only.
  */
 export async function createMcpServer(options: McpServerOptions): Promise<McpServer> {
-  const docs = typeof options.docs === "function" ? await options.docs() : options.docs;
+  const bundled = typeof options.docs === "function" ? await options.docs() : options.docs;
+  const docs = options.published
+    ? (await loadPublishedDocs(bundled, options.published)).docs
+    : bundled;
   const server = new McpServer(
     { name: options.name, version: options.version },
     { instructions: options.instructions ?? defaultInstructions(docs) },

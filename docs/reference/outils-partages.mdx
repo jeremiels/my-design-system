@@ -64,7 +64,10 @@ import { Meta } from "@storybook/addon-docs/blocks";
     </tr>
     <tr>
       <td>`@unicorne/config`</td>
-      <td>`defineConfig()` de `unicorne.config.ts`, `mergeNamed()`</td>
+      <td>
+        `defineConfig()` de `unicorne.config.ts`, `loadSettings()`, `mergeNamed()`. La clé `site`
+        vient de `@unicorne/site/config`
+      </td>
       <td>`unicorne.config.ts`</td>
     </tr>
     <tr>
@@ -134,15 +137,17 @@ Une liste nommée s'étend par nom : un nouveau nom ajoute, un nom connu remplac
         Valide les documents DSDS et vérifie leur format, en suivant les `refs` des documents
         racines
       </td>
-      <td>`dsds.documents`, par défaut `design-system.dsds.yaml`</td>
+      <td>`dsds.documents`, par défaut `./design-system.dsds.yaml`</td>
     </tr>
     <tr>
       <td>`unicorne-config compat`</td>
       <td>Vérifie les feuilles CSS contre la matrice, avec doiuse</td>
-      <td>`compat.sheets`, `compat.ignored`</td>
+      <td>`compat.sheets`, par défaut `./src/**/*.css`, et `compat.ignored`</td>
     </tr>
   </tbody>
 </table>
+
+Un chemin de `unicorne.config.ts` commence par `.` : il part du dossier du fichier. Une autre valeur est un chemin dans un package, tel qu'il est installé dans ce dossier : `@unicorne/components/design-system.dsds.yaml`. Le socle nomme ainsi ses packages. `settingPath()` applique cette règle, pour `unicorne-config` et pour `unicorne-site`.
 
 ## Stories sous un préfixe
 

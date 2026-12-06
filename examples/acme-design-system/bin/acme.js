@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // `acme`: the command line of ACME's documentation, with ACME's own command,
 // `texts` (ADR 0039 of the base), and `a2ui`, its A2UI catalog (ADR 0052).
+// It reads what ACME's site publishes for its version (ADR 0041).
 import { a2uiCommand } from "@unicorne/a2ui/document";
 import { createCli } from "@unicorne/cli";
-import { acmeCatalogId, acmeMappings, loadAcmeDocs, texts } from "../dist/docs.js";
+import { acmeCatalogId, acmeMappings, acmePublished, loadAcmeDocs, texts } from "../dist/docs.js";
 
 process.exitCode = await createCli({
   name: "acme",
   docs: loadAcmeDocs,
+  published: await acmePublished(),
   commands: {
     // The build writes its output: `acme a2ui > a2ui-catalog.json`.
     a2ui: a2uiCommand({ catalogId: acmeCatalogId, mappings: acmeMappings }),

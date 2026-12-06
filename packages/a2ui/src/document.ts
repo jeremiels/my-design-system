@@ -436,6 +436,8 @@ export interface A2uiCommandContext {
 export function a2uiCommand(options: A2uiDocumentOptions) {
   return {
     summary: "Prints the A2UI catalog of the design system, for agents and renderers (JSON).",
+    // A build writes its output: from the package's documentation, not its site's.
+    bundled: true,
     run(_args: readonly string[], { docs, out }: A2uiCommandContext): number {
       out(JSON.stringify(a2uiCatalogDocument(docs, options), null, 2));
       return 0;

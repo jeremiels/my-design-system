@@ -62,11 +62,24 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 // The pages of the next version: the published one is built from the same sources.
 const pages = (await pagesOf(root)).filter((path) => path.startsWith("/next/"));
 const engines = (process.env.SITE_ENGINES ?? "chromium").split(",");
+// The tags of ACME's documented components, from the documentation the site publishes.
+const catalog = JSON.parse(await readFile(join(root, "next/docs.json"), "utf8")).components.map(
+  ({ name }) => `acme-${name}`,
+);
 
 try {
   for (const engine of engines) {
     const browser = await playwright[engine].launch();
-    const problems = { status: [], errors: [], axe: [], tags: [], leaks: [], links: new Set() };
+    const problems = {
+      status: [],
+      errors: [],
+      axe: [],
+      tags: [],
+      leaks: [],
+      links: new Set(),
+      registered: [],
+      undefined: [],
+    };
     for (const path of pages) {
       const page = await browser.newPage();
       page.on("pageerror", (error) => problems.errors.push(`${path}: ${error.message}`));
@@ -76,7 +89,7 @@ try {
       const response = await page.goto(origin + path);
       if (response.status() !== 200) problems.status.push(`${path}: ${response.status()}`);
       await page.waitForLoadState("networkidle");
-      const { tags, text, links } = await page.evaluate(() => {
+      const { tags, text, links, defined, missing } = await page.evaluate((catalog) => {
         const all = [];
         const walk = (node) => {
           for (const element of node.querySelectorAll("*")) {
@@ -85,20 +98,27 @@ try {
           }
         };
         walk(document);
+        const tags = [
+          ...new Set(all.map((element) => element.localName).filter((tag) => tag.includes("-"))),
+        ];
         return {
-          tags: [
-            ...new Set(all.map((element) => element.localName).filter((tag) => tag.includes("-"))),
-          ],
+          tags,
           text: document.documentElement.outerHTML,
           links: [...document.querySelectorAll("[href]:not(link)")].map((element) =>
             element.getAttribute("href"),
           ),
+          defined: catalog.filter((tag) => customElements.get(tag)),
+          // Its dependencies too: `acme-spinner`, that ACME doesn't document.
+          missing: tags.filter((tag) => tag.startsWith("acme-") && !customElements.get(tag)),
         };
-      });
-      // `site-editor` is the site's own element, on the page of the editor.
+      }, catalog);
+      // Each page registers the components of its tags (ADR 0041, D8): the editor's, all of them.
+      problems.registered.push({ path, count: defined.length });
+      problems.undefined.push(...missing.map((tag) => `${path}: ${tag}`));
+      // `site-editor` and its panels are the site's own elements, on the page of the editor.
       problems.tags.push(
         ...tags
-          .filter((tag) => !tag.startsWith("acme-") && tag !== "site-editor")
+          .filter((tag) => !tag.startsWith("acme-") && !/^site-editor(-|$)/.test(tag))
           .map((tag) => `${path}: ${tag}`),
       );
       if (/Unicorne|@unicorne|&lt;u-/.test(text)) problems.leaks.push(path);
@@ -127,6 +147,17 @@ try {
       `${engine}: no axe violation`,
       problems.axe.length === 0,
       problems.axe.slice(0, 5).join(", ") || "none",
+    );
+    const editorPage = problems.registered.find(({ path }) => path === "/next/editeur/");
+    const others = problems.registered.filter(({ path }) => path !== "/next/editeur/");
+    const home = problems.registered.find(({ path }) => path === "/next/");
+    record(
+      `${engine}: a page registers the components of its tags, the editor's every one`,
+      problems.undefined.length === 0 &&
+        editorPage?.count === catalog.length &&
+        others.every(({ count }) => count < catalog.length),
+      problems.undefined.slice(0, 5).join(", ") ||
+        `home ${home?.count}, editor ${editorPage?.count}, catalog ${catalog.length}`,
     );
     record(
       `${engine}: ACME's tags only`,

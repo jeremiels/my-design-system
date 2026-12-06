@@ -4,10 +4,27 @@
 export type * from "./model.ts";
 export { createDocs, extendDocs, type DocsLayer, type DocsSource } from "./docs.ts";
 export {
+  docsOfPublished,
+  isPublished,
+  loadPublishedDocs,
+  publishDocs,
+  publishedUrl,
+  versionFolder,
+  withPublished,
+  PUBLISHED_FILE,
+  PUBLISHED_FORMAT,
+  type DocsOrigin,
+  type LoadedDocs,
+  type Published,
+  type PublishedDocs,
+  type PublishedDocsOptions,
+} from "./published.ts";
+export {
   readEntries as readDsdsEntries,
   readPages,
   readTokenUsage,
   readUsage,
+  sourceOf,
   EXTENSIONS_NAMESPACE,
   type ComponentUsage,
   type TokenUsage,

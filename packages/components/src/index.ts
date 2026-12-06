@@ -131,3 +131,4 @@ export {
   type DesignSystem,
   type DesignSystemOptions,
 } from "./registry/design-system.js";
+export { unicorne } from "./registry/unicorne.js";

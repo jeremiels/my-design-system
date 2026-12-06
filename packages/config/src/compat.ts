@@ -12,11 +12,11 @@
  * on nested blocks.
  */
 import { glob, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { resolve } from "node:path";
 import doiuse from "doiuse";
 import postcss from "postcss";
 import { mergeNamed } from "./named.ts";
-import type { CompatSettings } from "./settings.ts";
+import { settingPath, type CompatSettings } from "./settings.ts";
 
 /** The findings the base reviewed, with why they're fine across the supported matrix. */
 export const baseIgnored: Readonly<Record<string, string>> = {
@@ -48,14 +48,15 @@ export async function compatFindings(
 ): Promise<string[]> {
   const ignored = mergeNamed<string>(baseIgnored, settings.ignored);
   const findings: string[] = [];
-  for await (const file of glob([...(settings.sheets ?? ["src/**/*.css"])], { cwd: root })) {
-    const css = await readFile(join(root, file), "utf8");
+  const sheets = (settings.sheets ?? ["./src/**/*.css"]).map((sheet) => settingPath(sheet, root));
+  for await (const file of glob(sheets, { cwd: root })) {
+    const css = await readFile(resolve(root, file), "utf8");
     const plugin = doiuse({
       ignore: Object.keys(ignored),
       onFeatureUsage: ({ message }: { message: string }) => findings.push(message),
     });
     // `from` lets doiuse find package.json "browserslist" and name the file.
-    await postcss([plugin]).process(css, { from: join(root, file) });
+    await postcss([plugin]).process(css, { from: resolve(root, file) });
   }
   return findings;
 }

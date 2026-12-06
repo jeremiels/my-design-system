@@ -1,0 +1,244 @@
+/* @unicorne/site/site.css — the layout of the site's content (ADR 0041). It
+   reads the design system's tokens: the site takes its brand's values.
+   The page, its header, its navigation and its footer are the design
+   system's own components. */
+html {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: var(--u-color-surface-default);
+  color: var(--u-color-text-default);
+  font: var(--u-text-body-md);
+}
+
+.site-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-content {
+  display: grid;
+  gap: var(--u-spacing-md);
+  max-inline-size: 60rem;
+  padding-block-end: var(--u-spacing-2xl);
+}
+
+.site-content > *,
+.site-block > * {
+  margin-block: 0;
+}
+
+/* The link of a page to the editor, at the end of its first line. */
+.site-edit {
+  justify-self: end;
+}
+
+.site-block {
+  display: grid;
+  gap: var(--u-spacing-md);
+}
+
+/* A callout of a page (`dev.unicorne.callout`): its Markdown, without the margins of its paragraphs. */
+.site-callout > :first-child {
+  margin-block-start: 0;
+}
+
+.site-callout > :last-child {
+  margin-block-end: 0;
+}
+
+.site-content h1 {
+  font: var(--u-text-heading-xl);
+}
+
+.site-content h2 {
+  margin-block-start: var(--u-spacing-lg);
+  font: var(--u-text-heading-lg);
+}
+
+.site-content h3 {
+  font: var(--u-text-heading-md);
+}
+
+.site-content h4 {
+  font: var(--u-text-heading-sm);
+}
+
+.site-lede {
+  font-size: var(--u-font-size-lg);
+}
+
+.site-tag {
+  color: var(--u-color-neutral-text);
+}
+
+.site-content code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.site-content pre {
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--u-spacing-md);
+  border-radius: var(--u-radius-md);
+  background: var(--u-color-surface-raised);
+  white-space: pre-wrap;
+}
+
+.site-content blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--u-spacing-md);
+  border-inline-start: var(--u-border-width-thick) solid var(--u-color-border-default);
+}
+
+.site-content table:not([part]) {
+  border-collapse: collapse;
+}
+
+.site-content table:not([part]) :is(th, td) {
+  padding: var(--u-spacing-xs) var(--u-spacing-sm);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  text-align: start;
+}
+
+.site-content img {
+  max-inline-size: 100%;
+}
+
+.site-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--u-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-cards > li {
+  padding: var(--u-spacing-md);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+}
+
+.site-cards p {
+  margin: var(--u-spacing-xs) 0 0;
+  color: var(--u-color-neutral-text);
+  font: var(--u-text-body-sm);
+}
+
+.site-rules {
+  display: grid;
+  gap: var(--u-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-rules > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-sm);
+  align-items: baseline;
+}
+
+.site-rules > li > span {
+  flex: 1 1 20rem;
+}
+
+.site-rules .site-example {
+  flex-basis: 100%;
+}
+
+.site-example {
+  display: grid;
+  gap: var(--u-spacing-sm);
+  margin: 0;
+}
+
+.site-example-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-md);
+  align-items: center;
+  padding: var(--u-spacing-lg);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+}
+
+.site-example-preview > * {
+  flex: 0 1 auto;
+}
+
+.site-example-preview ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--u-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-example figcaption {
+  display: grid;
+  gap: var(--u-spacing-2xs);
+}
+
+.site-swatches {
+  display: inline-flex;
+}
+
+.site-swatch,
+.site-radius {
+  display: inline-block;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: var(--u-border-width) solid var(--u-color-border-default);
+}
+
+.site-swatch-zone {
+  display: inline-block;
+  padding: var(--u-spacing-xs);
+  background: var(--u-color-surface-default);
+}
+
+.site-radius {
+  inline-size: 3rem;
+  background: var(--u-color-surface-raised);
+}
+
+.site-bar {
+  display: inline-block;
+  block-size: var(--u-spacing-sm);
+  background: var(--u-color-action-background);
+}
+
+.site-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--u-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-icons > li {
+  display: grid;
+  gap: var(--u-spacing-xs);
+  justify-items: center;
+  padding: var(--u-spacing-md);
+  border: var(--u-border-width) solid var(--u-color-border-default);
+  border-radius: var(--u-radius-md);
+  text-align: center;
+}
+
+.site-icons > li > span {
+  color: var(--u-color-neutral-text);
+  font: var(--u-text-body-sm);
+}
