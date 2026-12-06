@@ -2,9 +2,12 @@
 // (ADR 0039): a client in the same process. Node.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { extendDocs } from "@unicorne/catalog";
+import { extendDocs, publishDocs } from "@unicorne/catalog";
 import { loadSocleDocs } from "@unicorne/catalog/socle";
-import { describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { z } from "zod";
 import { createMcpServer, defineTool, type McpServerOptions } from "./server.ts";
 
@@ -134,5 +137,30 @@ describe("createMcpServer()", () => {
     expect(names).toContain("brand_color");
     expect(names).not.toContain("search_docs");
     expect(await call("brand_color", { name: "pink" })).toBe("#db2777");
+  });
+
+  it("serves the documentation its site published for its version (ADR 0041)", async () => {
+    const corrected = {
+      ...publishDocs(acme, "2.3"),
+      components: acme.components.map((component) =>
+        component.name === "modal"
+          ? { ...component, summary: "Une modale, corrigée sur le site." }
+          : component,
+      ),
+    };
+    const cacheDir = await mkdtemp(join(tmpdir(), "unicorne-mcp-"));
+    onTestFinished(() => rm(cacheDir, { recursive: true, force: true }));
+    const { call } = await connect({
+      published: {
+        site: "https://acme.example/docs/",
+        version: "2.3.1",
+        cacheDir,
+        env: {},
+        fetch: async () => new Response(JSON.stringify(corrected)),
+      },
+    });
+    expect(await call("get_component", { name: "modal" })).toContain(
+      "Une modale, corrigée sur le site.",
+    );
   });
 });

@@ -2,8 +2,10 @@
  * What one DSDS entry says, for the tools of a design system: the usage of
  * a component, an editorial page, the rules of a section. Without Node: the
  * editor of the site reads an entry in the browser (ADR 0041, D9), and the
- * files of its examples through `EntryFiles`.
+ * files of its examples through `EntryFiles`. Its model's types come with
+ * it, for code that runs in the browser.
  */
+export type * from "./model.ts";
 import type {
   ComponentDoc,
   ExampleDoc,
@@ -13,6 +15,7 @@ import type {
   GuidelineLevel,
   PageDoc,
   PageSection,
+  Source,
 } from "./model.ts";
 
 /** What the DSDS documents of a design system say of one of its components. */
@@ -24,19 +27,20 @@ export interface ComponentUsage {
   readonly group?: string;
   /** Its free content, with its examples (ADR 0041). */
   readonly freeform?: readonly FreeformDoc[];
-  /** The file of its DSDS document: the editor of the site opens it (ADR 0041, D9). */
+  /** The file of its DSDS document on this machine. */
   readonly file?: string;
+  /** Where its DSDS document comes from: the editor of the site opens it (ADR 0041, D9). */
+  readonly source?: Source;
 }
 
 /**
  * The files the examples of an entry show, by their URL in the document,
- * relative to its file. A missing file leaves the example without it.
+ * relative to its file. A missing file leaves the example without it. An
+ * image keeps its URL: the site resolves it from the document.
  */
 export interface EntryFiles {
   /** The markup of an HTML fragment. */
   html(url: string): string | undefined;
-  /** The file of an image, as the documentation records it. */
-  image(url: string): string | undefined;
 }
 
 /** The namespace of the base's own data in DSDS `$extensions`. */
@@ -136,12 +140,11 @@ function exampleOf(example: DsdsExample, files: EntryFiles): ExampleDoc {
   const { kind, url, alt } = example.showcase ?? {};
   const local = url && !/^[a-z]+:/i.test(url) ? url : undefined;
   const markup = kind === "html" && local ? files.html(local) : undefined;
-  const image = kind === "image" && local ? files.image(local) : undefined;
   return {
     ...(example.title ? { title: example.title } : {}),
     ...(example.description ? { description: example.description.trim() } : {}),
     ...(markup !== undefined ? { html: markup.trim() } : {}),
-    ...(image !== undefined ? { image: { file: image, alt: alt ?? "" } } : {}),
+    ...(kind === "image" && local ? { image: { url: local, alt: alt ?? "" } } : {}),
   };
 }
 
@@ -220,6 +223,7 @@ export function withComponentUsage(
         ...(usage.group ? { group: usage.group } : {}),
         ...(usage.freeform ? { freeform: usage.freeform } : {}),
         ...(usage.file ? { file: usage.file } : {}),
+        ...(usage.source ? { source: usage.source } : {}),
       }
     : component;
 }
@@ -227,11 +231,11 @@ export function withComponentUsage(
 /**
  * The editorial page of an entry of `kind: entry` (ADR 0041, D1), for
  * people: a section for agents, or for the base's contributors, stays out.
- * `file` is the file of its document: its relative links start there.
+ * `location` is where its document is: its relative links start there.
  */
 export function pageOf(
   entry: DsdsEntry & { id: string },
-  file: string,
+  location: Pick<PageDoc, "file" | "source">,
   files: EntryFiles,
 ): PageDoc {
   const sections = (entry.sections ?? []).filter(forPeople).flatMap((section): PageSection[] => {
@@ -253,6 +257,7 @@ export function pageOf(
     description: entry.description?.trim() ?? "",
     ...(entry.metadata?.group ? { group: entry.metadata.group } : {}),
     sections,
-    file,
+    ...(location.file ? { file: location.file } : {}),
+    ...(location.source ? { source: location.source } : {}),
   };
 }

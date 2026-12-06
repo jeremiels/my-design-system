@@ -24,6 +24,11 @@
       "types": "./dist/check.d.ts",
       "import": "./dist/check.js"
     },
+    "./published": {
+      "@unicorne/source": "./src/published-docs.ts",
+      "types": "./dist/published-docs.d.ts",
+      "import": "./dist/published-docs.js"
+    },
     "./socle": {
       "@unicorne/source": "./src/socle.ts",
       "types": "./dist/socle.d.ts",

@@ -1,12 +1,19 @@
 # Publishes the documentation site of a design system on GitHub Pages, with
 # its Storybook in the folder `storybook/` of the site (ADR 0041), reusable:
 # the base calls it from site.yml, a design system from its own workflow.
+# `unicorne-site` builds the site that the `unicorne.config.ts` of the
+# design system declares.
 #
 # Pages serves a branch, `gh-pages` by default. A deployment of Pages
 # replaces the whole site: each version keeps its folder in that branch, a
-# build replaces its own, then `versions` writes the root (D12). A tag
-# `v2.3.0` builds the version `2.3.0`, any other ref `next`, which alone has
-# the editor. Unversioned, the site is the whole branch.
+# build replaces its own, then `versions` writes the root (D12). A folder is
+# a minor version: the tag `v2.3.1` builds `2.3`, and so does a push on the
+# maintenance branch `release/2.3`. Any other ref builds `next`, which alone
+# has the editor. Unversioned, the site is the whole branch.
+#
+# Each folder has `docs.json`, the documentation the command line and the
+# MCP server of that version read: a correction merged on `release/2.3`
+# reaches every team on 2.3.x, without a new package.
 #
 # The caller grants `contents: write` (the branch) and `pages: read` (the
 # path of the site). In the settings of the repository, Pages deploys from
@@ -24,10 +31,6 @@ on:
         description: The npm script that builds what the site loads. Empty for none.
         type: string
         default: build
-      site:
-        description: "The command of the site, which takes its options: `npx acme-site`."
-        type: string
-        required: true
       storybook:
         description: The npm script that builds Storybook, which takes `-o <folder>`. Empty for none.
         type: string
@@ -45,7 +48,7 @@ on:
         type: string
         default: ""
       maintenance:
-        description: "The prefix of the maintenance branches the editor corrects: `release/`."
+        description: "The prefix of the maintenance branches: `release/`. A push on `release/2.3` republishes the folder `2.3`, which the editor corrects."
         type: string
         default: ""
       branch:
@@ -97,7 +100,14 @@ jobs:
           out="$RUNNER_TEMP/site"
           version=""
           if [ "$VERSIONED" = true ]; then
-            if [ "$GITHUB_REF_TYPE" = tag ]; then version="${GITHUB_REF_NAME#v}"; else version=next; fi
+            version=next
+            # A release tag, `v2.3.1`, or a maintenance branch, `release/2.3`: the folder `2.3`.
+            if [ "$GITHUB_REF_TYPE" = tag ] && [[ "$GITHUB_REF_NAME" =~ ^v?([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+              version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            elif [ "$GITHUB_REF_TYPE" = branch ] && [ -n "$MAINTENANCE" ] && [[ "$GITHUB_REF_NAME" == "$MAINTENANCE"* ]] &&
+              [[ "${GITHUB_REF_NAME#"$MAINTENANCE"}" =~ ^([0-9]+)\.([0-9]+)$ ]]; then
+              version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            fi
           fi
           target="$out${version:+/$version}"
           args=(--out "$target" --base "$base")
@@ -108,7 +118,7 @@ jobs:
             if [ -n "$AUTH" ]; then args+=(--auth "$AUTH"); fi
             if [ -n "$MAINTENANCE" ]; then args+=(--maintenance "$MAINTENANCE"); fi
           fi
-          ${{ inputs.site }} "${args[@]}"
+          npx unicorne-site build "${args[@]}"
           {
             echo "base=$base"
             echo "out=$out"
@@ -137,7 +147,7 @@ jobs:
           if [ -n "$VERSION" ]; then
             rm -rf "${pages:?}/$VERSION"
             cp -R "$OUT/$VERSION" "$pages/$VERSION"
-            ${{ inputs.site }} versions --out "$pages" --base "$BASE"
+            npx unicorne-site versions --out "$pages" --base "$BASE"
           else
             find "$pages" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
             cp -R "$OUT/." "$pages/"

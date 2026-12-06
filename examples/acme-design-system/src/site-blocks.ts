@@ -1,7 +1,8 @@
 /**
  * ACME's blocks outside DSDS, for its site and its editor (ADR 0041 of the
  * base, D9): over the base's callout, a highlight drawn by ACME's card.
- * `acme-site` loads this module in Node, and its editor in the browser.
+ * Its site (`unicorne.config.ts`) loads this module in Node, and its editor
+ * in the browser.
  */
 import type { SiteBlocks } from "@unicorne/site/blocks";
 

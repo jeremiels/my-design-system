@@ -1,6 +1,7 @@
 {
-  // Builds src/ (Node code, and the script of the site's pages) into dist/,
-  // with its types (ADR 0041).
+  // Builds the three layers of src/ into dist/shared, dist/browser and
+  // dist/node, with their types (ADR 0041). `tsc -b packages/site` checks
+  // their boundaries; this build emits them.
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "noEmit": false,

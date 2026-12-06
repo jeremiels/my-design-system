@@ -1,11 +1,11 @@
 // The command line of a design system's documentation, and its extension
 // (ADR 0039). Node.
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { extendDocs } from "@unicorne/catalog";
+import { extendDocs, publishDocs, type PublishedDocsOptions } from "@unicorne/catalog";
 import { loadSocleDocs } from "@unicorne/catalog/socle";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { createCli, type CliOptions } from "./cli.ts";
 
 const socle = await loadSocleDocs();
@@ -15,6 +15,13 @@ const acme = extendDocs(socle, {
   package: "@acme/design-system",
   catalog: ["button", "modal"],
 });
+
+/** A folder of the test, removed after it. */
+async function temporary() {
+  const folder = await mkdtemp(join(tmpdir(), "unicorne-cli-"));
+  onTestFinished(() => rm(folder, { recursive: true, force: true }));
+  return folder;
+}
 
 /** Runs a command; returns its exit code and what it printed. */
 async function run(argv: string[], options: Partial<CliOptions> = {}) {
@@ -140,5 +147,39 @@ describe("createCli()", () => {
     expect(help).not.toContain("check");
     expect((await run(["brand"], options)).out).toBe("https://acme.example/brand");
     expect((await run(["check", "."], options)).code).toBe(2);
+  });
+
+  it("reads the documentation its site published for its version, but for check (ADR 0041)", async () => {
+    // A correction of the site: the modal's summary, and no button.
+    const corrected = {
+      ...publishDocs(acme, "2.3"),
+      components: acme.components
+        .filter(({ name }) => name !== "button")
+        .map((component) => ({ ...component, summary: "Une modale, corrigée sur le site." })),
+    };
+    const urls: string[] = [];
+    const published: PublishedDocsOptions = {
+      site: "https://acme.example/docs/",
+      version: "2.3.1",
+      cacheDir: await temporary(),
+      env: {},
+      fetch: async (url) => {
+        urls.push(String(url));
+        return new Response(JSON.stringify(corrected));
+      },
+    };
+    expect((await run(["show", "modal"], { published })).out).toContain(
+      "Une modale, corrigée sur le site.",
+    );
+    expect(urls).toEqual(["https://acme.example/docs/2.3/docs.json"]);
+    expect((await run(["show", "modal", "--bundled"], { published })).out).not.toContain(
+      "corrigée",
+    );
+    // check reproduces in a CI: the package's rules, unless --published.
+    const folder = await temporary();
+    await writeFile(join(folder, "page.html"), "<acme-button>Envoyer</acme-button>");
+    expect((await run(["check", folder], { published })).code).toBe(0);
+    expect((await run(["check", folder, "--published"], { published })).code).toBe(1);
+    expect((await run(["help"], { published })).out).toContain("[--bundled | --published]");
   });
 });

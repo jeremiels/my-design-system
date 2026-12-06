@@ -16,5 +16,4 @@ jobs:
   publish:
     uses: ./.github/workflows/publish-site.yml
     with:
-      site: npm run site:build --
       versioned: false

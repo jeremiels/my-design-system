@@ -1,7 +1,9 @@
 {
-  // The whole monorepo, type-checked at once (`npm run check`). The packages'
-  // build configs (packages/*/tsconfig.*.json) extend it. Its options are
-  // those of every design system built on the base (ADR 0054).
+  // The whole monorepo, type-checked at once (`npm run check`), but the site:
+  // its layers are projects of their own (`tsc -b packages/site`, ADR 0041).
+  // The packages' build configs (packages/*/tsconfig.*.json) and the site's
+  // layers extend it. Its options are those of every design system built on
+  // the base (ADR 0054).
   "extends": "@unicorne/config/tsconfig.json",
   "compilerOptions": {
     // A package imports another from its TypeScript sources, without building
@@ -18,11 +20,12 @@
     "packages/mcp/src",
     "packages/a2ui/src",
     "packages/a2ui/plugins",
-    "packages/site/src",
     "packages/config/src",
     "packages/components/plugins",
     "packages/icons/plugins",
     "packages/tokens/plugins",
-    "packages/tokens/testing"
+    "packages/tokens/testing",
+    // The settings of the base's tools, and the declaration of its site.
+    "unicorne.config.ts"
   ]
 }

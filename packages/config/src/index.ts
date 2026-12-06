@@ -5,4 +5,10 @@
  */
 export type { Named } from "./named.ts";
 export { mergeNamed } from "./named.ts";
-export { defineConfig, type UnicorneConfig } from "./settings.ts";
+export {
+  defineConfig,
+  loadSettings,
+  packageFolder,
+  settingPath,
+  type UnicorneConfig,
+} from "./settings.ts";

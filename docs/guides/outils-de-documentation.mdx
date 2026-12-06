@@ -161,7 +161,23 @@ Corrigez les problèmes qui ont une correction ([ADR 0045](?path=/docs/documenta
 
 Chaque composant est aussi une ressource : `acme://components/modal`.
 
-## 6. Publiez les outils d'un design system
+## 6. Lisez les corrections du site
+
+Une correction d'un document DSDS, publiée par le site, atteint la commande et le serveur MCP sans nouvelle version du package ([ADR 0041](?path=/docs/documentation-adr-0041-site-de-documentation-et-édition--docs)).
+
+1. Lisez un composant : `npx acme show modal`. Le texte est celui du site, pour la version installée.
+2. Pour la documentation du package, ajoutez `--bundled` : `npx acme show modal --bundled`.
+3. Pour vérifier avec les règles du site, ajoutez `--published` : `npx acme check src --published`.
+
+- La commande et le serveur lisent `docs.json` dans le dossier de leur version sur le site : `2.3/docs.json` pour le package `2.3.1`. Une préversion, ou `0.0.0`, lit `next/docs.json`.
+- Le fichier reste une heure dans le cache, `~/.cache/unicorne-docs`. Passé ce délai, le site dit s'il a changé, par son `ETag`.
+- Hors ligne, ou quand le site ne répond pas en 3 secondes, ils lisent le cache, puis la documentation du package.
+- `check` lit les règles du package : son résultat ne dépend pas du site, d'une CI à l'autre. `a2ui` aussi : un build écrit sa sortie.
+- `UNICORNE_DOCS=bundled` donne la documentation du package à toutes les commandes et au serveur, sans réseau.
+- `UNICORNE_DOCS_SITE` remplace l'adresse du site : une copie interne, un test.
+- Un site publié en privé demande la session d'un navigateur : la commande et le serveur lisent alors la documentation du package.
+
+## 7. Publiez les outils d'un design system
 
 Une marque publie sa commande et son serveur, construits sur ceux du socle.
 
@@ -186,12 +202,28 @@ export async function loadAcmeDocs() {
 }
 ```
 
+4. Passez-leur l'adresse du site et la version du package, dans `published`.
+
+```ts
+// src/docs.ts
+export async function acmePublished() {
+  const { version } = JSON.parse(await readFile(fileOf("package.json"), "utf8"));
+  return { site: "https://acme.github.io/acme-design-system/", version };
+}
+```
+
 ```js
 // bin/acme.js
-process.exitCode = await createCli({ name: "acme", docs: loadAcmeDocs }).run(process.argv.slice(2));
+process.exitCode = await createCli({
+  name: "acme",
+  docs: loadAcmeDocs,
+  published: await acmePublished(),
+}).run(process.argv.slice(2));
 ```
 
 - `commands` de `createCli()` et `tools` de `createMcpServer()` ajoutent une commande ou un outil, en remplacent un par son nom, ou en retirent un avec `null`.
+- Sans `published`, la commande et le serveur lisent la documentation du package. Pour un site sans versions, ajoutez `versioned: false`.
+- Une commande ajoutée lit la documentation du site. `bundled: true` lui donne celle du package, comme à `check`.
 - `rules` de `extendDocs()` ajoute des règles à `check`, `withoutRules` en retire.
 - Une règle d'un document DSDS de la marque active une règle de `check`, sans code. La carte d'ACME exige son `heading` :
 

@@ -1,0 +1,17 @@
+{
+  // The tests of the three layers (ADR 0041): in Node, or in a browser for
+  // `*.browser.test.ts`. They read the files of the repository, and the
+  // editor's test renders the components with their style sheets.
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../.tsbuild/tests",
+    "types": ["node"]
+  },
+  "include": ["**/*.test.ts"],
+  "files": ["../../components/src/css-modules.d.ts", "../../components/src/vite-env.d.ts"],
+  "references": [{ "path": "shared" }, { "path": "browser" }, { "path": "node" }]
+}

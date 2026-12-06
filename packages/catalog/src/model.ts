@@ -59,8 +59,23 @@ export interface ExampleDoc {
   readonly description?: string;
   /** The markup of a `showcase` of `kind: html`, read from its file: `<u-button>Envoyer</u-button>`. */
   readonly html?: string;
-  /** The image of a `showcase` of `kind: image`: its file, and its text alternative. */
-  readonly image?: { readonly file: string; readonly alt: string };
+  /**
+   * The image of a `showcase` of `kind: image`: its URL, relative to the
+   * document, as written (`media/apercu.png`), and its text alternative.
+   */
+  readonly image?: { readonly url: string; readonly alt: string };
+}
+
+/**
+ * Where a DSDS document comes from, the same on every machine: its package,
+ * and its path in the package. The editor of a site finds the document in
+ * its repository from it (ADR 0041, D9).
+ */
+export interface Source {
+  /** The name of the package: `@unicorne/components`. */
+  readonly package: string;
+  /** The path of the document in the package: `pages/couleur.dsds.yaml`. */
+  readonly path: string;
 }
 
 /** A titled block of free content of a DSDS section (`freeform`), and its sub-blocks. */
@@ -107,8 +122,13 @@ export interface PageDoc {
   /** Its `metadata.group`: `patterns`. */
   readonly group?: string;
   readonly sections: readonly PageSection[];
-  /** The file of its DSDS document: its relative links and images start there. */
-  readonly file: string;
+  /**
+   * The file of its DSDS document on this machine: its relative links and
+   * images start there. The documentation a site publishes has none.
+   */
+  readonly file?: string;
+  /** Where its DSDS document comes from. */
+  readonly source?: Source;
 }
 
 /**
@@ -150,8 +170,10 @@ export interface ComponentDoc {
   readonly group?: string;
   /** The free content of its DSDS document, with its examples (ADR 0041). */
   readonly freeform?: readonly FreeformDoc[];
-  /** The file of its DSDS document. */
+  /** The file of its DSDS document on this machine, like a page's. */
   readonly file?: string;
+  /** Where its DSDS document comes from. */
+  readonly source?: Source;
 }
 
 /** The level of a token: a raw value, an intent, or a setting of one component. */

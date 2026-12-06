@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { parse } from "yaml";
 import {
   componentUsageOf,
@@ -11,7 +11,7 @@ import {
   type DsdsEntry,
   type EntryFiles,
 } from "./entries.ts";
-import type { Guideline, GuidelineLevel, PageDoc, TokenCombo } from "./model.ts";
+import type { Guideline, GuidelineLevel, PageDoc, Source, TokenCombo } from "./model.ts";
 
 export { EXTENSIONS_NAMESPACE, type ComponentUsage } from "./entries.ts";
 
@@ -45,14 +45,49 @@ function filesOf(file: string): EntryFiles {
   const path = (url: string) => resolve(dirname(file), url);
   return {
     html: (url) => (existsSync(path(url)) ? readFileSync(path(url), "utf8") : undefined),
-    image: (url) => path(url),
   };
 }
+
+/** The package of each folder: its name and its folder, or none above it. */
+const packages = new Map<string, { name: string; folder: string } | undefined>();
+
+/** The nearest package with a name, from `folder` up. */
+function packageOf(folder: string): { name: string; folder: string } | undefined {
+  if (!packages.has(folder)) {
+    const manifest = join(folder, "package.json");
+    const name = existsSync(manifest)
+      ? (JSON.parse(readFileSync(manifest, "utf8")) as { name?: string }).name
+      : undefined;
+    const parent = dirname(folder);
+    packages.set(
+      folder,
+      name ? { name, folder } : parent === folder ? undefined : packageOf(parent),
+    );
+  }
+  return packages.get(folder);
+}
+
+/**
+ * Where a document comes from: the nearest package with a name above it,
+ * and its path in the package. None outside a package.
+ */
+export function sourceOf(file: string): Source | undefined {
+  const owner = packageOf(dirname(resolve(file)));
+  return owner
+    ? { package: owner.name, path: relative(owner.folder, resolve(file)).split(sep).join("/") }
+    : undefined;
+}
+
+/** Where a document is: its file on this machine, and its source. */
+const locationOf = (file: string) => {
+  const source = sourceOf(file);
+  return { file, ...(source ? { source } : {}) };
+};
 
 /** The usage of the component entries of a document, merged into `usage`. */
 function collect(entry: DsdsEntry, file: string, usage: Map<string, ComponentUsage>): void {
   if (entry.kind === "component" && entry.id) {
-    usage.set(entry.id, { ...componentUsageOf(entry, filesOf(file)), file });
+    usage.set(entry.id, { ...componentUsageOf(entry, filesOf(file)), ...locationOf(file) });
   }
 }
 
@@ -159,7 +194,7 @@ export async function readUsage(file: string): Promise<UsageDocs> {
 export async function readPages(file: string): Promise<PageDoc[]> {
   return (await readFiles(file)).flatMap(({ entry, file: path }) =>
     entry.kind === "entry" && entry.id
-      ? [pageOf({ ...entry, id: entry.id }, path, filesOf(path))]
+      ? [pageOf({ ...entry, id: entry.id }, locationOf(path), filesOf(path))]
       : [],
   );
 }

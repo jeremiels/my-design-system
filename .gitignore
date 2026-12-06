@@ -47,3 +47,6 @@ examples/*/src/icons/
 
 # package.json of a package during npm pack (scripts/pack-manifest.mjs)
 .package.json.packing
+
+# The declarations `tsc -b packages/site` writes to check the layers of the site
+.tsbuild

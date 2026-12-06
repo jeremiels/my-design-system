@@ -1,0 +1,11 @@
+{
+  // The three layers of the site (ADR 0041), each a TypeScript project:
+  // `tsc -b packages/site` checks them and their boundaries.
+  "files": [],
+  "references": [
+    { "path": "src/shared" },
+    { "path": "src/browser" },
+    { "path": "src/node" },
+    { "path": "src/tsconfig.test.json" }
+  ]
+}
