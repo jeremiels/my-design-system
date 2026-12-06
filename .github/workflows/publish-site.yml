@@ -16,8 +16,8 @@
 # reaches every team on 2.3.x, without a new package.
 #
 # The caller grants `contents: write` (the branch) and `pages: read` (the
-# path of the site). In the settings of the repository, Pages deploys from
-# the branch, at its root.
+# path of the site). The first run creates the branch: then, in the settings
+# of the repository, Pages deploys from the branch, at its root.
 name: Documentation site
 
 on:
@@ -55,6 +55,10 @@ on:
         description: The branch Pages serves.
         type: string
         default: gh-pages
+      base-path:
+        description: "The path Pages serves the site under: `/docs/`. Empty for the path of the Pages site, or `/<repository>/` before Pages is on."
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -82,9 +86,30 @@ jobs:
       - run: npm ci
       - if: inputs.build != ''
         run: npm run "${{ inputs.build }}"
-      # The path Pages serves the site under: `/<repository>/`, or `/` for a site of its own domain.
-      - id: pages
-        uses: actions/configure-pages@v5
+      # The path Pages serves the site under: that of the Pages site, `/` on a domain of its own.
+      # Before Pages is on, that of a project site, `/<repository>/`, or `/` for `<owner>.github.io`:
+      # Pages serves the branch this workflow creates, so the first run comes before Pages.
+      - name: Path of the site
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_PATH: ${{ inputs.base-path }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          path="$BASE_PATH"
+          if [ -z "$path" ]; then
+            if url=$(gh api "repos/$REPOSITORY/pages" --jq .html_url 2>/dev/null); then
+              path=$(node -p 'new URL(process.argv[1]).pathname' "$url")
+            elif [ "${REPOSITORY#*/}" = "$OWNER.github.io" ]; then
+              path=/
+            else
+              path="/${REPOSITORY#*/}/"
+              echo "::notice::Pages is not on: the site is built for $path. Turn Pages on from the branch $BRANCH."
+            fi
+          fi
+          echo "base_path=$path" >> "$GITHUB_OUTPUT"
 
       - name: Build the site
         id: site

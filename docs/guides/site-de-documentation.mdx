@@ -169,8 +169,7 @@ npx unicorne-site build --out ../acme-design-system/site/2.3 --version 2.3
 
 Le workflow réutilisable du socle, `publish-site.yml`, construit le site que déclare `unicorne.config.ts` et son Storybook, puis les publie dans la branche `gh-pages`.
 
-1. Dans les réglages du dépôt, à « Pages », choisissez « Deploy from a branch », la branche `gh-pages`, à sa racine.
-2. Écrivez `.github/workflows/site.yml`, qui appelle le workflow du socle :
+1. Écrivez `.github/workflows/site.yml`, qui appelle le workflow du socle :
 
 ```yaml
 name: Site
@@ -192,7 +191,8 @@ jobs:
       maintenance: release/
 ```
 
-3. Poussez sur `main` : le site de `next` paraît sous `https://<organisation>.github.io/<dépôt>/next/`.
+2. Poussez sur `main` : le workflow crée la branche `gh-pages`.
+3. Dans les réglages du dépôt, à « Pages », choisissez « Deploy from a branch », la branche `gh-pages`, à sa racine. Le site de `next` paraît sous `https://<organisation>.github.io/<dépôt>/next/`.
 4. Poussez un tag `v2.3.0` : la version `2.3` paraît à côté, et la racine mène à elle.
 5. Fusionnez une correction sur `release/2.3` : le dossier `2.3` se reconstruit.
 
@@ -202,6 +202,7 @@ jobs:
 - Chaque dossier a `docs.json`, la documentation que lisent la commande et le serveur MCP de sa version ([Consulter la documentation en ligne de commande et par MCP](?path=/docs/documentation-guides-consulter-la-documentation-en-ligne-de-commande-et-par-mcp--docs)).
 - `storybook` nomme le script npm de Storybook, `build-storybook` par défaut. Une chaîne vide n'en construit aucun.
 - `versioned: false` publie un seul site, sans versions : le socle le fait (`site.yml`).
+- Le site se construit pour le chemin du site de Pages. Avant Pages, c'est `/<dépôt>/`, ou `/` pour un dépôt `<organisation>.github.io`. `base-path` donne un autre chemin.
 - Le service d'échange OAuth ne tourne pas sur Pages : hébergez-le à part.
 
 ## 9. Activez l'éditeur
