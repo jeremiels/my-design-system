@@ -136,7 +136,12 @@ Les clés d'un bloc et de ses champs sont dans la [référence du site](?path=/d
 2. Servez le dossier `site/` par n'importe quel serveur de fichiers statiques.
 3. Pour un site servi sous un chemin, passez-le : `npx acme-site --out site --base /docs/`.
 
-Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`. Le socle n'a pas de versions.
+Le socle a sa commande : `npm run site` construit les packages, puis le site du socle dans `site/`, et son Storybook dans `site/storybook/`. Le socle n'a pas de versions.
+
+Pour publier le Storybook avec le site :
+
+1. Construisez-le dans le dossier du site : `npm run build-storybook -- -o site/storybook`.
+2. Ajoutez son lien à `navigation.yaml` : `label: Storybook`, `href: storybook/`. Un `href` relatif part de la racine du site.
 
 ## 8. Publiez les versions
 
@@ -157,8 +162,45 @@ npx acme-site --out ../acme-design-system/site/2.3 --version 2.3
 4. Publiez le dossier `site/` en entier, chez un hébergeur qui sert `404.html` pour un chemin absent.
 
 - Une version publiée garde son dossier. Seule la nouvelle se construit, puis `versions` réécrit la racine.
+- Le Storybook d'une version va dans son dossier : `site/2.3/storybook/`. À la racine, `versions` le prendrait pour une version.
 - Une version se construit avec son propre code : une version publiée avant le site n'en a pas.
 - La racine mène à la dernière version, la plus récente. `--latest 2.3` en choisit une autre.
+
+### Sur GitHub Pages
+
+Le workflow réutilisable du socle, `publish-site.yml`, construit le site et son Storybook, puis les publie dans la branche `gh-pages`.
+
+1. Dans les réglages du dépôt, à « Pages », choisissez « Deploy from a branch », la branche `gh-pages`, à sa racine.
+2. Écrivez `.github/workflows/site.yml`, qui appelle le workflow du socle :
+
+```yaml
+name: Site
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  pages: read
+
+jobs:
+  publish:
+    uses: <dépôt du socle>/.github/workflows/publish-site.yml@<ref>
+    with:
+      site: npx acme-site
+      auth: https://auth.example
+```
+
+3. Poussez sur `main` : le site de `next` paraît sous `https://<organisation>.github.io/<dépôt>/next/`.
+4. Poussez un tag `v2.3.0` : la version `2.3.0` paraît à côté, et la racine mène à elle.
+
+- Une version garde son dossier dans `gh-pages` : un déploiement de Pages remplace tout le site.
+- `next` a l'éditeur, sur la branche par défaut du dépôt. `maintenance` passe le préfixe des branches de maintenance.
+- `storybook` nomme le script npm de Storybook, `build-storybook` par défaut. Une chaîne vide n'en construit aucun.
+- `versioned: false` publie un seul site, sans versions : le socle le fait (`site.yml`).
+- Le service d'échange OAuth ne tourne pas sur Pages : hébergez-le à part.
 
 ## 9. Activez l'éditeur
 

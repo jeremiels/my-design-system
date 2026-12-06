@@ -1,0 +1,156 @@
+# Publishes the documentation site of a design system on GitHub Pages, with
+# its Storybook in the folder `storybook/` of the site (ADR 0041), reusable:
+# the base calls it from site.yml, a design system from its own workflow.
+#
+# Pages serves a branch, `gh-pages` by default. A deployment of Pages
+# replaces the whole site: each version keeps its folder in that branch, a
+# build replaces its own, then `versions` writes the root (D12). A tag
+# `v2.3.0` builds the version `2.3.0`, any other ref `next`, which alone has
+# the editor. Unversioned, the site is the whole branch.
+#
+# The caller grants `contents: write` (the branch) and `pages: read` (the
+# path of the site). In the settings of the repository, Pages deploys from
+# the branch, at its root.
+name: Documentation site
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: The folder of the design system, from the root of the repository.
+        type: string
+        default: .
+      build:
+        description: The npm script that builds what the site loads. Empty for none.
+        type: string
+        default: build
+      site:
+        description: "The command of the site, which takes its options: `npx acme-site`."
+        type: string
+        required: true
+      storybook:
+        description: The npm script that builds Storybook, which takes `-o <folder>`. Empty for none.
+        type: string
+        default: build-storybook
+      versioned:
+        description: One folder per version, and the root of the versions; else the site is the whole branch.
+        type: boolean
+        default: true
+      editor:
+        description: The editor on the next version, on the documents of this repository.
+        type: boolean
+        default: true
+      auth:
+        description: The OAuth exchange service of the editor, Sveltia CMS's. Without it, a token signs in.
+        type: string
+        default: ""
+      maintenance:
+        description: "The prefix of the maintenance branches the editor corrects: `release/`."
+        type: string
+        default: ""
+      branch:
+        description: The branch Pages serves.
+        type: string
+        default: gh-pages
+
+permissions:
+  contents: write
+  pages: read
+
+# One publication at a time: each one commits on the branch.
+concurrency:
+  group: pages-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Site and Storybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: ${{ inputs.working-directory }}/.nvmrc
+          cache: npm
+      - run: npm ci
+      - if: inputs.build != ''
+        run: npm run "${{ inputs.build }}"
+      # The path Pages serves the site under: `/<repository>/`, or `/` for a site of its own domain.
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build the site
+        id: site
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VERSIONED: ${{ inputs.versioned }}
+          EDITOR: ${{ inputs.editor }}
+          AUTH: ${{ inputs.auth }}
+          MAINTENANCE: ${{ inputs.maintenance }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          base="${BASE_PATH%/}/"
+          out="$RUNNER_TEMP/site"
+          version=""
+          if [ "$VERSIONED" = true ]; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then version="${GITHUB_REF_NAME#v}"; else version=next; fi
+          fi
+          target="$out${version:+/$version}"
+          args=(--out "$target" --base "$base")
+          if [ -n "$version" ]; then args+=(--version "$version"); fi
+          # Only the next version has the editor: a published one changes on its maintenance branch.
+          if [ "$EDITOR" = true ] && [ "${version:-next}" = next ]; then
+            args+=(--repository "$GITHUB_REPOSITORY" --branch "$DEFAULT_BRANCH" --api "$GITHUB_API_URL")
+            if [ -n "$AUTH" ]; then args+=(--auth "$AUTH"); fi
+            if [ -n "$MAINTENANCE" ]; then args+=(--maintenance "$MAINTENANCE"); fi
+          fi
+          ${{ inputs.site }} "${args[@]}"
+          {
+            echo "base=$base"
+            echo "out=$out"
+            echo "version=$version"
+            echo "target=$target"
+          } >> "$GITHUB_OUTPUT"
+
+      # Storybook in the folder of its version: the same tag as the site.
+      - name: Build Storybook
+        if: inputs.storybook != ''
+        run: npm run "${{ inputs.storybook }}" -- -o "${{ steps.site.outputs.target }}/storybook" --quiet
+
+      - name: Publish on the branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+          BASE: ${{ steps.site.outputs.base }}
+          OUT: ${{ steps.site.outputs.out }}
+          VERSION: ${{ steps.site.outputs.version }}
+        run: |
+          pages="$RUNNER_TEMP/pages"
+          if git fetch --depth=1 origin "$BRANCH"; then
+            git worktree add -B "$BRANCH" "$pages" FETCH_HEAD
+          else
+            git worktree add --orphan -b "$BRANCH" "$pages"
+          fi
+          if [ -n "$VERSION" ]; then
+            rm -rf "${pages:?}/$VERSION"
+            cp -R "$OUT/$VERSION" "$pages/$VERSION"
+            ${{ inputs.site }} versions --out "$pages" --base "$BASE"
+          else
+            find "$pages" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            cp -R "$OUT/." "$pages/"
+          fi
+          # Jekyll would drop the files that start with `_`, some of Storybook's.
+          touch "$pages/.nojekyll"
+          cd "$pages"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Rien à publier."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "docs: publish ${VERSION:-the site} (${GITHUB_SHA::7})"
+          git push origin "$BRANCH"

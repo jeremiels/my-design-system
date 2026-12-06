@@ -38,6 +38,16 @@ export interface NavigationItem {
   readonly items: readonly NavigationItem[];
 }
 
+/**
+ * The URL of a link of the navigation. A path without a scheme or a leading
+ * `/` is a file published next to the site, its Storybook for instance: it
+ * starts from the root of the site, its version included. `storybook/` is
+ * `/docs/2.3/storybook/` in the version 2.3.
+ */
+export function linkOf(href: string, routes: Routes): string {
+  return /^([a-z][a-z\d+.-]*:|\/|#|\?)/i.test(href) ? href : `${routes.base}${href}`;
+}
+
 /** A family of tokens: the first segment of the IDs of semantic tokens, `color`. */
 export function tokenFamilies(docs: DesignSystemDocs): string[] {
   return [
@@ -102,7 +112,7 @@ export function resolveNavigation(
       return generated(entry.generated, entry.label, docs, routes, texts);
     }
     if ("href" in entry) {
-      return { label: entry.label, href: entry.href, items: [] };
+      return { label: entry.label, href: linkOf(entry.href, routes), items: [] };
     }
     if ("items" in entry && entry.label) {
       return { label: entry.label, items: children(entry.items) };

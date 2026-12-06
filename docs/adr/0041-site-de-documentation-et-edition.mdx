@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # ADR 0041 — Site de documentation et édition
 
-**Statut :** proposé · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site ; 6 décembre 2026, l'éditeur sur le poste
+**Statut :** accepté le 6 décembre 2026 · **Date :** 22 novembre 2026 · **Révision :** 5 décembre 2026 (D9 et D12) · **Mise en œuvre :** 5 décembre 2026, le site en lecture seule, les trois jalons de l'éditeur, puis les versions du site ; 6 décembre 2026, l'éditeur sur le poste, le menu de bloc et la barre de mise en forme
 
 ## Contexte
 
@@ -902,6 +902,46 @@ Sur le poste de son auteur, l'éditeur modifie les fichiers du dépôt sans conn
 - **Barre de mise en forme :** au-dessus du texte sélectionné, comme dans Notion et BlockNote : Gras, Italique, Code, Lien. Le Markdown de DSDS n'a ni souligné ni barré. La barre est le `toolbar` du design system, ses boutons des `toggle-button`.
 - **Clavier :** Alt+F10 atteint la barre, comme dans Gutenberg, TinyMCE et CKEditor. Échap revient au texte. Ctrl+K ouvre l'adresse du lien, sous la barre : un champ de texte n'entre pas dans un `toolbar`.
 
+## Acceptation du 6 décembre 2026
+
+L'ADR est accepté : chaque décision, de D1 à D12, est construite et testée.
+
+- **Lire :** un site par design system, à ses couleurs, avec ses composants, ses tokens, ses icônes, ses pages et sa navigation (D1 à D8).
+- **Écrire :** l'éditeur à blocs, ses trois jalons, son menu de bloc et sa barre de mise en forme (D9). Une modification devient une PR en ligne, et un fichier du dépôt sur le poste.
+- **Marques et versions :** les pages et les blocs d'une marque (D10), un dossier par version et les branches de maintenance (D12).
+
+Deux questions ouvertes sont tranchées par la mise en œuvre :
+
+- **Images :** une limite de poids, 1 Mo par image, sans Git LFS. L'éditeur refuse une image plus lourde (`MAX_IMAGE_BYTES`).
+- **Icônes :** chaque icône a ses mots-clés, ses catégories et ses alias ([ADR 0044](?path=/docs/documentation-adr-0044-icônes-dans-les-outils-de-documentation--docs), [ADR 0049](?path=/docs/documentation-adr-0049-alias-d-icônes--docs)). La recherche du site les lit.
+
+Les suites de l'éditeur se décident une à une, au premier besoin d'une marque :
+
+- la description des traits d'un composant, et les entrées des tokens ;
+- les règles de `check` d'une marque sur un fragment ;
+- la liste des brouillons de toutes les PR ;
+- la validation par le schéma DSDS dans le navigateur ;
+- l'alignement des colonnes d'un tableau ;
+- un bloc de plusieurs éléments, comme des onglets ;
+- l'aperçu d'une branche de maintenance avec les composants de sa version.
+
+Trois conséquences attendent l'infrastructure de la DSI : la GitHub App et le service d'échange OAuth, le job de documentation et l'aperçu par PR, et le `CODEOWNERS` des documents.
+
+L'hébergement est tranché le même jour : GitHub Pages.
+
+- **Le site :** un dossier statique et son `404.html`, que Pages sert. `--base` donne le chemin du dépôt : `/<dépôt>/`.
+- **Les versions :** un déploiement de Pages remplace tout le site. Les dossiers des versions vivent donc dans une branche publiée, comme `gh-pages` pour mike. Chaque construction y ajoute ou remplace le sien, puis `versions` réécrit la racine.
+- **La lecture :** un site publié en privé ne s'ouvre qu'avec le droit de lire le dépôt, sur GitHub Enterprise Cloud.
+- **Le Storybook :** dans le dossier de chaque version, `storybook/`, construit depuis le même tag que le site. Le lien `storybook/` de la navigation part de la racine de la version. Un Storybook pèse environ 14 Mo, et un site de Pages 1 Go au plus.
+- **Le workflow :** `publish-site.yml`, réutilisable, construit le site et son Storybook, puis les publie dans la branche. Le socle l'appelle sans versions, une marque avec.
+- **Le service d'échange OAuth :** il ne tourne pas sur Pages, un hébergement statique. Le point d'échange de GitHub demande le secret du client et n'a pas de CORS, même avec PKCE.
+
+Les droits d'écriture sont ceux de GitHub : l'éditeur agit avec le jeton de la personne connectée.
+
+- **Écrire :** seule une personne qui a le droit d'écrire dans le dépôt enregistre. Une équipe de rédacteurs reçoit ce droit.
+- **Fusionner :** une règle de branche exige la PR et la relecture sur la branche principale, avec le `CODEOWNERS` des documents.
+- **Portée du jeton :** la GitHub App est installée sur le seul dépôt du design system. Son jeton n'atteint aucun autre dépôt, quels que soient les droits de la personne.
+
 ## Conséquences
 
 - **Package :** `@unicorne/site` : `createSite()`, `unicorne-site`, le bloc d'exemple et l'éditeur. Le rendu d'une page tourne dans Node et dans le navigateur.
@@ -928,12 +968,9 @@ Sur le poste de son auteur, l'éditeur modifie les fichiers du dépôt sans conn
 
 ## Questions ouvertes
 
-- **Lecteurs d'écran :** l'éditeur avec NVDA et VoiceOver, en particulier l'annonce du niveau d'une règle et du menu `/`.
-- **Hébergement :** le site de chaque design system, ses versions, et l'aperçu par PR.
-- **Images :** Git LFS, ou la seule limite de poids.
+- **Aperçu par PR :** GitHub Pages n'en a pas. Un dossier par PR dans la branche publiée, comme `pr-preview-action`, est une piste.
 - **Vue :** un onglet du code en syntaxe Vue (`:prop`, `@événement`), pour les applications Vue ([ADR 0014](?path=/docs/documentation-adr-0014-vue-et-rendu-serveur--docs)).
-- **Icônes :** des mots-clés par icône, pour la recherche.
-- **Figma :** un lien `rel: design` rendu en lien ou en aperçu intégré.
+- **Figma :** un lien `rel: design` rendu en lien ou en aperçu intégré. Il suit l'[ADR 0016](?path=/docs/documentation-adr-0016-api-partagée-entre-le-code-et-figma--docs).
 
 ## Sources
 

@@ -1,7 +1,8 @@
 # La navigation du site du socle (ADR 0041, D3) : les entrées de l'en-tête,
 # puis leurs pages et leurs sous-pages. Une entrée nomme une page éditoriale
 # par son `id`, une rubrique générée (`components`, `tokens`, `icons`), ou
-# un lien (`label` et `href`).
+# un lien (`label` et `href`). Un `href` relatif part de la racine du site,
+# sa version comprise : `storybook/` est le Storybook construit à côté.
 - label: Fondations
   items:
     - page: principes-de-la-couleur
@@ -11,3 +12,5 @@
 - label: Patterns
   items:
     - page: ecrire-un-message-d-erreur
+- label: Storybook
+  href: storybook/
