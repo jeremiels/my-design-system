@@ -142,6 +142,11 @@ describe("the site on this machine (unicorne-site dev)", async () => {
       styles: [],
       blocks: [block],
       editor: { repository: "local", root: folder },
+      // The sources of the packages, as the base's own site reads them: CI has no dist/.
+      vite: {
+        configFile: fileURLToPath(new URL("../../../../vite.config.ts", import.meta.url)),
+        configLoader: "native",
+      },
     });
     const dev = await serveSite(site, { port: 0 });
     const page = async () => (await fetch(`${dev.url}essai/`)).text();
@@ -183,5 +188,6 @@ describe("the site on this machine (unicorne-site dev)", async () => {
       await dev.close();
       await rm(folder, { recursive: true, force: true });
     }
-  });
+    // A Vite server, a render, and two reloads: slower than a unit test under the load of CI.
+  }, 30_000);
 });
