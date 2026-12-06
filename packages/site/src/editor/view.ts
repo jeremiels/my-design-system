@@ -46,6 +46,7 @@ import {
 } from "prosemirror-view";
 import { blockValues, newBlockItem, type SiteBlock } from "../blocks.ts";
 import { resolvePath, type RepositoryFiles } from "./files.ts";
+import { formatBarPlugin } from "./format-bar.ts";
 import { rebuild, schema, type Fields, type Problem } from "./model.ts";
 import type { BlockChoice, EditorTexts } from "./texts.ts";
 
@@ -1349,6 +1350,7 @@ export function createView(options: ViewOptions): EditorView {
     plugins: [
       menuPlugin(options, wrap),
       sideMenuPlugin(options, wrap),
+      formatBarPlugin(options, wrap),
       tableEditing(),
       headerRowPlugin(),
       problemsPlugin(options),

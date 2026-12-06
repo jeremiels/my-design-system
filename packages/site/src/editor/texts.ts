@@ -42,6 +42,15 @@ export interface EditorTexts {
   readonly removeBlock: string;
   /** How to add and move blocks, above the surface. */
   readonly blocksHint: string;
+  /** The formatting bar, above a selected text: its name, its buttons. */
+  readonly formatting: string;
+  readonly bold: string;
+  readonly italic: string;
+  readonly inlineCode: string;
+  readonly link: string;
+  readonly linkAddress: string;
+  readonly applyLink: string;
+  readonly removeLink: string;
   readonly ruleLevel: string;
   readonly checked: string;
   readonly forAgents: string;
@@ -165,7 +174,15 @@ export const frenchEditorTexts: EditorTexts = {
   duplicate: "Dupliquer",
   removeBlock: "Supprimer",
   blocksHint:
-    "Survolez un bloc : + en ajoute un après lui, ⋮⋮ le déplace par glisser-déposer ou ouvre ses actions. Sur une ligne vide, tapez / pour choisir un titre, une liste, un tableau, une image, un exemple, des règles ou un encadré.",
+    "Survolez un bloc : + en ajoute un après lui, ⋮⋮ le déplace par glisser-déposer ou ouvre ses actions. Sur une ligne vide, tapez / pour choisir un titre, une liste, un tableau, une image, un exemple, des règles ou un encadré. Sélectionnez du texte pour le mettre en forme : Alt+F10 atteint sa barre au clavier.",
+  formatting: "Mise en forme",
+  bold: "Gras",
+  italic: "Italique",
+  inlineCode: "Code",
+  link: "Lien",
+  linkAddress: "Adresse du lien",
+  applyLink: "Appliquer",
+  removeLink: "Retirer le lien",
   ruleLevel: "Niveau de la règle",
   checked: "Vérifiée par check",
   forAgents: "Pour les agents",
