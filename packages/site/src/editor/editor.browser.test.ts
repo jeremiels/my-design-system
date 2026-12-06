@@ -355,6 +355,44 @@ describe("the editor", () => {
     );
   });
 
+  it("turns a block into another kind from its ⋮⋮, and checks its own", async () => {
+    await open(/Présenter une offre/);
+    const actions = page.getByRole("menu", { name: "Déplacer ou modifier le bloc" });
+    const grip = page.getByRole("button", { name: "Déplacer ou modifier le bloc" });
+    await userEvent.hover(text().getByText("Une liste d'offres montre une carte par offre."));
+    await grip.click();
+    const kinds = actions.getByRole("group", { name: "Transformer en" });
+    await expect
+      .element(kinds.getByRole("menuitemradio", { name: "Texte", checked: true }))
+      .toBeDisabled();
+    expect((await axe.run(editor)).violations.map(({ id }) => id)).toEqual([]);
+    await kinds.getByRole("menuitemradio", { name: "Liste à puces" }).click();
+    const line = "Une liste d'offres montre une carte par offre.";
+    /** The tag of the block that holds the line, in the surface. */
+    const kindOf = () => document.querySelector(".ProseMirror > :nth-child(3)")?.tagName;
+    await expect.poll(kindOf).toBe("UL");
+
+    // A list turns into the other list, then into a quote; a rule has no kinds.
+    await userEvent.hover(text().getByText(line));
+    await grip.click();
+    await kinds.getByRole("menuitemradio", { name: "Liste numérotée" }).click();
+    await expect.poll(kindOf).toBe("OL");
+    await userEvent.hover(text().getByText(line));
+    await grip.click();
+    await kinds.getByRole("menuitemradio", { name: "Citation" }).click();
+    await expect.poll(kindOf).toBe("BLOCKQUOTE");
+    await userEvent.hover(text().getByText("Donnez un titre à chaque carte."));
+    await grip.click();
+    await expect.element(actions.getByRole("menuitem", { name: "Dupliquer" })).toBeVisible();
+    await expect.element(kinds).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      `body: "> Une liste d'offres montre une carte par offre."`,
+    );
+  });
+
   it("drags a block by its ⋮⋮ before another, and opens no menu on release", async () => {
     await open(/Présenter une offre/);
     await userEvent.hover(text().getByText("Gardez un seul bouton par carte."));
