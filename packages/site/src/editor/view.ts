@@ -1,7 +1,7 @@
 /**
  * The editing surface (ADR 0041, D9): one ProseMirror view of the whole
- * entry. `/` opens the menu of blocks; a handle beside the hovered block
- * drags it; Alt+Arrow moves it; Tab nests a list item; Backspace at the
+ * entry. `/` opens the menu of blocks; beside a block, `+` adds one after
+ * it and `⋮⋮` drags it or opens its actions; Alt+Arrow moves it; Tab nests a list item; Backspace at the
  * start of a title makes it text. The level of a rule is the design
  * system's `select`.
  */
@@ -964,60 +964,354 @@ function menuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
   });
 }
 
-/** One handle, beside the hovered rule or block, as in Notion: it drags it. */
-function handlePlugin(wrap: HTMLElement): Plugin {
+/** The block a side menu acts on: its position, and its element. */
+interface SideTarget {
+  readonly pos: number;
+  readonly dom: HTMLElement;
+}
+
+/** The block of an element of the view: a top-level block, or a rule of a group. */
+function blockOf(view: EditorView, element: Element | null): SideTarget | undefined {
+  let target = element as HTMLElement | null;
+  while (
+    target &&
+    target.parentElement !== view.dom &&
+    !target.classList.contains("site-editor-rule")
+  ) {
+    target = target.parentElement;
+  }
+  if (!target || target === view.dom) {
+    return undefined;
+  }
+  let pos: number | undefined;
+  view.state.doc.descendants((_, at) => {
+    if (pos === undefined && view.nodeDOM(at) === target) {
+      pos = at;
+    }
+    return pos === undefined;
+  });
+  return pos === undefined ? undefined : { pos, dom: target };
+}
+
+/** The block that holds the caret, or the block selected. */
+function selectedBlock(view: EditorView): SideTarget | undefined {
+  const { selection } = view.state;
+  const depth =
+    selection instanceof NodeSelection ? selection.$from.depth + 1 : depthOf(view.state, ["rule"]);
+  const at = depth > 0 ? depth : 1;
+  if (selection.$from.depth < at && !(selection instanceof NodeSelection)) {
+    return undefined;
+  }
+  const pos = selection instanceof NodeSelection ? selection.from : selection.$from.before(at);
+  const dom = view.nodeDOM(pos);
+  return dom instanceof HTMLElement ? { pos, dom } : undefined;
+}
+
+/**
+ * The side menu of a block, as in Notion and Gutenberg: beside the hovered
+ * block, or the one that holds the caret. `+` adds a block after it and
+ * opens the `/` menu; `⋮⋮` drags it, or opens its actions: up, down,
+ * duplicate, delete. Alt+Arrow moves it from the keyboard too.
+ */
+function sideMenuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
+  const { texts, prefix } = options;
   return new Plugin({
     view(view) {
-      const handle = document.createElement("span");
-      handle.className = "site-editor-handle";
-      handle.textContent = "⋮⋮";
-      handle.draggable = true;
-      handle.setAttribute("aria-hidden", "true");
-      handle.hidden = true;
-      wrap.append(handle);
-      let current: { pos: number; dom: HTMLElement } | undefined;
-      const show = (event: MouseEvent) => {
-        let target = event.target as HTMLElement | null;
-        while (
-          target &&
-          target.parentElement !== view.dom &&
-          !target.classList.contains("site-editor-rule")
-        ) {
-          target = target.parentElement;
-        }
-        if (!target) {
-          return;
-        }
-        let found: number | undefined;
-        view.state.doc.descendants((_, pos) => {
-          if (found === undefined && view.nodeDOM(pos) === target) {
-            found = pos;
-          }
-          return found === undefined;
-        });
-        if (found === undefined) {
-          return;
-        }
-        current = { pos: found, dom: target };
-        handle.style.top = `${target.getBoundingClientRect().top - wrap.getBoundingClientRect().top}px`;
-        handle.hidden = false;
+      const side = document.createElement("div");
+      side.className = "site-editor-side";
+      side.hidden = true;
+      const button = (label: string, text: string) => {
+        const element = document.createElement(`${prefix}-button`);
+        element.setAttribute("appearance", "plain");
+        element.setAttribute("variant", "neutral");
+        element.setAttribute("size", "small");
+        element.setAttribute("label", label);
+        element.textContent = text;
+        return element;
       };
-      view.dom.addEventListener("mousemove", show);
-      handle.addEventListener("dragstart", (event) => {
-        if (!current || !event.dataTransfer) {
+      const add = button(texts.addBlock, "+");
+      const grip = button(texts.blockActions, "⋮⋮");
+      grip.setAttribute("popup", "menu");
+      grip.setAttribute("expandable", "");
+      grip.classList.add("site-editor-grip");
+      side.append(add, grip);
+
+      const menu = document.createElement("div");
+      menu.className = "site-editor-block-menu";
+      menu.setAttribute("role", "menu");
+      menu.setAttribute("aria-label", texts.blockActions);
+      menu.hidden = true;
+      const drop = document.createElement("div");
+      drop.className = "site-editor-drop";
+      drop.hidden = true;
+      wrap.append(side, menu, drop);
+
+      let current: SideTarget | undefined;
+      let hovered = false;
+      const place = (target: SideTarget | undefined) => {
+        current = target;
+        if (!target) {
+          side.hidden = true;
           return;
         }
-        const selection = NodeSelection.create(view.state.doc, current.pos);
-        view.dispatch(view.state.tr.setSelection(selection));
-        event.dataTransfer.setData("text/plain", selection.node.textContent);
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setDragImage(current.dom, 0, 0);
-        view.dragging = { slice: selection.content(), move: true };
+        side.style.top = `${target.dom.getBoundingClientRect().top - wrap.getBoundingClientRect().top}px`;
+        side.hidden = false;
+      };
+      const follow = () => {
+        if (!hovered && menu.hidden && !side.contains(document.activeElement)) {
+          place(view.hasFocus() ? selectedBlock(view) : current && blockOf(view, current.dom));
+        }
+      };
+      const onMove = (event: MouseEvent) => {
+        hovered = true;
+        const target = blockOf(view, event.target as Element);
+        if (target) {
+          place(target);
+        }
+      };
+      const onLeave = (event: MouseEvent) => {
+        if (!wrap.contains(event.relatedTarget as globalThis.Node | null)) {
+          hovered = false;
+        }
+      };
+      view.dom.addEventListener("mousemove", onMove);
+      wrap.addEventListener("mouseleave", onLeave);
+
+      /** Selects the block, then runs a command on it: the side menu follows it. */
+      const run = (command: Command) => {
+        if (!current) {
+          return;
+        }
+        const selected = view.state.tr.setSelection(
+          NodeSelection.create(view.state.doc, current.pos),
+        );
+        view.dispatch(selected);
+        command(view.state, view.dispatch);
+        place(selectedBlock(view));
+      };
+      const duplicate: Command = (state, dispatch) => {
+        const { node, to } = state.selection as NodeSelection;
+        const tr = state.tr.insert(to, node);
+        dispatch?.(tr.setSelection(NodeSelection.create(tr.doc, to)));
+        return true;
+      };
+      const remove: Command = (state, dispatch) => {
+        const { from, to } = state.selection;
+        const tr = state.tr.delete(from, to);
+        if (tr.doc.childCount === 0) {
+          tr.insert(0, schema.nodes.paragraph!.create());
+        }
+        dispatch?.(
+          tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(from, tr.doc.content.size)))),
+        );
+        return true;
+      };
+
+      const items: { label: string; command: Command }[] = [
+        { label: texts.moveUp, command: move(-1) },
+        { label: texts.moveDown, command: move(1) },
+        { label: texts.duplicate, command: duplicate },
+        { label: texts.removeBlock, command: remove },
+      ];
+      const closeMenu = (focusGrip: boolean) => {
+        menu.hidden = true;
+        grip.removeAttribute("expanded");
+        if (focusGrip) {
+          grip.focus();
+        }
+      };
+      const openMenu = () => {
+        if (!current) {
+          return;
+        }
+        const buttons = items.map(({ label, command }) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.setAttribute("role", "menuitem");
+          item.tabIndex = -1;
+          item.textContent = label;
+          // A move past the first or the last block does nothing: the item says so.
+          const selected = view.state.apply(
+            view.state.tr.setSelection(NodeSelection.create(view.state.doc, current!.pos)),
+          );
+          item.disabled = !command(selected);
+          item.addEventListener("click", () => {
+            closeMenu(true);
+            run(command);
+          });
+          return item;
+        });
+        menu.replaceChildren(...buttons);
+        const box = wrap.getBoundingClientRect();
+        const rect = grip.getBoundingClientRect();
+        menu.style.top = `${rect.bottom - box.top + 4}px`;
+        menu.style.left = `${rect.left - box.left}px`;
+        menu.hidden = false;
+        grip.setAttribute("expanded", "");
+        buttons.find((item) => !item.disabled)?.focus();
+      };
+      menu.addEventListener("keydown", (event) => {
+        const enabled = [...menu.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+        const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          const step = event.key === "ArrowDown" ? 1 : enabled.length - 1;
+          enabled[(index + step) % enabled.length]?.focus();
+        } else if (event.key === "Home" || event.key === "End") {
+          enabled.at(event.key === "Home" ? 0 : -1)?.focus();
+        } else if (event.key === "Escape") {
+          closeMenu(true);
+        } else if (event.key === "Tab") {
+          closeMenu(false);
+          return;
+        } else {
+          return;
+        }
+        event.preventDefault();
       });
+      menu.addEventListener("focusout", (event) => {
+        if (!menu.contains(event.relatedTarget as globalThis.Node | null)) {
+          menu.hidden = true;
+          grip.removeAttribute("expanded");
+        }
+      });
+      grip.addEventListener("click", () => (menu.hidden ? openMenu() : closeMenu(true)));
+
+      // `+`: a new block after this one, and the `/` menu to choose its kind.
+      add.addEventListener("click", () => {
+        if (!current) {
+          return;
+        }
+        const node = view.state.doc.nodeAt(current.pos);
+        if (!node) {
+          return;
+        }
+        const after = current.pos + node.nodeSize;
+        const isRule = node.type === schema.nodes.rule;
+        const block = isRule
+          ? schema.nodes.rule!.create({ level: node.attrs.level, orig: null })
+          : schema.nodes.paragraph!.create();
+        const tr = view.state.tr.insert(after, block);
+        tr.setSelection(TextSelection.create(tr.doc, after + 1));
+        view.dispatch(isRule ? tr : tr.insertText("/"));
+        view.focus();
+        place(selectedBlock(view));
+      });
+
+      // `⋮⋮`, dragged: the block goes before the sibling under the pointer, or
+      // after the last. Pointer events: a button starts no HTML drag, and a
+      // finger drags too. A press without a move stays a click.
+      let dragged: { pos: number; node: Node; x: number; y: number; moving: boolean } | undefined;
+      let into: number | undefined;
+      let dragEnded = false;
+      const siblingAt = (y: number): number | undefined => {
+        if (!dragged) {
+          return undefined;
+        }
+        const $pos = view.state.doc.resolve(dragged.pos);
+        const start = $pos.start();
+        let end = start;
+        let found: number | undefined;
+        $pos.parent.forEach((child, offset) => {
+          end = start + offset + child.nodeSize;
+          const dom = view.nodeDOM(start + offset);
+          if (found !== undefined || child.type === schema.nodes.group_title) {
+            return;
+          }
+          if (dom instanceof HTMLElement) {
+            const rect = dom.getBoundingClientRect();
+            if (y < rect.top + rect.height / 2) {
+              found = start + offset;
+            }
+          }
+        });
+        return found ?? end;
+      };
+      const showDrop = (pos: number) => {
+        const $pos = view.state.doc.resolve(pos);
+        const after = $pos.nodeAfter && view.nodeDOM(pos);
+        const before = !after && $pos.nodeBefore && view.nodeDOM(pos - $pos.nodeBefore.nodeSize);
+        const dom = after || before;
+        if (!(dom instanceof HTMLElement)) {
+          drop.hidden = true;
+          return;
+        }
+        const box = wrap.getBoundingClientRect();
+        const rect = dom.getBoundingClientRect();
+        drop.style.top = `${(after ? rect.top : rect.bottom) - box.top - 1}px`;
+        drop.style.left = `${rect.left - box.left}px`;
+        drop.style.width = `${rect.width}px`;
+        drop.hidden = false;
+      };
+      grip.addEventListener("pointerdown", (event) => {
+        const node = current && view.state.doc.nodeAt(current.pos);
+        if (event.button !== 0 || !current || !node) {
+          return;
+        }
+        dragEnded = false;
+        dragged = { pos: current.pos, node, x: event.clientX, y: event.clientY, moving: false };
+        grip.setPointerCapture(event.pointerId);
+      });
+      grip.addEventListener("pointermove", (event) => {
+        if (!dragged) {
+          return;
+        }
+        if (
+          !dragged.moving &&
+          Math.hypot(event.clientX - dragged.x, event.clientY - dragged.y) < 4
+        ) {
+          return;
+        }
+        if (!dragged.moving) {
+          dragged.moving = true;
+          closeMenu(false);
+          current?.dom.classList.add("site-editor-dragged");
+        }
+        into = siblingAt(event.clientY);
+        if (into !== undefined) {
+          showDrop(into);
+        }
+      });
+      const endDrag = (commit: boolean) => {
+        const drag = dragged;
+        dragged = undefined;
+        drop.hidden = true;
+        current?.dom.classList.remove("site-editor-dragged");
+        if (!drag?.moving) {
+          return;
+        }
+        // The click that follows the release opens no menu.
+        dragEnded = true;
+        const { pos, node } = drag;
+        if (!commit || into === undefined || into === pos || into === pos + node.nodeSize) {
+          return;
+        }
+        const tr = view.state.tr.delete(pos, pos + node.nodeSize);
+        const at = tr.mapping.map(into);
+        tr.insert(at, node);
+        view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, at)).scrollIntoView());
+        place(selectedBlock(view));
+      };
+      grip.addEventListener("pointerup", () => endDrag(true));
+      grip.addEventListener("pointercancel", () => endDrag(false));
+      grip.addEventListener(
+        "click",
+        (event) => {
+          if (dragEnded) {
+            dragEnded = false;
+            event.stopImmediatePropagation();
+          }
+        },
+        true,
+      );
+
       return {
+        update: follow,
         destroy() {
-          view.dom.removeEventListener("mousemove", show);
-          handle.remove();
+          view.dom.removeEventListener("mousemove", onMove);
+          wrap.removeEventListener("mouseleave", onLeave);
+          side.remove();
+          menu.remove();
+          drop.remove();
         },
       };
     },
@@ -1054,7 +1348,7 @@ export function createView(options: ViewOptions): EditorView {
     doc: options.doc,
     plugins: [
       menuPlugin(options, wrap),
-      handlePlugin(wrap),
+      sideMenuPlugin(options, wrap),
       tableEditing(),
       headerRowPlugin(),
       problemsPlugin(options),
@@ -1127,6 +1421,7 @@ export function createView(options: ViewOptions): EditorView {
       role: "textbox",
       "aria-multiline": "true",
       "aria-label": options.texts.blocks,
+      "aria-describedby": "site-editor-hint",
       class: "site-editor-text",
     },
     dispatchTransaction(tr) {

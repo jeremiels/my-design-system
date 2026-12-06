@@ -293,6 +293,86 @@ describe("the editor", () => {
     );
   });
 
+  it("adds a block after another by its +, and chooses its kind in the / menu", async () => {
+    await open(/Présenter une offre/);
+    await userEvent.hover(text().getByText("Une liste d'offres montre une carte par offre."));
+    await page.getByRole("button", { name: "Ajouter un bloc après" }).click();
+    await expect.element(page.getByRole("option", { name: "Titre 2" })).toBeVisible();
+    await userEvent.keyboard("titre 3{Enter}Dans une liste{Enter}Une carte par ligne.");
+    await expect
+      .element(preview().getByRole("heading", { level: 3, name: "Dans une liste" }))
+      .toBeVisible();
+
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      [
+        "        body: Une liste d'offres montre une carte par offre.",
+        "        items:",
+        "          - title: Dans une liste",
+        "            body: Une carte par ligne.",
+      ].join("\n"),
+    );
+  });
+
+  it("moves, duplicates and removes a block from the actions of its ⋮⋮, by the keyboard", async () => {
+    await open(/Présenter une offre/);
+    await userEvent.hover(text().getByText("Gardez un seul bouton par carte."));
+    const grip = page.getByRole("button", { name: "Déplacer ou modifier le bloc" });
+    // The focus goes to the host of the button, whose shadow root holds its <button>.
+    const gripFocused = () => document.activeElement?.matches(".site-editor-grip") ?? false;
+    await grip.click();
+    const actions = page.getByRole("menu", { name: "Déplacer ou modifier le bloc" });
+    await expect.element(actions.getByRole("menuitem", { name: "Monter" })).toHaveFocus();
+    await expect.element(actions.getByRole("menuitem", { name: "Descendre" })).toBeDisabled();
+    expect((await axe.run(editor)).violations.map(({ id }) => id)).toEqual([]);
+    await userEvent.keyboard("{Enter}");
+    await expect.element(actions).not.toBeInTheDocument();
+    await expect.poll(gripFocused).toBe(true);
+
+    // Escape closes the menu, and gives the focus back to ⋮⋮.
+    await userEvent.keyboard("{Enter}");
+    await expect.element(actions).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(actions).not.toBeInTheDocument();
+    await expect.poll(gripFocused).toBe(true);
+
+    await userEvent.keyboard("{Enter}{End}{ArrowUp}{Enter}");
+    await expect.element(text().getByText("Gardez un seul bouton par carte.").nth(1)).toBeVisible();
+    await userEvent.keyboard("{Enter}{End}{Enter}");
+    await expect.element(text().getByText("Gardez un seul bouton par carte.")).toBeVisible();
+
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toContain(
+      [
+        "      - level: should",
+        "        statement: Gardez un seul bouton par carte.",
+        "        checkedBy: manual",
+        "      - level: must",
+        "        statement: Donnez un titre à chaque carte.",
+        "        checkedBy: manual",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("drags a block by its ⋮⋮ before another, and opens no menu on release", async () => {
+    await open(/Présenter une offre/);
+    await userEvent.hover(text().getByText("Gardez un seul bouton par carte."));
+    await userEvent.dragAndDrop(
+      page.getByRole("button", { name: "Déplacer ou modifier le bloc" }),
+      text().getByText("Donnez un titre à chaque carte."),
+      { targetPosition: { x: 4, y: 2 } },
+    );
+    await expect
+      .element(page.getByRole("menu", { name: "Déplacer ou modifier le bloc" }))
+      .not.toBeInTheDocument();
+
+    await save();
+    expect(fake.file("docs/offre", "pages/offre.dsds.yaml")).toMatch(
+      /statement: Gardez un seul bouton par carte\.\n.*\n.*\n\s+statement: Donnez un titre/,
+    );
+  });
+
   it("lists the blocks to fix, and waits for them before saving", async () => {
     await open(/Présenter une offre/);
     await text().getByText("Une offre se présente dans une carte.").click();

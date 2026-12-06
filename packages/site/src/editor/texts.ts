@@ -34,6 +34,14 @@ export interface EditorTexts {
   readonly failed: (message: string) => string;
   readonly problemsTitle: (count: number) => string;
   readonly insertBlock: string;
+  /** The `+` beside a block: a new block after it. */
+  readonly addBlock: string;
+  /** The `⋮⋮` beside a block: it drags it, or opens its actions. */
+  readonly blockActions: string;
+  readonly duplicate: string;
+  readonly removeBlock: string;
+  /** How to add and move blocks, above the surface. */
+  readonly blocksHint: string;
   readonly ruleLevel: string;
   readonly checked: string;
   readonly forAgents: string;
@@ -152,6 +160,12 @@ export const frenchEditorTexts: EditorTexts = {
       ? "Un bloc à corriger avant d'enregistrer"
       : `${count} blocs à corriger avant d'enregistrer`,
   insertBlock: "Insérer un bloc",
+  addBlock: "Ajouter un bloc après",
+  blockActions: "Déplacer ou modifier le bloc",
+  duplicate: "Dupliquer",
+  removeBlock: "Supprimer",
+  blocksHint:
+    "Survolez un bloc : + en ajoute un après lui, ⋮⋮ le déplace par glisser-déposer ou ouvre ses actions. Sur une ligne vide, tapez / pour choisir un titre, une liste, un tableau, une image, un exemple, des règles ou un encadré.",
   ruleLevel: "Niveau de la règle",
   checked: "Vérifiée par check",
   forAgents: "Pour les agents",
