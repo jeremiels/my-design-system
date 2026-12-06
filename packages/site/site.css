@@ -572,7 +572,7 @@ site-editor,
   box-shadow: var(--u-shadow-overlay);
 }
 
-.site-editor-block-menu [role="menuitem"] {
+.site-editor-block-menu [role^="menuitem"] {
   padding: var(--u-spacing-2xs) var(--u-spacing-sm);
   font: inherit;
   color: inherit;
@@ -583,14 +583,35 @@ site-editor,
   cursor: pointer;
 }
 
-.site-editor-block-menu [role="menuitem"]:focus-visible {
+.site-editor-block-menu [role^="menuitem"]:focus-visible {
   outline: var(--u-focus-ring-width) solid var(--u-color-focus-ring);
   outline-offset: calc(-1 * var(--u-focus-ring-width));
 }
 
-.site-editor-block-menu [role="menuitem"]:disabled {
+.site-editor-block-menu [role^="menuitem"]:disabled {
   opacity: var(--u-opacity-disabled);
   cursor: default;
+}
+
+/* The kind of the block: checked, and drawn as such rather than disabled. */
+.site-editor-block-menu [aria-checked="true"]:disabled {
+  font-weight: var(--u-font-weight-semibold);
+  opacity: 1;
+}
+
+.site-editor-block-menu [role="separator"] {
+  margin-block: var(--u-spacing-2xs);
+  border-block-start: var(--u-border-width) solid var(--u-color-border-default);
+}
+
+.site-editor-block-menu [role="group"] {
+  display: grid;
+}
+
+.site-editor-block-menu-title {
+  padding: var(--u-spacing-2xs) var(--u-spacing-sm);
+  font: var(--u-text-body-sm);
+  color: var(--u-color-neutral-text);
 }
 
 /* Where a dragged block goes. */

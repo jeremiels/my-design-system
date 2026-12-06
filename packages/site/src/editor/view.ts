@@ -23,7 +23,7 @@ import {
   wrappingInputRule,
 } from "prosemirror-inputrules";
 import { keymap } from "prosemirror-keymap";
-import type { MarkType, Node } from "prosemirror-model";
+import { Fragment, type MarkType, type Node } from "prosemirror-model";
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
 import {
   addColumnAfter,
@@ -1014,6 +1014,119 @@ function selectedBlock(view: EditorView): SideTarget | undefined {
  * opens the `/` menu; `⋮⋮` drags it, or opens its actions: up, down,
  * duplicate, delete. Alt+Arrow moves it from the keyboard too.
  */
+/** The kinds a block turns into, from the actions of its `⋮⋮`. */
+type TurnChoice = Extract<
+  BlockChoice,
+  "paragraph" | "h2" | "h3" | "h4" | "bullets" | "numbers" | "quote" | "code"
+>;
+const TURN_INTO: readonly TurnChoice[] = [
+  "paragraph",
+  "h2",
+  "h3",
+  "h4",
+  "bullets",
+  "numbers",
+  "quote",
+  "code",
+];
+
+/** The kind of a block among those it turns into: none for a rule, a table, an image. */
+function turnKind(node: Node): TurnChoice | undefined {
+  switch (node.type.name) {
+    case "paragraph":
+      return "paragraph";
+    case "heading":
+      return `h${node.attrs.level as 2 | 3 | 4}`;
+    case "bullet_list":
+      return "bullets";
+    case "ordered_list":
+      return "numbers";
+    case "blockquote":
+      return "quote";
+    case "code_block":
+      return "code";
+    default:
+      return undefined;
+  }
+}
+
+/** The lines of a block, in order: the content of each of its textblocks, each line of its code. */
+function linesOf(node: Node): Fragment[] {
+  if (node.type === schema.nodes.code_block) {
+    return node.textContent
+      .split("\n")
+      .map((line) => (line ? Fragment.from(schema.text(line)) : Fragment.empty));
+  }
+  if (node.isTextblock) {
+    return [node.content];
+  }
+  const lines: Fragment[] = [];
+  node.forEach((child) => lines.push(...linesOf(child)));
+  return lines;
+}
+
+/**
+ * Turns the selected block into another kind. A list becomes the other list
+ * as it is, nested lists included; otherwise each line of the block becomes
+ * a block of the new kind, or a line of the new list, quote or code.
+ */
+const turnInto =
+  (choice: TurnChoice): Command =>
+  (state, dispatch) => {
+    const { selection } = state;
+    if (!(selection instanceof NodeSelection)) {
+      return false;
+    }
+    const { node, from, to } = selection;
+    const kind = turnKind(node);
+    if (!kind || kind === choice) {
+      return false;
+    }
+    const nodes = schema.nodes;
+    const lists = { bullets: nodes.bullet_list!, numbers: nodes.ordered_list! };
+    let blocks: Node[];
+    try {
+      const paragraphs = () =>
+        linesOf(node).map((line) => nodes.paragraph!.createChecked(null, line));
+      if (
+        (kind === "bullets" || kind === "numbers") &&
+        (choice === "bullets" || choice === "numbers")
+      ) {
+        blocks = [lists[choice].createChecked({ tight: node.attrs.tight }, node.content)];
+      } else if (choice === "bullets" || choice === "numbers") {
+        blocks = [
+          lists[choice].createChecked(
+            null,
+            paragraphs().map((paragraph) => nodes.list_item!.createChecked(null, paragraph)),
+          ),
+        ];
+      } else if (choice === "quote") {
+        blocks = [nodes.blockquote!.createChecked(null, paragraphs())];
+      } else if (choice === "code") {
+        const text = paragraphs()
+          .map((paragraph) => paragraph.textContent)
+          .join("\n");
+        blocks = [nodes.code_block!.createChecked(null, text ? schema.text(text) : undefined)];
+      } else if (choice === "paragraph") {
+        blocks = paragraphs();
+      } else {
+        const level = Number(choice.slice(1));
+        blocks = linesOf(node).map((line) => nodes.heading!.createChecked({ level }, line));
+      }
+    } catch {
+      return false;
+    }
+    const $from = state.doc.resolve(from);
+    if (!$from.parent.canReplace($from.index(), $from.index() + 1, Fragment.from(blocks))) {
+      return false;
+    }
+    if (dispatch) {
+      const tr = state.tr.replaceWith(from, to, blocks);
+      dispatch(tr.setSelection(NodeSelection.create(tr.doc, from)));
+    }
+    return true;
+  };
+
 function sideMenuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
   const { texts, prefix } = options;
   return new Plugin({
@@ -1125,31 +1238,60 @@ function sideMenuPlugin(options: ViewOptions, wrap: HTMLElement): Plugin {
         if (!current) {
           return;
         }
-        const buttons = items.map(({ label, command }) => {
+        // A move past the first or the last block does nothing: the item says so.
+        const selected = view.state.apply(
+          view.state.tr.setSelection(NodeSelection.create(view.state.doc, current.pos)),
+        );
+        const entry = (label: string, command: Command, role = "menuitem") => {
           const item = document.createElement("button");
           item.type = "button";
-          item.setAttribute("role", "menuitem");
+          item.setAttribute("role", role);
           item.tabIndex = -1;
           item.textContent = label;
-          // A move past the first or the last block does nothing: the item says so.
-          const selected = view.state.apply(
-            view.state.tr.setSelection(NodeSelection.create(view.state.doc, current!.pos)),
-          );
           item.disabled = !command(selected);
           item.addEventListener("click", () => {
             closeMenu(true);
             run(command);
           });
           return item;
-        });
-        menu.replaceChildren(...buttons);
+        };
+        menu.replaceChildren(...items.map(({ label, command }) => entry(label, command)));
+        // The kinds the block turns into, its own checked.
+        const kind = turnKind((selected.selection as NodeSelection).node);
+        if (kind) {
+          const separator = document.createElement("div");
+          separator.setAttribute("role", "separator");
+          const group = document.createElement("div");
+          group.setAttribute("role", "group");
+          group.setAttribute("aria-label", texts.turnInto);
+          const title = document.createElement("div");
+          title.className = "site-editor-block-menu-title";
+          title.setAttribute("aria-hidden", "true");
+          title.textContent = texts.turnInto;
+          group.append(
+            title,
+            ...TURN_INTO.map((choice) => {
+              const item = entry(texts.blockChoices[choice], turnInto(choice), "menuitemradio");
+              item.setAttribute("aria-checked", String(choice === kind));
+              if (choice === kind) {
+                // A mark for the eye: aria-checked says it to assistive technologies.
+                const mark = document.createElement("span");
+                mark.setAttribute("aria-hidden", "true");
+                mark.textContent = " ✓";
+                item.append(mark);
+              }
+              return item;
+            }),
+          );
+          menu.append(separator, group);
+        }
         const box = wrap.getBoundingClientRect();
         const rect = grip.getBoundingClientRect();
         menu.style.top = `${rect.bottom - box.top + 4}px`;
         menu.style.left = `${rect.left - box.left}px`;
         menu.hidden = false;
         grip.setAttribute("expanded", "");
-        buttons.find((item) => !item.disabled)?.focus();
+        menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
       };
       menu.addEventListener("keydown", (event) => {
         const enabled = [...menu.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];

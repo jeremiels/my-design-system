@@ -40,6 +40,8 @@ export interface EditorTexts {
   readonly blockActions: string;
   readonly duplicate: string;
   readonly removeBlock: string;
+  /** The kinds a block turns into, in the actions of its `⋮⋮`. */
+  readonly turnInto: string;
   /** How to add and move blocks, above the surface. */
   readonly blocksHint: string;
   /** The formatting bar, above a selected text: its name, its buttons. */
@@ -173,8 +175,9 @@ export const frenchEditorTexts: EditorTexts = {
   blockActions: "Déplacer ou modifier le bloc",
   duplicate: "Dupliquer",
   removeBlock: "Supprimer",
+  turnInto: "Transformer en",
   blocksHint:
-    "Survolez un bloc : + en ajoute un après lui, ⋮⋮ le déplace par glisser-déposer ou ouvre ses actions. Sur une ligne vide, tapez / pour choisir un titre, une liste, un tableau, une image, un exemple, des règles ou un encadré. Sélectionnez du texte pour le mettre en forme : Alt+F10 atteint sa barre au clavier.",
+    "Survolez un bloc : + en ajoute un après lui, ⋮⋮ le déplace par glisser-déposer ou ouvre ses actions, dont « Transformer en ». Sur une ligne vide, tapez / pour choisir un titre, une liste, un tableau, une image, un exemple, des règles ou un encadré. Sélectionnez du texte pour le mettre en forme : Alt+F10 atteint sa barre au clavier.",
   formatting: "Mise en forme",
   bold: "Gras",
   italic: "Italique",
